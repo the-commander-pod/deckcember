@@ -47,7 +47,10 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
   - **Pause** (Enter) saves to the repo and closes the mic. **⌘Z / Undo** reverts the last recording.
   - **Waveform:** click to place the cursor (snaps to beat markers; hold ⌥ to place freely), drag to scrub, hover for the time and beat. Beat names run along the top. **, .** nudge the cursor by 1 s (⇧ for 0.1 s). **Home** goes to the start.
   - **⚙** holds the microphone choice, **Polish audio**, "Remove key clicks on playback & export", **Upload a recording instead…** (backup), and **Remove recording**. **?** lists every shortcut.
-  - **Polish audio** (on by default) applies a rumble filter (below 80 Hz), automatic 50/60 Hz hum removal, gentle 2:1 compression, a soft gate that lowers the room between phrases, and leveling to a chosen loudness (default −18 LUFS; −14 / −16 / −18 / −20 available in ⚙) with peaks capped at −2 dBFS.
+  - **Polish audio** (on by default) is a full voice-over finishing chain. It covers rumble and hum removal, popped-p taming, adaptive EQ, de-essing, leveling and compression, quieter pauses, and loudness with a true-peak limit.
+    - **Styles:** **Natural**, **Broadcast** (default) or **Clear & Punchy**.
+    - **Loudness:** default −16 LUFS at −1 dBTP; −14 / −16 / −18 / −20 are available in ⚙.
+    - The research behind it is in the private repo at `research/polish/`.
   - **Trim:** drag the brass brackets at either end of the waveform, or press **I** / **O** to set the start / end at the cursor. Trim is non-destructive: playback and export use only the kept part, and beat times in the export shift to match. **⚙ → Clear trim** restores the whole take. It's non-destructive: applied on playback and export only. With Polish on, Export includes `Dxx_voiceover.wav` (polished) plus `Dxx_voiceover_raw.wav` (or `_original.<ext>` for uploads).
 - **Export frames (owners only):** previews every frame and has background controls (art, drag to position, zoom, blur, opacity, black/white backdrop). **Download frames (.zip)** saves 1080×1920 PNGs numbered in script order, plus a `cards/` folder of transparent card PNGs.
   - Each category becomes a stack: 180px of each card shows, the whole stack is centered, and each card appears where it'll end up so nothing jumps. Groups of 4+ tighten to keep clear of the Shorts UI. Partners stack the same way.
@@ -62,6 +65,10 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
 - 2024 Day 21: *Gates*, *Bouncelands*, *Shocks*
 
 Past brews have all 10 cards in one "Key cards" group, and 2025 brews include their scripts.
+
+## For developers
+
+See **DEVELOPMENT.md** for the code map, data model, testing recipes and open ideas.
 
 ## Updating the app
 

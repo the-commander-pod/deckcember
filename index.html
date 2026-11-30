@@ -1267,104 +1267,567 @@ async function uploadVoiceover(b, file, status) {
   } catch (e) { status?.('Upload failed: ' + e.message, true); return false; }
 }
 
-/* ========================================================================= polish
-   Non-destructive voice-over clean-up, applied on playback and export (stored files are never changed):
-   rumble filter → hum removal → soft gate in pauses → gentle compression → loudness to −16 LUFS → peak limiter at −1 dBFS. */
-const POLISH = {hp: 80, gateDb: -16, ratio: 2, targetLufs: -18, ceilingDb: -2, maxGainDb: 32};
-const LOUDNESS_TARGETS = [[-14, 'YouTube feed level'], [-16, 'Loud'], [-18, 'Balanced'], [-20, 'Gentle']];
+/* ========================================================================= polish 2
+   Non-destructive voice-over finishing for voice-only Shorts. Pure JS, no libraries.
+   polishAudio(input, rate, opt) → {out: Float32Array, report}
+     opt.preset     'natural' | 'broadcast' | 'clear'   (default 'broadcast')
+     opt.targetLufs integrated loudness target (default −16)
+     opt.ceilingDbTP true-peak ceiling (default −1)
+   Other fields of the old POLISH object (hp, gateDb, ratio, ceilingDb, maxGainDb) are accepted and ignored,
+   except maxGainDb, so the app can keep calling polishAudio(data, rate, {...POLISH, targetLufs}).
+
+   Chain (every stage is offline, zero-latency in the result, mono Float32Array, 44.1 or 48 kHz):
+     1  analysis        speech/pause map, noise floor, spectrum, hum/buzz lines, sibilance & plosive statistics
+     2  clean-up        DC + rumble high-pass, notches on detected mains lines (50/60 Hz family, incl. 2×-mains buzz)
+     3  plosive tamer   dynamic low band (< ~160 Hz) pulled down only on bursts that stand out from the file's own lows
+     4  corrective EQ   adaptive and capped: proximity/boom shelf, mud bell, up to 2 persistent narrow resonances
+     5  leveler         slow, look-ahead (non-causal) riding of phrase level toward the file's median speech level
+     6  compressor      log-domain feed-forward, soft knee, attack/release on gain reduction
+     7  tone EQ         presence bell + air shelf, adaptive to how dark/bright the file is
+     8  de-esser        split-band: only the band above ~4.5–6 kHz is reduced, threshold from the file's own "s" statistics
+     9  expander        gentle downward expansion in pauses (keyed from the pre-compression signal, so it can't chatter on leveled speech)
+    10  loudness        BS.1770 integrated loudness to target (iterated with the limiter)
+    11  limiter         4× oversampled true-peak look-ahead limiter to the dBTP ceiling */
+
+// ------------------------------------------------------------------ filters
 function biquad(type, f, q, rate, gainDb = 0) {
+  f = Math.min(f, rate * 0.49);
   const w = 2 * Math.PI * f / rate, c = Math.cos(w), s = Math.sin(w), al = s / (2 * q), A = Math.pow(10, gainDb / 40);
   let b0, b1, b2, a0, a1, a2;
-  if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
-  else if (type === 'notch') { b0 = 1; b1 = -2 * c; b2 = 1; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
-  else { const sq = 2 * Math.sqrt(A) * al;   // high shelf
-    b0 = A * ((A + 1) + (A - 1) * c + sq); b1 = -2 * A * ((A - 1) + (A + 1) * c); b2 = A * ((A + 1) + (A - 1) * c - sq);
-    a0 = (A + 1) - (A - 1) * c + sq; a1 = 2 * ((A - 1) - (A + 1) * c); a2 = (A + 1) - (A - 1) * c - sq; }
+  switch (type) {
+    case 'hp': b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+    case 'lp': b0 = (1 - c) / 2; b1 = 1 - c; b2 = (1 - c) / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+    case 'bp': b0 = al; b1 = 0; b2 = -al; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+    case 'notch': b0 = 1; b1 = -2 * c; b2 = 1; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; break;
+    case 'peak': b0 = 1 + al * A; b1 = -2 * c; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * c; a2 = 1 - al / A; break;
+    case 'ls': { const sq = 2 * Math.sqrt(A) * al;
+      b0 = A * ((A + 1) - (A - 1) * c + sq); b1 = 2 * A * ((A - 1) - (A + 1) * c); b2 = A * ((A + 1) - (A - 1) * c - sq);
+      a0 = (A + 1) + (A - 1) * c + sq; a1 = -2 * ((A - 1) + (A + 1) * c); a2 = (A + 1) + (A - 1) * c - sq; break; }
+    default: { const sq = 2 * Math.sqrt(A) * al;   // 'hs' high shelf
+      b0 = A * ((A + 1) + (A - 1) * c + sq); b1 = -2 * A * ((A - 1) + (A + 1) * c); b2 = A * ((A + 1) + (A - 1) * c - sq);
+      a0 = (A + 1) - (A - 1) * c + sq; a1 = 2 * ((A - 1) - (A + 1) * c); a2 = (A + 1) - (A - 1) * c - sq; }
+  }
   return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
 }
-function filt(x, k) {
-  const [b0, b1, b2, a1, a2] = k, y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+function filt(x, k, y = new Float32Array(x.length)) {
+  const [b0, b1, b2, a1, a2] = k; let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
   for (let i = 0; i < x.length; i++) { const v = x[i], o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o; }
   return y;
 }
-const toDb = v => 20 * Math.log10(Math.max(v, 1e-9));
-// Integrated loudness (ITU-R BS.1770 style: K-weighting, 400 ms blocks, absolute and relative gates).
+const filtChain = (x, ks) => { let y = x; for (const k of ks) y = filt(y, k, y === x ? new Float32Array(x.length) : y); return y === x ? x.slice() : y; };
+const hp4 = (f, rate) => [biquad('hp', f, 0.5412, rate), biquad('hp', f, 1.3066, rate)];   // 4th-order Butterworth
+const lp4 = (f, rate) => [biquad('lp', f, 0.5412, rate), biquad('lp', f, 1.3066, rate)];
+function magDb(k, f, rate) {   // |H(e^jw)| of a biquad in dB
+  const [b0, b1, b2, a1, a2] = k, w = 2 * Math.PI * f / rate, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+  const nr = b0 + b1 * c1 + b2 * c2, ni = -(b1 * s1 + b2 * s2), dr = 1 + a1 * c1 + a2 * c2, di = -(a1 * s1 + a2 * s2);
+  return 10 * Math.log10((nr * nr + ni * ni) / (dr * dr + di * di));
+}
+const toDb = v => 20 * Math.log10(Math.max(v, 1e-10));
+const pDb = p => 10 * Math.log10(Math.max(p, 1e-20));
+const fromDb = d => Math.pow(10, d / 20);
+
+// ------------------------------------------------------------------ FFT (radix-2, in place)
+const _fftCache = new Map();
+function fftPlan(n) {
+  if (_fftCache.has(n)) return _fftCache.get(n);
+  const rev = new Uint32Array(n), bits = Math.log2(n);
+  for (let i = 0; i < n; i++) { let r = 0; for (let b = 0; b < bits; b++) r |= ((i >> b) & 1) << (bits - 1 - b); rev[i] = r; }
+  const cos = new Float64Array(n / 2), sin = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cos[i] = Math.cos(2 * Math.PI * i / n); sin[i] = -Math.sin(2 * Math.PI * i / n); }
+  const win = new Float64Array(n); let w2 = 0;
+  for (let i = 0; i < n; i++) { win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / n); w2 += win[i] * win[i]; }
+  const p = {n, rev, cos, sin, win, w2}; _fftCache.set(n, p); return p;
+}
+function fft(re, im, p) {
+  const n = p.n;
+  for (let i = 0; i < n; i++) { const j = p.rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let size = 2; size <= n; size <<= 1) {
+    const half = size >> 1, step = n / size;
+    for (let st = 0; st < n; st += size) for (let k = 0; k < half; k++) {
+      const wr = p.cos[k * step], wi = p.sin[k * step], a = st + k, b = a + half;
+      const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+      re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+    }
+  }
+}
+// Power spectrum of x[start .. start+n) with a Hann window, scaled so a full-scale sine reads 0 dB (×2 one-sided, /Σw²·n…):
+// we scale so that summing all bins gives the mean square of the windowed segment (Parseval), which makes band sums = band power.
+function powerSpectrum(x, start, n, out) {
+  const p = fftPlan(n), re = new Float64Array(n), im = new Float64Array(n);
+  for (let i = 0; i < n; i++) re[i] = (x[start + i] || 0) * p.win[i];
+  fft(re, im, p);
+  const s = 2 / (p.w2 * n); out = out || new Float64Array(n / 2 + 1);
+  for (let k = 0; k <= n / 2; k++) out[k] = (re[k] * re[k] + im[k] * im[k]) * (k === 0 || k === n / 2 ? s / 2 : s);
+  return out;
+}
+
+// ------------------------------------------------------------------ loudness (ITU-R BS.1770-4 / EBU R128)
+function kWeight(x, rate) { return filt(filt(x, biquad('hs', 1681.97, 0.7071, rate, 3.99984)), biquad('hp', 38.13, 0.5003, rate)); }
+function blockPowers(k, rate, win, hop) {   // mean square of K-weighted blocks, via a running sum
+  const B = Math.round(win * rate), H = Math.round(hop * rate), out = [];
+  if (k.length < B) { if (k.length > 0.1 * rate) { let s = 0; for (const v of k) s += v * v; out.push(s / k.length); } return out; }
+  let s = 0; for (let j = 0; j < B; j++) s += k[j] * k[j];
+  for (let i = 0; ; i += H) {
+    out.push(Math.max(0, s / B));
+    if (i + H + B > k.length) break;
+    for (let j = i; j < i + H; j++) s -= k[j] * k[j];
+    for (let j = i + B; j < i + B + H; j++) s += k[j] * k[j];
+  }
+  return out;
+}
+const LK = z => -0.691 + 10 * Math.log10(Math.max(z, 1e-20));
+function gatedMean(ms, relLU) {
+  let g = ms.filter(z => LK(z) > -70); if (!g.length) return -70;
+  const rel = LK(g.reduce((a, b) => a + b, 0) / g.length) + relLU;
+  g = g.filter(z => LK(z) > rel); if (!g.length) return -70;
+  return LK(g.reduce((a, b) => a + b, 0) / g.length);
+}
+// Integrated loudness in one fused pass (K-weighting + 100 ms sub-block sums; 400 ms blocks = 4 sub-blocks, 75 % overlap).
 function lufs(x, rate) {
-  const k = filt(filt(x, biquad('hs', 1681.97, 0.7071, rate, 3.99984)), biquad('hp', 38.13, 0.5003, rate));
-  const B = Math.round(0.4 * rate), H = Math.round(0.1 * rate), ms = [];
-  for (let i = 0; i + B <= k.length; i += H) { let s = 0; for (let j = i; j < i + B; j++) s += k[j] * k[j]; ms.push(s / B); }
-  const L = z => -0.691 + 10 * Math.log10(Math.max(z, 1e-12));
-  let g = ms.filter(z => L(z) > -70); if (!g.length) return -70;
-  const rel = L(g.reduce((a, b) => a + b, 0) / g.length) - 10;
-  g = g.filter(z => L(z) > rel);
-  return L(g.reduce((a, b) => a + b, 0) / g.length);
+  const n = x.length, H = Math.round(0.1 * rate);
+  if (n < 4 * H) return gatedMean(blockPowers(kWeight(x, rate), rate, 0.4, 0.1), -10);
+  const [p0, p1, p2, q1, q2] = biquad('hs', 1681.97, 0.7071, rate, 3.99984), [r0, r1, r2, s1, s2] = biquad('hp', 38.13, 0.5003, rate);
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0, z1 = 0, z2 = 0, acc = 0, c = 0; const sub = [];
+  for (let i = 0; i < n; i++) {
+    const v = x[i], y = p0 * v + p1 * x1 + p2 * x2 - q1 * y1 - q2 * y2; x2 = x1; x1 = v;
+    const z = r0 * y + r1 * y1 + r2 * y2 - s1 * z1 - s2 * z2; y2 = y1; y1 = y; z2 = z1; z1 = z;
+    acc += z * z; if (++c === H) { sub.push(acc); acc = 0; c = 0; }
+  }
+  const ms = []; for (let j = 3; j < sub.length; j++) ms.push((sub[j - 3] + sub[j - 2] + sub[j - 1] + sub[j]) / (4 * H));
+  return gatedMean(ms, -10);
 }
-function frameRms(x, n) { const out = []; for (let i = 0; i + n <= x.length; i += n) { let s = 0; for (let j = i; j < i + n; j++) s += x[j] * x[j]; out.push(Math.sqrt(s / n)); } return out; }
-function goertzel(x, rate, f) {
-  const w = 2 * Math.PI * f / rate, c = 2 * Math.cos(w); let s1 = 0, s2 = 0;
-  for (let i = 0; i < x.length; i++) { const s0 = x[i] + c * s1 - s2; s2 = s1; s1 = s0; }
-  return Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2)) / (x.length / 2);
+// Loudness range (EBU Tech 3342): 3 s short-term loudness, abs gate −70, rel gate −20 LU, P95 − P10.
+function loudnessStats(x, rate) {
+  const k = kWeight(x, rate), mom = blockPowers(k, rate, 0.4, 0.1), st = blockPowers(k, rate, 3, 0.1);
+  const I = gatedMean(mom, -10);
+  let g = st.filter(z => LK(z) > -70); const rel = g.length ? LK(g.reduce((a, b) => a + b, 0) / g.length) - 20 : 0;
+  const v = g.filter(z => LK(z) > rel).map(LK).sort((a, b) => a - b);
+  const pc = q => v.length ? v[Math.min(v.length - 1, Math.floor(q * (v.length - 1) + 0.5))] : 0;
+  // spread of momentary loudness while speaking (blocks within 20 LU of integrated)
+  const m = mom.map(LK).filter(l => l > I - 20), mu = m.reduce((a, b) => a + b, 0) / Math.max(1, m.length);
+  const sd = Math.sqrt(m.reduce((a, b) => a + (b - mu) ** 2, 0) / Math.max(1, m.length));
+  const sv = v.length ? Math.sqrt(v.reduce((a, b) => a + (b - v.reduce((p, q) => p + q, 0) / v.length) ** 2, 0) / v.length) : 0;
+  return {I, LRA: v.length > 1 ? pc(0.95) - pc(0.10) : 0, momSD: sd, stSD: sv, maxMom: Math.max(-70, ...mom.map(LK)), maxST: v.length ? v[v.length - 1] : -70};
 }
-// Mains hum: look in the quietest second for a 50 or 60 Hz tone standing well above its neighbours.
-function detectHum(x, rate) {
-  const F = Math.round(rate / 20), fr = frameRms(x, F); if (fr.length < 22) return null;
-  let best = Infinity, bi = 0; for (let i = 0; i + 20 <= fr.length; i++) { let e = 0; for (let j = i; j < i + 20; j++) e += fr[j]; if (e < best) { best = e; bi = i; } }
-  const q = x.subarray(bi * F, bi * F + rate), near = toDb((goertzel(q, rate, 42) + goertzel(q, rate, 72) + goertzel(q, rate, 85) + goertzel(q, rate, 35)) / 4);
-  const p50 = toDb(goertzel(q, rate, 50)) - near, p60 = toDb(goertzel(q, rate, 60)) - near;
-  const f = p60 >= p50 ? 60 : 50, prom = Math.max(p50, p60);
-  return prom > 8 ? f : null;
+
+// ------------------------------------------------------------------ true peak (4× oversampling, polyphase windowed sinc)
+const TP = (() => {
+  const L = 4, T = 16, h = [];   // 16 taps per phase
+  const I0 = z => { let s = 1, t = 1; for (let k = 1; k < 25; k++) { t *= (z / (2 * k)) ** 2; s += t; } return s; }, beta = 7;
+  for (let ph = 1; ph < L; ph++) {
+    const c = new Float64Array(T); let sum = 0;
+    for (let j = 0; j < T; j++) {
+      const t = (j - T / 2 + 1) - ph / L;   // sample offset of tap j relative to the interpolated point
+      const sinc = t === 0 ? 1 : Math.sin(Math.PI * t) / (Math.PI * t);
+      const r = t / (T / 2); const w = Math.abs(r) >= 1 ? 0 : I0(beta * Math.sqrt(1 - r * r)) / I0(beta);
+      c[j] = sinc * w; sum += c[j];
+    }
+    for (let j = 0; j < T; j++) c[j] /= sum;
+    h.push(c);
+  }
+  return {L, T, h};
+})();
+// Per-sample true-peak envelope: max of |x[n]| and the 3 interpolated points between n and n+1.
+// `only` (linear): skip interpolation where both neighbours are below it (inter-sample overs above ~+4 dB do not occur in speech).
+function truePeakEnv(x, only = 0) {
+  const n = x.length, out = new Float32Array(n), T = TP.T, half = T / 2;
+  for (let i = 0; i < n; i++) {
+    let m = Math.abs(x[i]);
+    if (i + 1 < n && (m >= only || Math.abs(x[i + 1]) >= only)) {
+      for (const c of TP.h) {
+        let s = 0; const b = i - half + 1;
+        if (b >= 0 && b + T <= n) for (let j = 0; j < T; j++) s += c[j] * x[b + j];
+        else for (let j = 0; j < T; j++) { const q = b + j; if (q >= 0 && q < n) s += c[j] * x[q]; }
+        const a = Math.abs(s); if (a > m) m = a;
+      }
+    }
+    out[i] = m;
+  }
+  return out;
 }
-function polishAudio(input, rate, opt = POLISH) {
-  const report = {inLufs: lufs(input, rate)};
-  let x = filt(filt(input, biquad('hp', opt.hp, 0.5412, rate)), biquad('hp', opt.hp, 1.3066, rate));   // 4th-order Butterworth rumble filter
-  const hum = detectHum(input, rate); report.humHz = hum;
-  if (hum) for (const [m, q] of [[1, 8], [2, 12], [3, 15]]) x = filt(x, biquad('notch', hum * m, q, rate));   // ~7–12 Hz wide notches: tolerant of hum drifting off exactly 60 Hz
-  const fr0 = frameRms(x, Math.round(rate / 20)).sort((a, b) => a - b), floor0 = fr0[Math.floor(fr0.length * 0.1)] || 0, open0 = floor0 * Math.pow(10, 12 / 20);
-  // Gentle compression: RMS detector, 2:1 above a threshold 4 dB under the average speech level, 8 dB soft knee.
-  // Speech level for the compressor; if nothing stands clear of the background, use the overall level instead.
-  const loudFr = fr0.filter(v => v > open0), speech = loudFr.length >= fr0.length * 0.1 ? loudFr : fr0;
-  const speechDb = toDb(Math.sqrt(speech.reduce((a, v) => a + v * v, 0) / Math.max(1, speech.length)));
-  const thr = speechDb - 4, knee = 8, ca = Math.exp(-1 / (0.01 * rate)), cr = Math.exp(-1 / (0.15 * rate));
-  let ms = 0, redSum = 0, redMax = 0;
+function truePeakDb(x) { const e = truePeakEnv(x, 0); let m = 0; for (let i = 0; i < e.length; i++) if (e[i] > m) m = e[i]; return toDb(m); }
+function samplePeakDb(x) { let m = 0; for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > m) m = a; } return toDb(m); }
+
+// Look-ahead true-peak limiter, in place. The gain needed by each oversampled over is spread back over the look-ahead
+// window (so the ramp lands exactly on the peak), averaged over that window (smooth, no clicks) and released exponentially.
+// Overs in speech are sparse, so the work is proportional to the number of overs. Returns the deepest reduction in dB.
+function tpLimit(x, rate, ceilDb, lookMs = 1.5, relMs = 50) {
+  const n = x.length, L = Math.max(1, Math.round(lookMs / 1000 * rate)), rel = Math.exp(-1 / (relMs / 1000 * rate));
+  const ceil = fromDb(ceilDb), aim = ceil * 0.994; let minG = 1, active = 0;   // aim 0.05 dB under the ceiling: margin for other true-peak meters
+  const T = TP.T, half = T / 2;
+  let g1 = null;
+  for (let pass = 0; pass < 4; pass++) {
+    const thr = ceil * 0.5; let any = false;
+    for (let i = 0; i < n; i++) {
+      const a0 = Math.abs(x[i]), a1 = i + 1 < n ? Math.abs(x[i + 1]) : 0;
+      if (a0 < thr && a1 < thr) continue;
+      let m = a0;
+      if (i + 1 < n) for (const c of TP.h) { let s = 0; const b = i - half + 1; for (let j = 0; j < T; j++) { const q = b + j; if (q >= 0 && q < n) s += c[j] * x[q]; } const a = s < 0 ? -s : s; if (a > m) m = a; }
+      if (m > ceil) {
+        if (!g1) g1 = new Float32Array(n);
+        if (!any) { g1.fill(1); any = true; }
+        const r = aim / m; for (let j = Math.max(0, i - L); j <= i; j++) if (g1[j] > r) g1[j] = r;   // sliding minimum, look-ahead L
+      }
+    }
+    if (!any) break;
+    let g = 1; for (let i = 0; i < n; i++) { const t = g1[i]; g = t < g ? t : 1 - (1 - g) * rel; if (g > t) g = t; g1[i] = g; }   // release
+    let s = 0;   // moving average over [i−L, i]: each term ≤ what the peak at i needs
+    for (let i = 0; i < n; i++) { s += g1[i]; if (i - L - 1 >= 0) s -= g1[i - L - 1]; const gg = s / Math.min(i + 1, L + 1); if (gg < 1) { x[i] *= gg; if (gg < minG) minG = gg; if (pass === 0 && gg < 0.891) active++; } }
+  }
+  const c0 = fromDb(ceilDb); for (let i = 0; i < n; i++) { const v = x[i]; if (v > c0) x[i] = c0; else if (v < -c0) x[i] = -c0; }   // last resort, should never act
+  tpLimit.last = {maxDb: -toDb(minG), over1dBShare: active / Math.max(1, n)};
+  return -toDb(minG);
+}
+
+// ------------------------------------------------------------------ small helpers
+const pctl = (arr, q) => { if (!arr.length) return NaN; const s = Float64Array.from(arr).sort(); return s[Math.min(s.length - 1, Math.max(0, Math.floor(q * (s.length - 1) + 0.5)))]; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const now = () => (typeof performance !== 'undefined' ? performance : Date).now();
+function frameMS(x, F) { const n = Math.floor(x.length / F), out = new Float64Array(Math.max(1, n)); for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F, e = j + F; j < e; j++) s += x[j] * x[j]; out[i] = s / F; } return out; }
+function boxAvg(a, half) { const n = a.length, c = new Float64Array(n + 1), o = new Float64Array(n); for (let i = 0; i < n; i++) c[i + 1] = c[i] + a[i]; for (let i = 0; i < n; i++) { const lo = Math.max(0, i - half), hi = Math.min(n, i + half + 1); o[i] = (c[hi] - c[lo]) / (hi - lo); } return o; }
+// Zero-latency smoothing of a non-negative control curve (dB of reduction, or dB of "openness"):
+// hold, then a forward pass (exponential release after an event) and a backward pass (attack that starts *before* it).
+function smoothCtl(a, attFrames, relFrames, holdFrames = 0) {
+  const n = a.length; let y = Float64Array.from(a);
+  if (holdFrames > 0) {   // running max over the previous holdFrames (monotone deque)
+    const h = new Float64Array(n), dq = new Int32Array(n); let qh = 0, qt = 0;
+    for (let i = 0; i < n; i++) { while (qt > qh && y[dq[qt - 1]] <= y[i]) qt--; dq[qt++] = i; while (dq[qh] < i - holdFrames) qh++; h[i] = y[dq[qh]]; }
+    y = h;
+  }
+  const r = Math.exp(-1 / Math.max(1e-3, relFrames)), at = Math.exp(-1 / Math.max(1e-3, attFrames));
+  for (let i = 1; i < n; i++) { const d = y[i - 1] * r; if (d > y[i]) y[i] = d; }
+  for (let i = n - 2; i >= 0; i--) { const d = y[i + 1] * at; if (d > y[i]) y[i] = d; }
+  return y;
+}
+// Apply a per-frame gain curve (dB; frame k is centred at (k+½)·F samples) with linear interpolation, in place.
+function applyFrameGainDb(x, gDb, F) {
+  const n = x.length, m = gDb.length; if (!m) return;
+  const g = new Float64Array(m); for (let k = 0; k < m; k++) g[k] = Math.pow(10, gDb[k] / 20);
+  const c0 = Math.floor(F / 2); for (let i = 0; i < Math.min(n, c0); i++) x[i] *= g[0];
+  for (let k = 0; k < m - 1; k++) { const a = g[k], d = (g[k + 1] - a) / F, s = k * F + c0, e = Math.min(n, s + F); if (a === 1 && d === 0) continue; for (let i = s; i < e; i++) x[i] *= a + d * (i - s); }
+  for (let i = (m - 1) * F + c0; i < n; i++) x[i] *= g[m - 1];
+}
+// Linkwitz–Riley 4th-order split: low + high sum to an all-pass (flat magnitude), so one band can be turned down cleanly.
+const lrLow = (x, f, rate) => filt(filt(x, biquad('lp', f, Math.SQRT1_2, rate)), biquad('lp', f, Math.SQRT1_2, rate));
+// Phase rotator: a chain of all-pass sections that leaves the tone alone but makes lopsided voice waveforms more
+// symmetric (classic broadcast trick), lowering peaks by ~1–2 dB so the limiter has less to do.
+function phaseRotate(x, rate) { for (const f of [200, 400]) { const w = 2 * Math.PI * f / rate, c = Math.cos(w), al = Math.sin(w) / (2 * 0.7), a0 = 1 + al; x = filt(x, [(1 - al) / a0, -2 * c / a0, 1, -2 * c / a0, (1 - al) / a0], x); } return x; }
+const apBiquad = (f, rate) => { const w = 2 * Math.PI * f / rate, c = Math.cos(w), al = Math.sin(w) / (2 * Math.SQRT1_2), a0 = 1 + al; return [(1 - al) / a0, -2 * c / a0, 1, -2 * c / a0, (1 - al) / a0]; };
+// out[i] += (g(i) − 1)·band[i], with g the per-frame gain curve (dB) interpolated linearly. With out = all-pass(x) and band =
+// one Linkwitz–Riley band, this equals (other band) + g·(band): a clean dynamic band cut that costs one filter less.
+function addBandGain(out, band, gDb, F) {
+  const n = out.length, m = gDb.length, g = new Float64Array(m); for (let k = 0; k < m; k++) g[k] = Math.pow(10, gDb[k] / 20) - 1;
+  const c0 = F >> 1;
+  for (let k = 0; k < m - 1; k++) { const a = g[k], d = (g[k + 1] - a) / F, s = k * F + c0, e = Math.min(n, s + F); if (a === 0 && d === 0) continue; for (let i = s; i < e; i++) out[i] += (a + d * (i - s)) * band[i]; }
+}
+const lrHigh = (x, f, rate) => filt(filt(x, biquad('hp', f, Math.SQRT1_2, rate)), biquad('hp', f, Math.SQRT1_2, rate));
+
+// ------------------------------------------------------------------ presets
+// EQ is adaptive: gain = clamp((measured − target) × k, 0, max), from the file's own long-term speech spectrum.
+// A file that already sits on target gets no EQ from that rule.
+const PRESETS = {
+  natural: {
+    label: 'Natural', hp: 70, rotate: true,
+    plosive: {maxDb: 12},
+    boom: {target: -6, k: 0.6, max: 3}, mud: {target: 5, k: 0.6, max: 3}, res: {minProm: 3, max: 3}, warm: null,
+    level: {strength: 0.35, range: 3},
+    comp: [{thr: 0, ratio: 2, knee: 10, att: 15, rel: 200, det: 10}],
+    presence: {k: 0.3, max: 3}, air: {k: 0.2, max: 2},
+    deess: {below: 1, ratio: 3, max: 6},
+    exp: {above: 12, range: 6},
+  },
+  broadcast: {
+    label: 'Broadcast', hp: 80, rotate: true,
+    plosive: {maxDb: 15},
+    boom: {target: -5, k: 0.6, max: 3}, mud: {target: 4, k: 0.7, max: 4}, res: {minProm: 3, max: 4}, warm: {below: -7, k: 0.6, max: 2},
+    level: {strength: 0.6, range: 6},
+    comp: [{thr: 6, ratio: 4, knee: 4, att: 0.5, rel: 30, det: 1}, {thr: -4, ratio: 3, knee: 8, att: 6, rel: 120, det: 5}],
+    presence: {k: 0.4, max: 4}, air: {k: 0.3, max: 3},
+    deess: {below: 3, ratio: 4, max: 8},
+    exp: {above: 12, range: 10},
+  },
+  clear: {
+    label: 'Clear & Punchy', hp: 90, rotate: true,
+    plosive: {maxDb: 18},
+    boom: {target: -7, k: 0.7, max: 4}, mud: {target: 3.5, k: 0.8, max: 5}, res: {minProm: 2.5, max: 5}, warm: null,
+    level: {strength: 0.75, range: 8},
+    comp: [{thr: 4, ratio: 6, knee: 4, att: 0.5, rel: 30, det: 1}, {thr: -7, ratio: 3.5, knee: 8, att: 4, rel: 90, det: 5}],
+    presence: {k: 0.55, max: 6}, air: {k: 0.5, max: 5},
+    deess: {below: 4.5, ratio: 5, max: 9},
+    exp: {above: 12, range: 12},
+  },
+};
+
+// ------------------------------------------------------------------ analysis
+// Speech / pause map (10 ms frames), noise floor, speech level, long-term speech spectrum → band levels, resonances, "s" centre.
+function analyzeVoice(x, rate) {
+  const F = Math.round(rate / 100), ms = frameMS(x, F), n = ms.length, lv = Array.from(ms, pDb);
+  const live = lv.filter(v => v > -110);   // ignore digital silence (e.g. key presses the app already silenced)
+  const an = {F, n, lv, ok: live.length >= 10};
+  if (!an.ok) return an;
+  an.floorDb = pctl(live, 0.10); an.refDb = pctl(live, 0.95);
+  const thr = Math.max(an.floorDb + 10, an.refDb - 30);
+  const sp = new Uint8Array(n), pa = new Uint8Array(n), near = new Uint8Array(n);
+  for (let i = 0; i < n; i++) if (lv[i] > thr) { sp[i] = 1; for (let j = Math.max(0, i - 15); j <= Math.min(n - 1, i + 15); j++) near[j] = 1; }
+  for (let i = 0; i < n; i++) if (!near[i] && lv[i] > -110 && lv[i] < an.floorDb + 6) pa[i] = 1;
+  an.sp = sp; an.pa = pa;
+  const spCount = sp.reduce((a, b) => a + b, 0), paCount = pa.reduce((a, b) => a + b, 0);
+  an.speechSec = spCount / 100; an.pauseSec = paCount / 100;
+  an.hasPauses = an.refDb - an.floorDb >= 20 && paCount >= 20;   // speech stands ≥ 20 dB clear of the room, and ≥ 0.2 s of pauses
+  let s = 0; for (let i = 0; i < n; i++) if (sp[i]) s += ms[i]; an.speechDb = pDb(s / Math.max(1, spCount));
+  // long-term spectrum of speech: up to 160 windows of 8192 (fewer/shorter for short clips), spread over the take
+  let N = 8192; while (N > 1024 && N * 2 > x.length) N >>= 1;
+  const cand = [];
+  for (let st = 0; st + N <= x.length; st += N >> 1) { const a = Math.floor(st / F), b = Math.min(n, Math.floor((st + N) / F)); let k = 0; for (let i = a; i < b; i++) k += sp[i]; if (k >= 0.8 * (b - a)) cand.push(st); }
+  if (cand.length >= 2) {
+    const pick = cand.length > 160 ? Array.from({length: 160}, (_, i) => cand[Math.floor(i * cand.length / 160)]) : cand;
+    const P = new Float64Array(N / 2 + 1), parts = [0, 1, 2].map(() => new Float64Array(N / 2 + 1)), tmp = new Float64Array(N / 2 + 1);
+    pick.forEach((st, i) => { powerSpectrum(x, st, N, tmp); const part = parts[Math.min(2, Math.floor(3 * i / pick.length))]; for (let k = 0; k <= N / 2; k++) { P[k] += tmp[k]; part[k] += tmp[k]; } });
+    const df = rate / N, tot = P.reduce((a, b) => a + b, 0), top = rate * 0.47;
+    const band = (Q, lo, hi) => { let v = 0; for (let k = Math.ceil(lo / df); k <= Math.min(N / 2, Math.floor(hi / df)); k++) v += Q[k]; return v; };
+    const rel = (lo, hi) => pDb(band(P, lo, Math.min(hi, top))) - pDb(tot);
+    const third = f => rel(f / Math.pow(2, 1 / 6), f * Math.pow(2, 1 / 6));
+    const avg = fs => fs.reduce((a, f) => a + third(f), 0) / fs.length;
+    an.bands = {sub: rel(20, 80), body: rel(80, 200), mud: rel(200, 500), mid: rel(500, 1000), presence: rel(1000, 4000), sib: rel(5000, 10000), air: rel(10000, 16000)};
+    // boom: 80–200 Hz vs 200–500 Hz.  mud tilt: low-mids (250–630 Hz) vs upper-mids (1.25–2.5 kHz), 1/3-octave averages.
+    an.boom = an.bands.body - an.bands.mud;
+    an.mudTilt = avg([250, 315, 400, 500, 630]) - avg([1250, 1600, 2000, 2500]);
+    // presence: 3.15–4 kHz vs 1.25–2.5 kHz (natural speech falls ~5 dB here); air: 10–12.5 kHz vs 2–2.5 kHz (natural fall ~8 dB;
+    // 5–8 kHz is not used as the reference because it is dominated by the speaker's own "s")
+    an.presenceDeficit = (avg([1250, 1600, 2000, 2500]) - avg([3150, 4000])) - 5;
+    an.airDeficit = top > 12000 ? (avg([2000, 2500]) - avg([10000, 12500])) - 8 : 0;
+    const smooth = (Q, f, w) => { let v = 0, c = 0; for (let k = Math.ceil(f / Math.pow(2, w / 2) / df); k <= Math.floor(f * Math.pow(2, w / 2) / df); k++) { v += Q[k]; c++; } return pDb(v / Math.max(1, c)); };
+    let best = -1e9, bf = 400; for (let f = 250; f <= 650; f *= Math.pow(2, 1 / 24)) { const v = smooth(P, f, 1 / 3); if (v > best) { best = v; bf = f; } }
+    an.mudHz = bf;
+    // narrow resonances 300–1500 Hz (1/8-oct vs 1-oct smoothing) present in at least 2 of the 3 parts of the take
+    const res = [], prom = (Q, f) => smooth(Q, f, 1 / 8) - smooth(Q, f, 1);
+    let prev = -1e9, rising = false;
+    for (let f = 300; f <= 1500; f *= Math.pow(2, 1 / 48)) {
+      const v = prom(P, f);
+      if (v < prev && rising && prev > 2) { const fp = f / Math.pow(2, 1 / 48), per = parts.filter(Q => prom(Q, fp) > 1.5).length; if (per >= 2) res.push({f: fp, prom: prev, per}); }
+      rising = v > prev; prev = v;
+    }
+    an.resonances = res.sort((a, b) => b.prom - a.prom).slice(0, 2);
+  }
+  // centre frequency of the speaker's "s": spectra of the 40 most hiss-dominated 10 ms frames near speech
+  // (first-difference energy ÷ energy is a cheap high-frequency share), centre = spectral centroid 4–11 kHz
+  { const cand = [];
+    for (let i = 0; i < n; i++) { if (!(sp[i] || sp[Math.max(0, i - 8)] || sp[Math.min(n - 1, i + 8)]) || lv[i] < an.speechDb - 30) continue;
+      let d = 0; for (let j = i * F + 1, e = (i + 1) * F; j < e; j++) { const v = x[j] - x[j - 1]; d += v * v; } cand.push([d / (ms[i] * F + 1e-20), i]); }
+    cand.sort((a, b) => b[0] - a[0]);
+    const M = 1024, acc = new Float64Array(M / 2 + 1), tmp = new Float64Array(M / 2 + 1), dfm = rate / M;
+    for (const [, i] of cand.slice(0, 40)) { powerSpectrum(x, Math.max(0, Math.min(x.length - M, i * F + (F >> 1) - M / 2)), M, tmp); for (let k = 0; k <= M / 2; k++) acc[k] += tmp[k]; }
+    let sw = 0, sf = 0; for (let k = Math.ceil(4000 / dfm); k <= Math.floor(Math.min(11000, rate * 0.45) / dfm); k++) { sw += acc[k]; sf += acc[k] * k * dfm; }
+    an.sibHz = sw > 0 ? sf / sw : 6500;   // power-weighted centre of the "s" spectrum, 4–11 kHz
+  }
+  return an;
+}
+
+// Mains hum: fine spectrum (≈3 Hz resolution) of the pauses — or, with no usable pauses, of the quietest 0.35 s of the take.
+// Lines are notched only at mains multiples (50/60 Hz family, ≤ 500 Hz) that stand ≥ 6 dB above their neighbourhood.
+function detectMains(input, rate, an) {
+  // pauses picked from the input itself (independent of the preset's high-pass, so every preset makes the same call):
+  // 10 ms frames within 6 dB of the quietest tenth and ≥ 150 ms away from anything 20 dB louder than that
+  const N = 16384, F = Math.round(rate / 100), fm = frameMS(input, F), nF = fm.length, lv = Array.from(fm, pDb), live = lv.filter(v => v > -110), segs = [];
+  if (live.length >= 10) {
+    const floor = pctl(live, 0.10), loud = new Uint8Array(nF);
+    for (let i = 0; i < nF; i++) if (lv[i] > floor + 20) for (let j = Math.max(0, i - 15); j <= Math.min(nF - 1, i + 15); j++) loud[j] = 1;
+    for (let i = 0; i < nF; i++) if (!loud[i] && lv[i] > -110 && lv[i] < floor + 6) segs.push(i);
+  }
+  let buf;
+  if (segs.length * F >= N) { const m = Math.min(segs.length, Math.ceil(8 * rate / F)); buf = new Float32Array(m * F); for (let j = 0; j < m; j++) buf.set(input.subarray(segs[j] * F, (segs[j] + 1) * F), j * F); }
+  else if (input.length >= N) { let best = Infinity, bi = 0; for (let st = 0; st + N <= input.length; st += N >> 2) { let e = 0; for (let j = st; j < st + N; j += 4) e += input[j] * input[j]; if (e < best) { best = e; bi = st; } } buf = input.subarray(bi, bi + N); }
+  else return {base: null, lines: []};
+  const acc = new Float64Array(N / 2 + 1), tmp = new Float64Array(N / 2 + 1);
+  for (let st = 0; st + N <= buf.length; st += N >> 2) { powerSpectrum(buf, st, N, tmp); for (let k = 0; k <= N / 2; k++) acc[k] += tmp[k]; }
+  const df = rate / N;
+  const line = f0 => { let b = 0; for (let k = Math.floor((f0 - 1.5) / df); k <= Math.ceil((f0 + 1.5) / df); k++) if (acc[k] > b) b = acc[k];
+    const nb = []; for (let k = Math.floor((f0 - 30) / df); k <= Math.ceil((f0 + 30) / df); k++) { const d = Math.abs(k * df - f0); if (d >= 8 && d <= 30) nb.push(acc[k]); }
+    return pDb(b) - pDb(pctl(nb, 0.5)); };
+  const score = {}; for (const m of [50, 60]) score[m] = Array.from({length: 8}, (_, i) => line(m * (i + 1)));
+  const sum = m => score[m].slice(0, 4).reduce((a, v) => a + Math.max(0, v), 0);
+  const base = sum(60) >= sum(50) ? 60 : 50, sc = score[base];
+  if (!(sc[0] >= 10 || sc.slice(1, 4).some(v => v >= 12))) return {base: null, lines: [], score: sc};
+  const lines = []; sc.forEach((v, i) => { if (v >= 6 && base * (i + 1) <= 500) lines.push({f: base * (i + 1), prom: v}); });
+  return {base, lines, score: sc};
+}
+
+// ------------------------------------------------------------------ processing stages
+// Plosives: the band below 180 Hz is pulled down only where it jumps > 10 dB (peaking ≥ 14) above both its usual level and the
+// simultaneous 300 Hz–3 kHz band (a "p"/"b" puff or a bump), never during normal voiced speech.
+function plosiveTamer(x, rate, an, p) {
+  const C = Math.round(rate / 1000), fc = 180;
+  const low = lrLow(x, fc, rate), lo = boxAvg(frameMS(low, C), 2), md = boxAvg(frameMS(filt(x, biquad('bp', 950, 0.55, rate)), C), 12), n = lo.length;
+  const isSp = k => an.sp[Math.min(an.n - 1, Math.floor(k / 10))];
+  const dS = [], lS = []; for (let k = 0; k < n; k++) if (isSp(k)) { lS.push(pDb(lo[k])); dS.push(pDb(lo[k]) - pDb(md[k])); }
+  const dMed = pctl(dS, 0.5), lMed = pctl(lS, 0.5), gr = new Float64Array(n); let any = false;
+  for (let k = 0; k < n; k++) { const L = pDb(lo[k]), d = L - pDb(md[k]); if (L > lMed + 10 && d > dMed + 10) gr[k] = Math.min(p.maxDb, d - dMed - 10); }
+  for (let k = 0; k < n;) {   // a burst counts only if it reaches ≥ 4 dB somewhere (ignores small low-frequency wobbles in normal speech)
+    if (!gr[k]) { k++; continue; } let e = k, m = 0; while (e < n && gr[e] > 0) { m = Math.max(m, gr[e]); e++; }
+    if (m < 4) for (let j = k; j < e; j++) gr[j] = 0; else any = true; k = e;
+  }
+  if (!any) return {out: x, events: 0, maxDb: 0};
+  const g = smoothCtl(gr, 2, 30, 4);
+  let events = 0, inEv = false, mx = 0; for (const v of g) { if (v > 1 && !inEv) events++; inEv = v > 1; if (v > mx) mx = v; }
+  const out = filt(x, apBiquad(fc, rate));
+  addBandGain(out, low, Array.from(g, v => -v), C);
+  return {out, events, maxDb: mx};
+}
+// Feed-forward compressor: RMS-ish detector, soft knee, attack/release applied to the gain reduction (in dB).
+function compress(x, rate, speechDb, c) {
+  const a = 1 - Math.exp(-1 / (c.det / 1000 * rate)), att = 1 - Math.exp(-1 / (c.att / 1000 * rate)), rel = 1 - Math.exp(-1 / (c.rel / 1000 * rate));
+  const thr = speechDb + c.thr, k = c.knee, sl = 1 - 1 / c.ratio, LN = 10 / Math.LN10, G = Math.LN10 / 20;
+  let ms = Math.pow(10, speechDb / 10), gr = 0, sum = 0, mx = 0, cnt = 0;
   for (let i = 0; i < x.length; i++) {
-    const p = x[i] * x[i]; ms = p > ms ? ca * ms + (1 - ca) * p : cr * ms + (1 - cr) * p;
-    const lvl = 10 * Math.log10(Math.max(ms, 1e-12)), over = lvl - thr;
-    const red = Math.min(20, over <= -knee / 2 ? 0 : over >= knee / 2 ? over * (1 - 1 / opt.ratio) : (1 - 1 / opt.ratio) * (over + knee / 2) ** 2 / (2 * knee));   // never more than 20 dB
-    if (red > 0) x[i] *= Math.pow(10, -red / 20);
-    redSum += red; redMax = Math.max(redMax, red);
+    ms += a * (x[i] * x[i] - ms);
+    const over = LN * Math.log(ms + 1e-14) - thr;
+    const t = over <= -k / 2 ? 0 : over >= k / 2 ? over * sl : sl * (over + k / 2) * (over + k / 2) / (2 * k);
+    gr += (t > gr ? att : rel) * (t - gr);
+    if (gr > 1e-4) { x[i] *= Math.exp(-gr * G); if (gr > 0.05) { sum += gr; cnt++; } if (gr > mx) mx = gr; }
   }
-  report.compAvgDb = redSum / x.length; report.compMaxDb = redMax;
-  // Soft gate (after compression, so leveling can't lift the pauses back up): in pauses (below noise floor + 12 dB) pull the room down 16 dB; hold 80 ms, open in 4 ms, close over ~50 ms.
-  const fr = frameRms(x, Math.round(rate / 20)).sort((a, b) => a - b), floor = fr[Math.floor(fr.length * 0.1)] || 0;
-  // No clear pauses (speech never stands 12 dB above the background)? Leave the gate open rather than turning everything down.
-  const open = floor * Math.pow(10, 12 / 20), gateOn = fr.filter(v => v > open).length >= fr.length * 0.1, low = gateOn ? Math.pow(10, opt.gateDb / 20) : 1;
-  const aEnv = Math.exp(-1 / (0.02 * rate)), gOpen = Math.exp(-1 / (0.004 * rate)), gClose = Math.exp(-1 / (0.05 * rate));
-  let env = 0, g = 1, hold = 0; const holdN = Math.round(0.08 * rate), open2 = open * open;
-  for (let i = 0; i < x.length; i++) {
-    env = aEnv * env + (1 - aEnv) * x[i] * x[i];   // 20 ms mean square: a true average, so noise sits at its real level
-    let t = 1; if (env < open2) { if (hold > 0) hold--; else t = low; } else hold = holdN;
-    g = t > g ? gOpen * g + (1 - gOpen) * t : gClose * g + (1 - gClose) * t;
-    x[i] *= g;
+  return {avgDb: cnt ? sum / cnt : 0, maxDb: mx};
+}
+// Leveler: rides each phrase (±0.6 s, speech frames only) part of the way toward the take's median phrase level.
+// Offline and centred, so it moves before a quiet phrase starts instead of after.
+function leveler(x, rate, an, p) {
+  const F = an.F, ms = frameMS(x, F), n = ms.length, sp = an.sp, g = new Float64Array(n), have = new Uint8Array(n), W = 60;
+  const c = new Float64Array(n + 1), cs = new Float64Array(n + 1);
+  for (let i = 0; i < n; i++) { c[i + 1] = c[i] + (sp[i] ? ms[i] : 0); cs[i + 1] = cs[i] + (sp[i] ? 1 : 0); }
+  const phr = new Float64Array(n), vals = [];
+  for (let i = 0; i < n; i++) if (sp[i]) { const lo = Math.max(0, i - W), hi = Math.min(n, i + W + 1); phr[i] = pDb((c[hi] - c[lo]) / Math.max(1, cs[hi] - cs[lo])); vals.push(phr[i]); }
+  if (!vals.length) return {maxDb: 0};
+  const target = pctl(vals, 0.5);
+  for (let i = 0; i < n; i++) if (sp[i]) { g[i] = clamp((target - phr[i]) * p.strength, -p.range, p.range); have[i] = 1; }
+  let last = -1;   // pauses: interpolate between the neighbouring speech gains
+  for (let i = 0; i <= n; i++) if (i === n || have[i]) {
+    const gl = last >= 0 ? g[last] : (i < n ? g[i] : 0), gr = i < n ? g[i] : gl;
+    for (let j = last + 1; j < i; j++) g[j] = last < 0 ? gr : i === n ? gl : gl + (gr - gl) * (j - last) / (i - last);
+    last = i;
   }
-  report.floorDb = toDb(floor);
-  // Loudness to target, then a look-ahead peak limiter so nothing passes the ceiling.
-  const ceil = Math.pow(10, opt.ceilingDb / 20), la = Math.round(0.005 * rate), rel = 1 / (0.08 * rate), gl = new Float32Array(x.length);
-  const limit = () => {
-    for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); gl[i] = a > ceil ? ceil / a : 1; }
-    for (let i = x.length - 2; i >= 0; i--) gl[i] = Math.min(gl[i], gl[i + 1] + 1 / la);   // start reducing ahead of each peak
-    for (let i = 1; i < x.length; i++) gl[i] = Math.min(gl[i], gl[i - 1] + rel);           // recover smoothly afterwards
-    for (let i = 0; i < x.length; i++) x[i] = Math.max(-ceil, Math.min(ceil, x[i] * gl[i]));
-  };
-  let gainDb = 0;
-  for (let pass = 0; pass < 2; pass++) {
-    const step = Math.max(-12, Math.min(opt.maxGainDb - gainDb, opt.targetLufs - lufs(x, rate)));
-    if (Math.abs(step) < 0.1) break;
-    const gain = Math.pow(10, step / 20); for (let i = 0; i < x.length; i++) x[i] *= gain;
-    gainDb += step; limit();
+  const sm = boxAvg(boxAvg(g, 10), 10);   // ~200 ms triangular smoothing
+  let mx = 0; for (const v of sm) mx = Math.max(mx, Math.abs(v));
+  applyFrameGainDb(x, sm, F);
+  return {maxDb: mx};
+}
+// Split-band de-esser. Detector: (band above the split, ~4.5–6 kHz up) vs (broad voice band around 0.9 kHz, 50 ms context), so it reacts to
+// how much an "s" sticks out of the voice, not to overall level. Threshold = the file's own median "s" minus `below` dB.
+function deEss(x, rate, an, p, sibHz, liftDb = 0) {
+  const fc = clamp(sibHz * 0.55, 4500, Math.min(6000, rate * 0.3)), C = Math.round(rate / 1000);
+  const high = lrHigh(x, fc, rate), voc = filt(x, biquad('bp', 900, 0.4, rate));   // detector: the band above the split vs a broad voice band
+  const s = boxAvg(frameMS(high, C), 1), v = boxAvg(frameMS(voc, C), 25), n = s.length;
+  const d = new Float64Array(n); for (let k = 0; k < n; k++) d[k] = pDb(s[k]) - pDb(v[k]);
+  const near = k => { const f = Math.floor(k / 10); return an.sp[Math.min(an.n - 1, f)] || an.sp[Math.max(0, f - 8)] || an.sp[Math.min(an.n - 1, f + 8)]; };
+  const absFloor = an.speechDb - 30, sFrames = [];
+  for (let k = 0; k < n; k++) if (near(k) && d[k] > -6 && pDb(s[k]) > absFloor) sFrames.push(d[k]);
+  const sMed = sFrames.length >= 15 ? pctl(sFrames, 0.5) : null;
+  const T = (sMed != null ? sMed - p.below : 3) - liftDb;   // whatever the tone EQ added at the "s" frequency is taken back on "s" sounds
+  const gr = new Float64Array(n);
+  for (let k = 0; k < n; k++) if (d[k] > T && pDb(s[k]) > absFloor) gr[k] = Math.min(p.max, (d[k] - T) * (1 - 1 / p.ratio));
+  const g = smoothCtl(gr, 1, 15, 2);
+  let ev = 0, inEv = false, mx = 0, over3 = 0; for (const val of g) { if (val > 1 && !inEv) ev++; inEv = val > 1; if (val > mx) mx = val; if (val > 3) over3++; }
+  const out = filt(x, apBiquad(fc, rate));
+  addBandGain(out, high, Array.from(g, val => -val), C);
+  return {out, fc, thresholdDb: T, sMedianDb: sMed, events: ev, maxDb: mx, over3Pct: 100 * over3 / Math.max(1, an.speechSec * 1000)};
+}
+// Downward expander for the pauses, keyed from the cleaned signal *before* leveling/compression (so it sees the real
+// gap between voice and room). Fully open from floor+`above` dB, fully down (`range` dB) at floor+5 dB, smooth in between.
+// Opens ~10 ms before speech (look-ahead), holds 80 ms, closes over ~40–100 ms: no chopped word starts or tails.
+function expander(key, x, rate, an, p) {
+  const H = Math.round(rate / 400), ms = boxAvg(frameMS(key, H), 6), n = ms.length;   // 2.5 ms hop, ~32 ms window (steady on noise)
+  const live = []; for (let k = 0; k < n; k++) { const v = pDb(ms[k]); if (v > -110) live.push(v); }
+  const floor = pctl(live, 0.10), hi = floor + p.above, lo = floor + 5;
+  const open = new Float64Array(n);
+  for (let k = 0; k < n; k++) { const L = pDb(ms[k]); open[k] = L <= -110 ? p.range : p.range * clamp((L - lo) / (hi - lo), 0, 1); }
+  const o = smoothCtl(open, 4, 16, 32);
+  const g = Array.from(o, v => v - p.range);
+  applyFrameGainDb(x, g, H);
+  let closed = 0; for (const v of g) if (v < -p.range / 2) closed++;
+  return {floorDb: floor, openAboveDb: hi, rangeDb: p.range, closedShare: closed / n};
+}
+
+// ------------------------------------------------------------------ the chain
+function polishAudio(input, rate, opt = {}) {
+  const t0 = now(), tm = {}; let tl = t0; const lap = k => { const t = now(); tm[k] = Math.round(t - tl); tl = t; };
+  const preset = PRESETS[opt.preset] ? opt.preset : 'broadcast', P = PRESETS[preset];
+  const target = Number.isFinite(opt.targetLufs) ? opt.targetLufs : -16, ceilDb = Number.isFinite(opt.ceilingDbTP) ? opt.ceilingDbTP : -1;
+  const maxGain = Number.isFinite(opt.maxGainDb) ? opt.maxGainDb : 32;
+  const report = {preset, label: P.label, targetLufs: target, ceilingDbTP: ceilDb, eq: [], humHz: null, notes: [], timing: tm};
+  const n = input ? input.length : 0;
+  let x = new Float32Array(n); for (let i = 0; i < n; i++) { const v = input[i]; x[i] = Number.isFinite(v) ? v : 0; }
+  report.inLufs = n ? lufs(x, rate) : -70;
+  if (n < rate * 0.05 || report.inLufs <= -69.9) {   // empty, very short or silent: return it unchanged (peak-safe)
+    if (n) tpLimit(x, rate, ceilDb);
+    Object.assign(report, {outLufs: n ? lufs(x, rate) : -70, gainDb: 0, peakDb: n ? samplePeakDb(x) : -200, ms: now() - t0});
+    report.notes.push(n ? 'silent or too short to analyse: left as is' : 'empty');
+    return {out: x, report};
   }
-  let pk = 0; for (let i = 0; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i]));
-  report.gainDb = gainDb; report.outLufs = lufs(x, rate); report.peakDb = toDb(pk);
-  return {out: x, report};
+  // 1–2  rumble filter (also removes DC) and mains hum
+  x = filtChain(x, hp4(P.hp, rate));
+  const an = analyzeVoice(x, rate); lap('analysis');
+  const mains = detectMains(input, rate, an);
+  if (mains.base) { report.humHz = mains.base; report.humLines = mains.lines.map(l => l.f); for (const l of mains.lines) x = filt(x, biquad('notch', l.f, l.f / 6, rate), x); }   // 6 Hz wide notches
+  lap('hum');
+  if (!an.ok || !an.sp || an.speechSec < 0.3) report.notes.push('no clear speech found: loudness and limiting only');
+  else {
+    report.analysis = {floorDb: an.floorDb, speechDb: an.speechDb, hasPauses: an.hasPauses, speechSec: an.speechSec, pauseSec: an.pauseSec,
+      boom: an.boom, mudTilt: an.mudTilt, presenceDeficit: an.presenceDeficit, airDeficit: an.airDeficit, sibHz: an.sibHz, resonances: an.resonances};
+    // 3  plosives
+    const pl = plosiveTamer(x, rate, an, P.plosive); x = pl.out; report.plosives = {events: pl.events, maxDb: +pl.maxDb.toFixed(1)}; lap('plosive');
+    // 4  corrective EQ (adaptive cuts)
+    const eq = [];
+    if (an.bands) {
+      const boom = clamp((an.boom - P.boom.target) * P.boom.k, 0, P.boom.max);
+      if (boom >= 0.5) eq.push({type: 'ls', f: 150, q: 0.7, g: -boom, why: `80–200 Hz is ${an.boom.toFixed(1)} dB vs 200–500 Hz (target ${P.boom.target})`});
+      if (P.warm && an.boom < P.warm.below) { const w = clamp((P.warm.below - an.boom) * P.warm.k, 0, P.warm.max); if (w >= 0.5) eq.push({type: 'peak', f: 140, q: 0.9, g: w, why: `thin low end (${an.boom.toFixed(1)} dB): a little warmth`}); }
+      const mud = clamp((an.mudTilt - P.mud.target) * P.mud.k, 0, P.mud.max);
+      if (mud >= 0.5) eq.push({type: 'peak', f: an.mudHz, q: 1.2, g: -mud, why: `low-mids ${an.mudTilt.toFixed(1)} dB over upper-mids (target ${P.mud.target})`});
+      for (const r of an.resonances || []) { const g = clamp(r.prom - 1.5, 0, P.res.max); if (eq.some(e => e.g < 0 && e.type === 'peak' && Math.abs(Math.log2(e.f / r.f)) < 1 / 3)) continue; if (r.prom >= P.res.minProm && g >= 1) eq.push({type: 'peak', f: r.f, q: 5, g: -g, why: `narrow resonance +${r.prom.toFixed(1)} dB, in ${r.per}/3 of the take`}); }
+    }
+    for (const e of eq) x = filt(x, biquad(e.type, e.f, e.q, rate, e.g), x);
+    if (P.rotate) x = phaseRotate(x, rate);
+    const key = an.hasPauses ? x.slice() : null; lap('eq');
+    // 5–6  leveler + compressor(s)
+    if (P.level.strength > 0) report.levelerMaxDb = +leveler(x, rate, an, P.level).maxDb.toFixed(1);
+    const fm = frameMS(x, an.F); let s = 0, c = 0; for (let i = 0; i < fm.length; i++) if (an.sp[i]) { s += fm[i]; c++; }
+    const speechDb = pDb(s / Math.max(1, c));
+    report.comp = P.comp.map(cfg => { const r = compress(x, rate, speechDb, cfg); return {avgDb: +r.avgDb.toFixed(1), maxDb: +r.maxDb.toFixed(1)}; }); lap('dynamics');
+    // 7  tone EQ: presence + air, only as much as the file lacks
+    const tone = [];
+    if (an.bands) {
+      const pres = clamp(an.presenceDeficit * P.presence.k, 0, P.presence.max);
+      if (pres >= 0.5) tone.push({type: 'peak', f: 3500, q: 1.0, g: pres, why: `3.15–4 kHz sits ${an.presenceDeficit.toFixed(1)} dB under a natural slope`});
+      const air = clamp(an.airDeficit * P.air.k, 0, P.air.max);
+      if (air >= 0.5) tone.push({type: 'hs', f: 9000, q: 0.7, g: air, why: `10–12.5 kHz sits ${an.airDeficit.toFixed(1)} dB under a natural roll-off from 2–2.5 kHz`});
+    }
+    for (const e of tone) x = filt(x, biquad(e.type, e.f, e.q, rate, e.g), x);
+    report.eq = eq.concat(tone).map(e => ({...e, f: Math.round(e.f), g: +e.g.toFixed(1)})); lap('tone');
+    // 8  de-esser (after the lift, so it also catches what the lift adds)
+    const lift = tone.reduce((a, e) => a + magDb(biquad(e.type, e.f, e.q, rate, e.g), an.sibHz || 6500, rate), 0);
+    const compLift = 0.6 * report.comp.reduce((a, c) => a + c.avgDb, 0);   // compression pulls vowels down more than "s" sounds: take that back too
+    const de = deEss(x, rate, an, P.deess, an.sibHz || 6500, lift + compLift); x = de.out;
+    report.deEss = {sibHz: Math.round(an.sibHz || 6500), splitHz: Math.round(de.fc), liftAtSibDb: +lift.toFixed(1), compLiftDb: +compLift.toFixed(1), thresholdDb: +de.thresholdDb.toFixed(1), sMedianDb: de.sMedianDb == null ? null : +de.sMedianDb.toFixed(1), events: de.events, maxDb: +de.maxDb.toFixed(1), over3dBPctOfSpeech: +de.over3Pct.toFixed(1)}; lap('deess');
+    // 9  expander in the pauses
+    if (key) {   // noisier rooms (voice less than 45 dB above the room) get up to 4 dB more range
+      // the compressors lift the room by about their average gain reduction; the expander takes that back too
+      const lift = report.comp.reduce((a, c) => a + c.avgDb, 0), gap = an.speechDb - an.floorDb;
+      const range = Math.min(18, P.exp.range + clamp((45 - gap) * 0.5, 0, 4) + 0.8 * lift);
+      report.expander = {...expander(key, x, rate, an, {...P.exp, range}), voiceOverRoomDb: +gap.toFixed(1)};
+    } else report.notes.push('no clear pauses: expander off');
+    lap('expander');
+  }
+  // 10–11  loudness to target through a true-peak limiter; one correction pass covers what the limiter took off
+  const pre = x, Lpre = lufs(pre, rate); let gainDb = Math.min(maxGain, target - Lpre), out = null, red = 0, outL = 0;
+  let passes = 0;
+  for (let pass = 0; pass < 3; pass++) {
+    const g = Math.pow(10, gainDb / 20); out = new Float32Array(pre.length); for (let i = 0; i < pre.length; i++) out[i] = pre[i] * g;
+    red = tpLimit(out, rate, ceilDb); outL = lufs(out, rate); passes++;
+    if (Math.abs(target - outL) < 0.05 || gainDb >= maxGain) break;
+    gainDb = Math.min(maxGain, gainDb + (target - outL));
+  }
+  if (gainDb >= maxGain) report.notes.push(`gain capped at +${maxGain} dB`);
+  lap('loudness');
+  Object.assign(report, {gainDb, loudnessPasses: passes, limiterMaxDb: +red.toFixed(1), limiterOver1dBPct: +(100 * tpLimit.last.over1dBShare).toFixed(2), outLufs: outL, peakDb: samplePeakDb(out), ms: Math.round(now() - t0)});
+  return {out, report};
 }
 function monoOf(buffer) {
   if (buffer.numberOfChannels === 1) return buffer.getChannelData(0);
@@ -1372,25 +1835,30 @@ function monoOf(buffer) {
   for (let c = 0; c < chs; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < n; i++) out[i] += d[i] / chs; }
   return out;
 }
+if (typeof module !== 'undefined' && module.exports) module.exports = {polishAudio, PRESETS, lufs, loudnessStats, truePeakDb, tpLimit, analyzeVoice};
+const POLISH = {preset: 'broadcast', targetLufs: -16, ceilingDbTP: -1, maxGainDb: 32};
+const LOUDNESS_TARGETS = [[-14, 'YouTube feed level'], [-16, 'Recommended'], [-18, 'Softer'], [-20, 'Gentle']];
+const POLISH_STYLES = [['natural', 'Natural — transparent clean-up'], ['broadcast', 'Broadcast — podcast/radio voice'], ['clear', 'Clear & Punchy — brighter, denser']];
 
 // What you hear and export: mono, key presses silenced (if on), then Polish (if on). The stored file is never touched.
 // Trim (non-destructive) keeps only [start, end) of the take; loudness is measured on what's kept, so a trimmed-off buzz can't skew it.
 const procCache = new Map();
-const loudnessTarget = () => +(localStorage.getItem('dk:loudness') || POLISH.targetLufs);
+const loudnessTarget = () => +(localStorage.getItem('dk:loudness2') || POLISH.targetLufs);
+const polishStyle = () => { const v = localStorage.getItem('dk:polishstyle'); return PRESETS[v] ? v : POLISH.preset; };
 function processTake(key, mono, rate, clicks, clean, polish, trim) {
-  const s = trim?.start || 0, e = trim?.end ?? mono.length / rate, target = loudnessTarget();
-  const k = `${key}|c${clean ? 1 : 0}|p${polish ? target : 0}|t${s.toFixed(3)}-${e.toFixed(3)}`;
+  const s = trim?.start || 0, e = trim?.end ?? mono.length / rate, target = loudnessTarget(), style = polishStyle();
+  const k = `${key}|c${clean ? 1 : 0}|p${polish ? target + style : 0}|t${s.toFixed(3)}-${e.toFixed(3)}`;
   if (!procCache.has(k)) {
     if (procCache.size > 6) procCache.delete(procCache.keys().next().value);
     const region = mono.subarray(Math.round(s * rate), Math.round(e * rate)), shifted = (clicks || []).map(([a, b, f]) => [a - s, b - s, f]);
     let data = clean && shifted.length ? cleanClicks(region, rate, shifted) : region, report = null;
-    if (polish) ({out: data, report} = polishAudio(data, rate, {...POLISH, targetLufs: target}));
+    if (polish) ({out: data, report} = polishAudio(data, rate, {...POLISH, preset: style, targetLufs: target}));
     procCache.set(k, {data, report});
   }
   return procCache.get(k);
 }
 const polishOn = a => a?.polish !== false;
-function polishSummary(r) { return r ? `Polished: ${r.inLufs.toFixed(0)} → ${r.outLufs.toFixed(0)} LUFS${r.humHz ? ` · ${r.humHz} Hz hum removed` : ''}` : ''; }
+function polishSummary(r) { return r ? `${PRESETS[polishStyle()].label}: ${r.inLufs.toFixed(0)} → ${r.outLufs.toFixed(0)} LUFS${r.humHz ? ` · ${r.humHz} Hz hum removed` : ''}` : ''; }
 
 let recKeys, recKeysUp;
 function exitStage() { stage.leave?.(); st.tab = 'build'; if (document.fullscreenElement) document.exitFullscreen?.(); renderMain(); }
@@ -1509,10 +1977,13 @@ function recordView(b) {
     h('label', {class: 'f'}, 'Microphone'), micSel,
     h('p', {class: 'hint'}, 'Noise suppression and auto-gain are off for clean voice-over. Set your level with your mic or interface gain.'),
     h('label', {class: 'chk'}, polishBox, 'Polish audio'),
-    h('div', {class: 'row', style: 'gap:8px;margin:-2px 0 2px 26px'}, h('span', {class: 'hint', style: 'margin:0'}, 'Loudness'),
-      h('select', {class: 'loudsel', onchange: e => { localStorage.setItem('dk:loudness', e.target.value); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }},
+    h('div', {class: 'row', style: 'gap:8px;margin:-2px 0 2px 26px'}, h('span', {class: 'hint', style: 'margin:0;width:62px'}, 'Style'),
+      h('select', {class: 'loudsel', onchange: e => { localStorage.setItem('dk:polishstyle', e.target.value); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }},
+        ...POLISH_STYLES.map(([v, l]) => h('option', {value: v, selected: v === polishStyle()}, l)))),
+    h('div', {class: 'row', style: 'gap:8px;margin:-2px 0 2px 26px'}, h('span', {class: 'hint', style: 'margin:0;width:62px'}, 'Loudness'),
+      h('select', {class: 'loudsel', onchange: e => { localStorage.setItem('dk:loudness2', e.target.value); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }},
         ...LOUDNESS_TARGETS.map(([v, l]) => h('option', {value: v, selected: v === loudnessTarget()}, `${v} LUFS · ${l}`)))),
-    h('p', {class: 'hint'}, 'Levels your voice to a standard loudness, removes rumble and electrical hum, and gently lowers the room between phrases. Applied on playback and export; your recording is never changed, and Export includes the raw version too.'),
+    h('p', {class: 'hint'}, 'EQ, de-essing, popped-p taming, leveling, hum and rumble removal, quieter pauses, and a true-peak limit for YouTube. Applied on playback and export; your recording is never changed, and Export includes the raw version too.'),
     h('label', {class: 'chk'}, clean, 'Remove key clicks on playback & export'),
     h('p', {class: 'hint'}, 'Silences the moment of each key press. Your saved file is untouched. Quietest of all: a page-turner, or tap the script on your trackpad to advance.'),
     h('div', {class: 'popsep'}),
