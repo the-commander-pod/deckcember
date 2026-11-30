@@ -149,19 +149,43 @@ details.notes[open] summary{margin-bottom:10px}
 .ro .plain.empty{color:var(--faint);font-style:italic}
 
 /* ---------- record (stage) ---------- */
-.rec{max-width:980px;margin:0 auto}
-.rec .tools{display:flex;gap:8px;align-items:center;margin-bottom:14px;color:var(--dim);font-size:13px}
-.rbeat{display:grid;grid-template-columns:1fr auto;gap:24px;padding:22px 24px;border-radius:14px;margin-bottom:10px;opacity:.4;cursor:pointer;transition:opacity .15s}
-.rbeat.on{opacity:1;background:var(--surface)}
-.rbeat .lbl{font:500 11px/1 var(--font-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
-.rbeat .say{white-space:pre-wrap;line-height:1.5;font-family:var(--font-read)}
-.rbeat .say mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:2px;text-underline-offset:4px}
+#app.staged{grid-template-columns:1fr;grid-template-rows:1fr}
+#app.staged header.top,#app.staged aside{display:none}
+#app.staged main{grid-column:1;grid-row:1;overflow:hidden}
+.stage{position:relative;height:100%;display:grid;grid-template-rows:56px 1fr 44px;background:var(--ink)}
+.stage-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px 0 24px;border-bottom:1px solid var(--line)}
+.st-l{display:flex;align-items:baseline;gap:12px;min-width:0}
+.st-title{font:600 17px/1.2 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-r{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+.est{font:500 12px/1 var(--font-mono);color:var(--dim)} .est.long{color:var(--accent)}
+.clock{display:inline-flex;align-items:center;gap:8px;font:500 15px/1 var(--font-mono);padding:6px 10px;border-radius:99px;background:var(--surface);min-width:84px;justify-content:center}
+.timer.over{color:var(--accent)}
+.recdot{width:8px;height:8px;border-radius:50%;background:var(--faint)}
+.stage.live .recdot{background:var(--red);box-shadow:0 0 0 4px rgba(229,72,77,.18);animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.45}}
+.stage-body{display:grid;grid-template-columns:1fr minmax(260px,32%);min-height:0}
+.reel-wrap{position:relative;overflow:hidden;min-height:0;
+  -webkit-mask-image:linear-gradient(transparent 0,#000 18%,#000 72%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 18%,#000 72%,transparent 100%)}
+.reel-wrap::before{content:"";position:absolute;left:0;top:38%;width:4px;height:1.4em;border-radius:2px;background:var(--accent);opacity:.8;z-index:1}
+.reel{padding:40vh 8% 70vh 8%;max-width:calc(30ch + 16%);font-family:var(--font-read)}
+.rbeat{padding:0 0 1.1em;cursor:pointer;opacity:.32;transition:opacity .25s}
+.rbeat.past{opacity:.14}
+.rbeat.on{opacity:1}
+.rbeat .lbl{display:flex;gap:12px;align-items:baseline;font:500 12px/1 var(--font-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin-bottom:.45em}
+.rbeat .lbl .secs{color:var(--faint);letter-spacing:0}
+.rbeat .say{white-space:pre-wrap;line-height:1.35;max-width:30ch}
+.rbeat .say mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.08em;text-underline-offset:.18em}
 .rbeat .say.emptysay{color:var(--faint);font-style:italic}
-.rbeat .cards{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;justify-content:flex-end;max-width:300px}
-.rbeat .cards img{width:92px;border-radius:5px}
-.rbeat .cards .txt{width:92px;height:128px;font-size:11px;border-radius:5px;background:var(--raised);display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;color:var(--dim)}
-.rtitle{font:700 44px/1.1 var(--font-display)}
-.rec .list{padding-bottom:50vh}
+.rtitle{font:700 1.6em/1.05 var(--font-display);margin:0 0 .25em;letter-spacing:-.01em}
+.stage-cards{display:flex;align-items:center;justify-content:center;padding:24px;border-left:1px solid var(--line);min-height:0;overflow:hidden}
+.cards-in{display:grid;grid-template-columns:repeat(min(var(--n),2),1fr);gap:14px;width:100%;max-width:440px;opacity:0;transform:translateY(8px);transition:opacity .18s ease-out,transform .18s ease-out}
+.cards-in.on{opacity:1;transform:none}
+.cards-in img,.cards-in .txt{width:100%;border-radius:10px;box-shadow:var(--shadow-card);display:block}
+.cards-in .txt{aspect-ratio:488/680;background:var(--raised);display:flex;align-items:center;justify-content:center;color:var(--dim);padding:12px;text-align:center}
+.stage-keys{display:flex;gap:18px;align-items:center;justify-content:center;font-size:12px;color:var(--faint);border-top:1px solid var(--line)}
+.stage-keys kbd{font:500 11px/1 var(--font-mono);color:var(--dim);background:var(--surface);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;margin-right:6px}
+.countdown{position:absolute;inset:0;display:grid;place-items:center;font:700 22vh/1 var(--font-display);color:var(--text);background:rgba(0,0,0,.55);z-index:5}
+@media (max-width:900px){.stage-body{grid-template-columns:1fr}.stage-cards{display:none}.stage-keys{display:none}.stage{grid-template-rows:56px 1fr 0}}
 
 /* ---------- export ---------- */
 .exp{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
@@ -579,6 +603,7 @@ function renderMain() {
   const m = $('#main');
   if (!cfg) { m.replaceChildren(h('div', {class: 'welcome'}, h('h2', {style: 'color:var(--text)'}, 'Welcome to Deckcember'), h('p', {}, 'Connect the shared GitHub repo to get started.'), h('button', {class: 'primary', onclick: settingsModal}, 'Set up'))); return; }
   renderAdminBtn();
+  if (st.view === 'admin' || !st.path) $('#app').classList.remove('staged');
   if (st.view === 'admin' && st.isOwner) { m.replaceChildren(adminView()); return; }
   st.view = 'brew';
   if (!st.path) { m.replaceChildren(h('div', {class: 'welcome'}, h('p', {}, 'Pick a day on the left.'))); return; }
@@ -600,7 +625,10 @@ function renderMain() {
   const tabList = [['build', 'Build'], ['record', 'Record'], ...(st.isOwner ? [['export', 'Export']] : [])];
   const tabs = h('div', {class: 'tabs'}, ...tabList.map(([k, l]) =>
     h('button', {class: st.tab === k ? 'on' : '', onclick: () => { st.tab = k; renderMain(); }}, l)));
-  const body = st.tab === 'build' ? buildView(b, ro) : st.tab === 'record' ? recordView(b) : exportView(b);
+  $('#app').classList.toggle('staged', st.tab === 'record');
+  if (st.tab === 'record') { m.replaceChildren(recordView(b)); return; }
+  stopTimer(true);
+  const body = st.tab === 'build' ? buildView(b, ro) : exportView(b);
   m.replaceChildren(h('div', {class: 'wrap'}, head, tabs, body));
   setHeaderArt(head, b);
 }
@@ -942,31 +970,100 @@ function highlight(text, cards) {
   if (list.length) html = html.replace(new RegExp('(' + list.join('|') + ')', 'gi'), '<mark>$1</mark>');
   return html;
 }
+// ---- Record: a full-screen stage. Reading line at ~40% height, current cards beside it, a timer and read-time estimates.
+const WPS = 2.6;                                    // speaking pace used for estimates (words per second)
+const words = t => (t || '').trim().split(/\s+/).filter(Boolean).length;
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const rec = {running: false, t0: 0, elapsed: 0, tick: null, count: null};
 let recKeys;
+function exitStage() { stopTimer(true); st.tab = 'build'; if (document.fullscreenElement) document.exitFullscreen?.(); renderMain(); }
+function stopTimer(reset) { clearInterval(rec.tick); clearInterval(rec.count); rec.count = null; if (rec.running) rec.elapsed += (Date.now() - rec.t0) / 1000; rec.running = false; if (reset) rec.elapsed = 0; }
 function recordView(b) {
   const bs = beats(b);
-  const size = +(localStorage.getItem('dk:recsize') || 22);
-  const wrap = h('div', {class: 'rec'});
-  const list = h('div', {style: `font-size:${size}px`});
-  const setSize = d => { const s = Math.min(40, Math.max(14, size + d)); localStorage.setItem('dk:recsize', s); renderMain(); };
-  wrap.append(h('div', {class: 'tools'}, '↑ ↓ to move between beats · click a beat to jump', h('div', {class: 'spacer'}),
-    h('button', {class: 'ghost', onclick: () => setSize(-2)}, 'A−'), h('button', {class: 'ghost', onclick: () => setSize(2)}, 'A+')));
+  bs.forEach(bt => bt.secs = words(bt.say) / WPS);
+  const total = bs.reduce((n, bt) => n + bt.secs, 0);
+  let size = +(localStorage.getItem('dk:recsize') || 34);
+  st.recBeat = Math.min(st.recBeat, bs.length - 1);
+
+  const timer = h('span', {class: 'timer'}, fmtTime(rec.elapsed));
+  const recDot = h('span', {class: 'recdot'});
+  const beatNo = h('span', {class: 'eyebrow'});
+  const startBtn = h('button', {class: 'ghost', onclick: () => toggleRun()});
+  const top = h('div', {class: 'stage-top'},
+    h('div', {class: 'st-l'}, h('span', {class: 'eyebrow'}, `Day ${pad2(b.day)}`), h('span', {class: 'st-title'}, b.prompt || 'Untitled')),
+    h('div', {class: 'st-c'}, beatNo),
+    h('div', {class: 'st-r'},
+      h('span', {class: 'est' + (total > 55 ? ' long' : ''), title: `Estimated at ${WPS} words per second. Shorts can be up to 60s.`}, `~${Math.round(total)}s read`),
+      h('span', {class: 'clock'}, recDot, timer), startBtn,
+      h('button', {class: 'icon', title: 'Exit (Esc)', onclick: exitStage}, icon('x'))));
+
+  const list = h('div', {class: 'reel', style: `font-size:${size}px`});
   bs.forEach((bt, i) => {
-    const say = h('div', {class: 'say' + (bt.say ? '' : ' emptysay')}); say.innerHTML = bt.say ? highlight(bt.say, [...bt.cards, ...b.commanders]) : 'No script yet.';
-    list.append(h('div', {class: 'rbeat' + (i === st.recBeat ? ' on' : ''), onclick: () => { st.recBeat = i; mark(); }},
-      h('div', {}, h('div', {class: 'lbl'}, bt.label), bt.title ? h('div', {class: 'rtitle'}, bt.title) : null, say),
-      h('div', {class: 'cards'}, ...bt.cards.map(c => c.unresolved ? h('div', {class: 'txt'}, c.name) : img(c.img)))));
+    const say = h('div', {class: 'say' + (bt.say ? '' : ' emptysay')});
+    say.innerHTML = bt.say ? highlight(bt.say, [...bt.cards, ...b.commanders]) : 'No script yet.';
+    list.append(h('div', {class: 'rbeat', onclick: () => go(i)},
+      h('div', {class: 'lbl'}, h('span', {}, `${pad2(i + 1)} · ${bt.label}`), bt.secs ? h('span', {class: 'secs'}, `~${Math.max(1, Math.round(bt.secs))}s`) : null),
+      bt.title ? h('div', {class: 'rtitle'}, bt.title) : null, say));
   });
-  const mark = () => { [...list.children].forEach((el, i) => el.classList.toggle('on', i === st.recBeat)); list.children[st.recBeat]?.scrollIntoView({block: 'center', behavior: 'smooth'}); };
+  const cards = h('div', {class: 'stage-cards'});
+  const legend = h('div', {class: 'stage-keys'}, ...[['Space', 'next'], ['↑ ↓', 'move'], ['Enter', 'start / pause'], ['R', 'restart'], ['+ −', 'size'], ['F', 'fullscreen'], ['Esc', 'exit']]
+    .map(([k, l]) => h('span', {}, h('kbd', {}, k), l)));
+  const stage = h('div', {class: 'stage'}, top, h('div', {class: 'stage-body'}, h('div', {class: 'reel-wrap'}, list), cards), legend);
+  const countEl = h('div', {class: 'countdown', hidden: true});
+  stage.append(countEl);
+
+  function paintCards() {
+    const bt = bs[st.recBeat];
+    const next = h('div', {class: 'cards-in'}, ...bt.cards.map(c => c.unresolved ? h('div', {class: 'txt'}, c.name) : img(c.img)));
+    next.style.setProperty('--n', Math.max(1, bt.cards.length));
+    cards.replaceChildren(next);
+    requestAnimationFrame(() => next.classList.add('on'));
+  }
+  function go(i, smooth = true) {
+    st.recBeat = Math.max(0, Math.min(bs.length - 1, i));
+    [...list.children].forEach((el, k) => { el.classList.toggle('on', k === st.recBeat); el.classList.toggle('past', k < st.recBeat); });
+    const el = list.children[st.recBeat], wrapEl = list.parentElement;
+    if (el && wrapEl) wrapEl.scrollTo({top: el.offsetTop - wrapEl.clientHeight * 0.38, behavior: smooth ? 'smooth' : 'auto'});
+    beatNo.textContent = `Beat ${st.recBeat + 1} / ${bs.length}`;
+    paintCards();
+  }
+  function paintClock() {
+    const t = rec.elapsed + (rec.running ? (Date.now() - rec.t0) / 1000 : 0);
+    timer.textContent = fmtTime(t);
+    stage.classList.toggle('live', rec.running);
+    timer.classList.toggle('over', t > 60);
+    startBtn.textContent = rec.running ? 'Pause' : rec.elapsed ? 'Resume' : 'Start';
+  }
+  function toggleRun() {
+    if (rec.count) return;
+    if (rec.running) { stopTimer(false); paintClock(); return; }
+    let n = 3; countEl.hidden = false; countEl.textContent = n;
+    rec.count = setInterval(() => {
+      n--; if (n > 0) { countEl.textContent = n; return; }
+      clearInterval(rec.count); rec.count = null; countEl.hidden = true;
+      rec.running = true; rec.t0 = Date.now(); rec.tick = setInterval(paintClock, 200); paintClock();
+    }, 800);
+  }
+  function setSize(d) { size = Math.min(64, Math.max(20, size + d)); localStorage.setItem('dk:recsize', size); list.style.fontSize = size + 'px'; go(st.recBeat, false); }
+
   document.removeEventListener('keydown', recKeys);
   recKeys = e => {
-    if (st.tab !== 'record' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector('.scrim')) return;
-    if (['ArrowDown', 'j', ' ', 'PageDown'].includes(e.key)) { st.recBeat = Math.min(bs.length - 1, st.recBeat + 1); mark(); e.preventDefault(); }
-    if (['ArrowUp', 'k', 'PageUp'].includes(e.key)) { st.recBeat = Math.max(0, st.recBeat - 1); mark(); e.preventDefault(); }
+    if (st.tab !== 'record' || document.querySelector('.scrim') || e.metaKey || e.ctrlKey) return;
+    const k = e.key;
+    if ([' ', 'ArrowDown', 'ArrowRight', 'PageDown', 'j'].includes(k)) go(st.recBeat + 1);
+    else if (['ArrowUp', 'ArrowLeft', 'PageUp', 'k'].includes(k)) go(st.recBeat - 1);
+    else if (k === 'Enter') toggleRun();
+    else if (k === 'r' || k === 'R') { stopTimer(true); paintClock(); go(0); }
+    else if (k === '+' || k === '=') setSize(2);
+    else if (k === '-' || k === '_') setSize(-2);
+    else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.(); }
+    else if (k === 'Escape') exitStage();
+    else return;
+    e.preventDefault();
   };
   document.addEventListener('keydown', recKeys);
-  wrap.append(list);
-  return wrap;
+  setTimeout(() => { go(st.recBeat, false); paintClock(); clearInterval(rec.tick); if (rec.running) rec.tick = setInterval(paintClock, 200); });
+  return stage;
 }
 
 /* ========================================================================= frames */
