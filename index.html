@@ -109,6 +109,20 @@ section.beat{background:var(--panel);border:1px solid var(--line);border-radius:
 .frames canvas{width:100%;aspect-ratio:9/16;border-radius:8px;display:block;background:#222}
 .frames figcaption{font-size:11.5px;color:var(--dim);margin-top:5px;word-break:break-all}
 
+.ptitle{font-size:26px;font-weight:700;line-height:1.3}
+.hostv{padding:7px 0;font-weight:600}
+.ro textarea,.ro input{background:transparent;border-color:transparent;resize:none}
+#adminBtn.on{color:var(--accent)}
+table.sched{width:100%;border-collapse:collapse;table-layout:fixed}
+table.sched th:nth-child(1){width:44px} table.sched th:nth-child(3){width:28%} table.sched th:nth-child(4){width:28%}
+table.sched input::-webkit-calendar-picker-indicator{display:none !important}
+table.sched th{text-align:left;font-size:12px;color:var(--dim);font-weight:600;padding:4px 8px;border-bottom:1px solid var(--line)}
+table.sched td{padding:4px 8px;border-bottom:1px solid #26282d}
+table.sched td.dnum{width:44px;font-weight:700;color:var(--dim);text-align:right}
+table.sched td input{width:100%;background:transparent;border-color:transparent}
+table.sched td input:hover{border-color:var(--line)} table.sched td input:focus{border-color:var(--accent);background:var(--panel2)}
+table.sched td:nth-child(4){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btnlike{cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
 .bgwrap{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
 .bgprev{width:216px;aspect-ratio:9/16;border-radius:8px;background:#000;cursor:grab;touch-action:none;flex:none}
 .bgprev:active{cursor:grabbing}
@@ -147,6 +161,7 @@ section.beat{background:var(--panel);border:1px solid var(--line);border-radius:
     <div class="spacer"></div>
     <span id="sync" class="pill">…</span>
     <button class="ghost" id="refreshBtn" title="Fetch the latest brews">Refresh</button>
+    <button class="ghost" id="adminBtn" hidden title="Schedule, import and backup (owners only)">Admin</button>
     <button class="ghost" id="settingsBtn">Settings</button>
   </header>
   <aside><div class="filters" id="filters"></div><div id="days"></div></aside>
@@ -237,7 +252,9 @@ const saveCfg = () => localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
 const b64enc = s => { const b = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(bin); };
 const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
 const PATH_RE = /^brews\/(\d{4})\/D(\d{2})\.json$/;
+const SCHED_RE = /^schedule\/(\d{4})\.json$/;
 const pathFor = (y, d) => `brews/${y}/D${pad2(d)}.json`;
+const schedPath = y => `schedule/${y}.json`;
 
 const LocalStore = {
   kind: 'local',
@@ -265,7 +282,7 @@ const GitHubStore = {
     try { tree = await this.api('GET', `/repos/${this.repo}/git/trees/${encodeURIComponent(this.branch)}?recursive=1`); }
     catch (e) { if (e.status === 409) return {}; throw e; }     // brand-new empty repo
     const ck = 'dk:ghcache:' + this.repo, cache = JSON.parse(localStorage.getItem(ck) || '{}'), out = {};
-    const files = tree.tree.filter(t => t.type === 'blob' && PATH_RE.test(t.path));
+    const files = tree.tree.filter(t => t.type === 'blob' && (PATH_RE.test(t.path) || SCHED_RE.test(t.path)));
     const need = files.filter(f => cache[f.path]?.sha !== f.sha);
     let i = 0;
     await Promise.all(Array.from({length: 6}, async () => {
@@ -284,9 +301,12 @@ const GitHubStore = {
     try { const j = await this.api('GET', `/repos/${this.repo}/contents/${p}?ref=${encodeURIComponent(this.branch)}`); return {sha: j.sha, data: JSON.parse(b64dec(j.content))}; }
     catch (e) { if (e.status === 404) return null; throw e; }
   },
+  // Repo admins (org owners) get the Admin view, Export, and editing of past years.
+  async isAdmin() { return !!(await this.api('GET', `/repos/${this.repo}`)).permissions?.admin; },
   async save(p, data, sha) {
     const b = data;
-    const body = {message: `D${pad2(b.day)} ${b.prompt || ''} (${b.year}) — ${cfg.me || 'edit'}`.trim(), content: b64enc(JSON.stringify(data, null, 1) + '\n'), branch: this.branch};
+    const what = b.days ? `Schedule ${b.year}` : `D${pad2(b.day)} ${b.prompt || ''} (${b.year})`;
+    const body = {message: `${what} — ${cfg.me || 'edit'}`, content: b64enc(JSON.stringify(data, null, 1) + '\n'), branch: this.branch};
     if (sha && sha !== 'local') body.sha = sha;
     try { return (await this.api('PUT', `/repos/${this.repo}/contents/${p}`, body)).content.sha; }
     catch (e) {
@@ -300,8 +320,25 @@ const GitHubStore = {
 const store = () => cfg?.mode === 'github' ? GitHubStore : LocalStore;
 
 /* ========================================================================= app state */
-const st = {brews: {}, shas: {}, year: null, path: null, tab: 'build', filter: 'all', dirty: new Set(), saving: new Set(), err: null, loading: false, recBeat: 0};
+const st = {brews: {}, sched: {}, shas: {}, year: null, path: null, view: 'brew', tab: 'build', filter: 'all', isOwner: false,
+  dirty: new Set(), saving: new Set(), err: null, loading: false, recBeat: 0};
 const cur = () => st.brews[st.path];
+// A "doc" is any saved file: a brew (brews/Y/Dnn.json) or a year's schedule (schedule/Y.json).
+function getDoc(p) { const m = p.match(SCHED_RE); return m ? st.sched[+m[1]] : st.brews[p]; }
+function setDoc(p, d) { const m = p.match(SCHED_RE); if (m) st.sched[+m[1]] = d; else st.brews[p] = d; }
+
+/* ---- schedule: prompts + hosts live in schedule/<year>.json, owned by admins */
+function newSchedule(year, prev) {
+  return {version: 1, year, days: Array.from({length: 31}, (_, i) => ({day: i + 1, prompt: '', host: prev?.days?.[i]?.host || ''})), updated: null, updatedBy: null};
+}
+function dayInfo(y, d) {
+  const s = st.sched[y]?.days?.find(x => x.day === d), b = st.brews[pathFor(y, d)];
+  return {prompt: s ? s.prompt : (b?.prompt || ''), host: s ? s.host : (b?.host || '')};
+}
+// Keep each brew's copy of prompt/host in step with the schedule (used in commit messages and by older files).
+function syncBrew(b) { const i = dayInfo(b.year, b.day); b.prompt = i.prompt; b.host = i.host; return b; }
+const latestYear = () => Math.max(...yearsList());
+const isReadOnly = y => !st.isOwner && y < latestYear();
 const PENDING_KEY = 'dk:pending';
 const pending = () => JSON.parse(localStorage.getItem(PENDING_KEY) || '{}');
 function setPending(p, data) { const a = pending(); if (data) a[p] = data; else delete a[p]; try { localStorage.setItem(PENDING_KEY, JSON.stringify(a)); } catch {} }
@@ -316,22 +353,24 @@ function ensureBrew(p) {
   const b = st.brews[p];
   b.commanders ||= []; b.groups ||= [];
   if (!b.groups.length) b.groups.push({id: gid(), label: 'Key cards', script: '', cards: []});
-  return b;
+  return syncBrew(b);
 }
 
 async function loadAll(quiet) {
   if (!cfg) return;
   st.loading = true; renderSync();
+  let changedCur = false;
   try {
-    const all = await store().loadAll();
+    const [all, admin] = await Promise.all([store().loadAll(), cfg.mode === 'github' ? GitHubStore.isAdmin().catch(() => st.isOwner) : true]);
+    if (admin !== st.isOwner) { st.isOwner = admin; changedCur = true; }
     for (const [p, v] of Object.entries(all)) {
       if (st.dirty.has(p) || st.saving.has(p)) continue;           // never clobber unsaved local edits
       const changed = st.shas[p] !== v.sha;
-      st.brews[p] = v.data; st.shas[p] = v.sha;
-      if (changed && quiet && p === st.path) renderMain();
+      setDoc(p, v.data); st.shas[p] = v.sha;
+      if (changed && (p === st.path || SCHED_RE.test(p))) changedCur = true;
     }
     for (const [p, data] of Object.entries(pending())) {           // edits that never reached the store
-      if (!st.dirty.has(p) && (!all[p] || (data.updated || '') > (all[p].data.updated || ''))) { st.brews[p] = data; st.dirty.add(p); scheduleSave(p); }
+      if (!st.dirty.has(p) && (!all[p] || (data.updated || '') > (all[p].data.updated || ''))) { setDoc(p, data); st.dirty.add(p); scheduleSave(p); }
       else if (!st.dirty.has(p)) setPending(p, null);
     }
     st.err = null;
@@ -339,12 +378,14 @@ async function loadAll(quiet) {
   st.loading = false;
   const years = yearsList();
   if (!st.year || !years.includes(st.year)) st.year = years[years.length - 1];
-  renderAll();
+  if (!quiet || changedCur) renderAll(); else { renderSync(); renderDays(); }
 }
 
-function touch() {
-  const b = cur(); b.updated = new Date().toISOString(); b.updatedBy = cfg?.me || null;
-  st.dirty.add(st.path); setPending(st.path, b); scheduleSave(st.path); renderSync();
+// Mark a doc changed and queue its save. With no argument, it's the open brew.
+function touch(p = st.path) {
+  const d = getDoc(p); d.updated = new Date().toISOString(); d.updatedBy = cfg?.me || null;
+  if (PATH_RE.test(p)) syncBrew(d);
+  st.dirty.add(p); setPending(p, d); scheduleSave(p); renderSync();
 }
 const timers = {};
 function scheduleSave(p, ms = 1800) { clearTimeout(timers[p]); timers[p] = setTimeout(() => flush(p), ms); }
@@ -352,7 +393,7 @@ async function flush(p) {
   if (st.saving.has(p)) return scheduleSave(p, 800);
   if (!st.dirty.has(p)) return;
   st.dirty.delete(p); st.saving.add(p); renderSync();
-  const data = clone(st.brews[p]);
+  const data = clone(getDoc(p));
   try {
     st.shas[p] = await store().save(p, data, st.shas[p]);
     if (!st.dirty.has(p)) setPending(p, null);
@@ -368,18 +409,22 @@ window.addEventListener('beforeunload', e => { if (st.dirty.size || st.saving.si
 window.addEventListener('focus', () => { if (cfg?.mode === 'github' && !st.loading) loadAll(true); });
 
 function yearsList() {
-  const ys = new Set(Object.keys(st.brews).map(p => +p.match(PATH_RE)[1]));
-  ys.add(new Date().getFullYear());
+  // Years come from the data, not the calendar, so January doesn't lock last December. New years start from Admin.
+  const ys = new Set([...Object.keys(st.brews).map(p => +p.match(PATH_RE)[1]), ...Object.keys(st.sched).map(Number)]);
+  if (!ys.size) ys.add(new Date().getFullYear());
   return [...ys].sort();
 }
-function hosts() { return [...new Set(Object.values(st.brews).map(b => b.host).filter(Boolean))].sort(); }
+function hosts() {
+  return [...new Set([...Object.values(st.brews).map(b => b.host), ...Object.values(st.sched).flatMap(s => s.days.map(d => d.host))].filter(Boolean))].sort();
+}
 
 /* ========================================================================= repeats */
 function usageIndex() {
   const idx = {};
   for (const [p, b] of Object.entries(st.brews)) {
     if (p === st.path) continue;
-    const add = (c, role) => { if (!c?.oracle_id) return; (idx[c.oracle_id] ||= []).push({year: b.year, day: b.day, host: b.host, prompt: b.prompt, role}); };
+    const info = dayInfo(b.year, b.day);
+    const add = (c, role) => { if (!c?.oracle_id) return; (idx[c.oracle_id] ||= []).push({year: b.year, day: b.day, host: info.host, prompt: info.prompt, role}); };
     (b.commanders || []).forEach(c => add(c, 'commander'));
     (b.groups || []).forEach(g => g.cards.forEach(c => add(c, 'card')));
   }
@@ -419,72 +464,81 @@ function renderFilters() {
 function renderDays() {
   const list = $('#days'); list.replaceChildren();
   for (let d = 1; d <= 31; d++) {
-    const p = pathFor(st.year, d), b = st.brews[p];
-    if (st.filter !== 'all' && b?.host !== st.filter) continue;
+    const p = pathFor(st.year, d), b = st.brews[p], info = dayInfo(st.year, d);
+    if (st.filter !== 'all' && info.host !== st.filter) continue;
     const cmd = (b?.commanders || []).map(c => c.faceName || c.name).join(' + ');
-    list.append(h('div', {class: 'day' + (p === st.path ? ' sel' : ''), onclick: () => select(p)},
+    list.append(h('div', {class: 'day' + (p === st.path && st.view === 'brew' ? ' sel' : ''), onclick: () => select(p)},
       h('div', {class: 'n'}, d),
-      h('div', {class: 'p'}, h('span', {class: 'dot st-' + (b?.status || 'idea'), title: STATUS_LABEL[b?.status || 'idea']}), b?.prompt || h('span', {style: 'color:var(--faint)'}, '—')),
-      h('div', {class: 'h'}, b?.host || ''),
+      h('div', {class: 'p'}, h('span', {class: 'dot st-' + (b?.status || 'idea'), title: STATUS_LABEL[b?.status || 'idea']}), info.prompt || h('span', {style: 'color:var(--faint)'}, '—')),
+      h('div', {class: 'h'}, info.host),
       h('div', {class: 'c'}, cmd || ' ')));
   }
 }
-function select(p) { st.path = p; st.recBeat = 0; renderDays(); renderMain(); $('main').scrollTop = 0; }
+function select(p) { st.path = p; st.view = 'brew'; st.recBeat = 0; renderDays(); renderMain(); renderAdminBtn(); $('main').scrollTop = 0; }
+function renderAdminBtn() { const btn = $('#adminBtn'); btn.hidden = !st.isOwner; btn.classList.toggle('on', st.view === 'admin'); }
 
 function renderMain() {
   const m = $('#main');
   if (!cfg) { m.replaceChildren(h('div', {class: 'welcome'}, h('h2', {style: 'color:var(--text)'}, 'Welcome to Deckcember'), h('p', {}, 'Connect the shared GitHub repo to get started.'), h('button', {class: 'primary', onclick: settingsModal}, 'Set up'))); return; }
+  renderAdminBtn();
+  if (st.view === 'admin' && st.isOwner) { m.replaceChildren(adminView()); return; }
+  st.view = 'brew';
   if (!st.path) { m.replaceChildren(h('div', {class: 'welcome'}, h('p', {}, 'Pick a day on the left.'))); return; }
-  const b = ensureBrew(st.path);
-  const hostList = h('datalist', {id: 'hostlist'}, ...[...new Set([...hosts(), cfg.me].filter(Boolean))].map(x => h('option', {value: x})));
+  const b = ensureBrew(st.path), ro = isReadOnly(b.year);
+  if (st.tab === 'export' && !st.isOwner) st.tab = 'build';
   const head = h('div', {class: 'bhead'},
     h('div', {}, h('div', {class: 'dn'}, `${b.year} · Day ${b.day}`),
-      h('input', {class: 'prompt', value: b.prompt, placeholder: 'Prompt', oninput: e => { b.prompt = e.target.value; touch(); renderDays(); }})),
-    h('div', {}, h('label', {class: 'f'}, 'Host'), h('input', {value: b.host, list: 'hostlist', style: 'width:130px', onchange: e => { b.host = e.target.value.trim(); touch(); renderDays(); renderFilters(); }}), hostList),
-    h('div', {}, h('label', {class: 'f'}, 'Status'), h('select', {onchange: e => { b.status = e.target.value; touch(); renderDays(); }}, ...STATUSES.map(s => h('option', {value: s, selected: b.status === s}, STATUS_LABEL[s])))),
+      h('div', {class: 'ptitle'}, b.prompt || h('span', {style: 'color:var(--faint)'}, 'No prompt yet'))),
+    h('div', {}, h('label', {class: 'f'}, 'Host'), h('div', {class: 'hostv'}, b.host || '—')),
+    h('div', {}, h('label', {class: 'f'}, 'Status'), h('select', {disabled: ro, onchange: e => { b.status = e.target.value; touch(); renderDays(); }}, ...STATUSES.map(s => h('option', {value: s, selected: b.status === s}, STATUS_LABEL[s])))),
     h('div', {class: 'spacer'}),
+    ro ? h('span', {class: 'pill', title: 'Past years are read-only. Owners can still edit them.'}, 'Read-only archive') : null,
     b.updated ? h('div', {class: 'meta'}, `Edited ${new Date(b.updated).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${b.updatedBy ? ' by ' + b.updatedBy : ''}`) : null);
-  const tabs = h('div', {class: 'tabs'}, ...[['build', 'Build'], ['record', 'Record'], ['export', 'Export frames']].map(([k, l]) =>
+  const tabList = [['build', 'Build'], ['record', 'Record'], ...(st.isOwner ? [['export', 'Export frames']] : [])];
+  const tabs = h('div', {class: 'tabs'}, ...tabList.map(([k, l]) =>
     h('button', {class: st.tab === k ? 'on' : '', onclick: () => { st.tab = k; renderMain(); }}, l)));
-  const body = st.tab === 'build' ? buildView(b) : st.tab === 'record' ? recordView(b) : exportView(b);
+  const body = st.tab === 'build' ? buildView(b, ro) : st.tab === 'record' ? recordView(b) : exportView(b);
   m.replaceChildren(h('div', {class: 'wrap'}, head, tabs, body));
 }
 
 /* ========================================================================= build view */
 function keyCount(b) { return b.groups.reduce((n, g) => n + g.cards.length, 0); }
-function buildView(b) {
+// ro = read-only (past years for non-owners): everything shows, nothing can change.
+function buildView(b, ro) {
   const idx = usageIndex();
   const n = keyCount(b);
-  const out = h('div', {});
+  const out = h('div', {class: ro ? 'ro' : ''});
+  const text = (value, set, attrs) => h('textarea', {value, readonly: ro, ...attrs, oninput: ro ? null : e => { set(e.target.value); touch(); }});
   out.append(h('section', {class: 'beat'},
     h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Title')),
     h('label', {class: 'f'}, 'What you say over the prompt title'),
-    h('textarea', {value: b.intro, placeholder: `Today is Day ${b.day} and the prompt is ${b.prompt || '…'}.`, oninput: e => { b.intro = e.target.value; touch(); }})));
+    text(b.intro, v => b.intro = v, {placeholder: `Today is Day ${b.day} and the prompt is ${b.prompt || '…'}.`})));
 
   out.append(h('section', {class: 'beat'},
     h('div', {class: 'beat-h'}, h('span', {class: 't'}, b.commanders.length > 1 ? 'Commanders (partners)' : 'Commander')),
     h('div', {class: 'beat-body'},
-      h('div', {}, zone(b, 'cmd', b.commanders, idx), b.commanders.length < 2 ? searchBox(b.commanders.length ? 'Add a partner…' : 'Search for a commander…', c => addCard(b, 'cmd', c)) : null),
-      h('div', {}, h('label', {class: 'f'}, 'Script'), h('textarea', {value: b.commanderScript, rows: 5, placeholder: 'Introduce the commander…', oninput: e => { b.commanderScript = e.target.value; touch(); }})))));
+      h('div', {}, zone(b, 'cmd', b.commanders, idx, ro), !ro && b.commanders.length < 2 ? searchBox(b.commanders.length ? 'Add a partner…' : 'Search for a commander…', c => addCard(b, 'cmd', c)) : null),
+      h('div', {}, h('label', {class: 'f'}, 'Script'), text(b.commanderScript, v => b.commanderScript = v, {rows: 5, placeholder: 'Introduce the commander…'})))));
 
   b.groups.forEach((g, gi) => {
     out.append(h('section', {class: 'beat'},
       h('div', {class: 'beat-h'},
-        h('input', {class: 'glabel', value: g.label, placeholder: 'Category name', oninput: e => { g.label = e.target.value; touch(); }}),
+        h('input', {class: 'glabel', value: g.label, placeholder: 'Category name', readonly: ro, oninput: ro ? null : e => { g.label = e.target.value; touch(); }}),
         h('span', {class: 'meta'}, g.cards.length === 1 ? '1 card' : `${g.cards.length} cards`),
-        h('button', {class: 'ghost', title: 'Move up', disabled: gi === 0, onclick: () => { moveGroup(b, gi, -1); }}, '↑'),
-        h('button', {class: 'ghost', title: 'Move down', disabled: gi === b.groups.length - 1, onclick: () => { moveGroup(b, gi, 1); }}, '↓'),
-        h('button', {class: 'ghost', title: 'Delete category', onclick: () => deleteGroup(b, gi)}, '✕')),
+        ro ? null : [
+          h('button', {class: 'ghost', title: 'Move up', disabled: gi === 0, onclick: () => { moveGroup(b, gi, -1); }}, '↑'),
+          h('button', {class: 'ghost', title: 'Move down', disabled: gi === b.groups.length - 1, onclick: () => { moveGroup(b, gi, 1); }}, '↓'),
+          h('button', {class: 'ghost', title: 'Delete category', onclick: () => deleteGroup(b, gi)}, '✕')]),
       h('div', {class: 'beat-body'},
-        h('div', {}, zone(b, gi, g.cards, idx), searchBox('Add a card…', c => addCard(b, gi, c))),
-        h('div', {}, h('label', {class: 'f'}, 'Script'), h('textarea', {value: g.script, rows: 5, placeholder: 'What you say while these cards are on screen…', oninput: e => { g.script = e.target.value; touch(); }})))));
+        h('div', {}, zone(b, gi, g.cards, idx, ro), ro ? null : searchBox('Add a card…', c => addCard(b, gi, c))),
+        h('div', {}, h('label', {class: 'f'}, 'Script'), text(g.script, v => g.script = v, {rows: 5, placeholder: 'What you say while these cards are on screen…'})))));
   });
   out.append(h('div', {class: 'row', style: 'margin:4px 0 22px'},
-    h('button', {onclick: () => { b.groups.push({id: gid(), label: '', script: '', cards: []}); touch(); renderMain(); setTimeout(() => { const ins = document.querySelectorAll('.glabel'); ins[ins.length - 1]?.focus(); }); }}, '+ Add category'),
+    ro ? null : h('button', {onclick: () => { b.groups.push({id: gid(), label: '', script: '', cards: []}); touch(); renderMain(); setTimeout(() => { const ins = document.querySelectorAll('.glabel'); ins[ins.length - 1]?.focus(); }); }}, '+ Add category'),
     h('span', {class: 'meta' + (n !== 10 ? ' warn' : '')}, `${n} / 10 key cards`),
-    h('span', {class: 'hint'}, 'Tip: drag card images or links straight from Scryfall into any box. Drag cards between boxes to regroup.')));
+    ro ? null : h('span', {class: 'hint'}, 'Tip: drag card images or links straight from Scryfall into any box. Drag cards between boxes to regroup.')));
   out.append(h('section', {class: 'beat'}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Notes')),
-    h('textarea', {value: b.notes, rows: 4, placeholder: 'Anything else — ideas, alternates, reminders…', oninput: e => { b.notes = e.target.value; touch(); }})));
+    text(b.notes, v => b.notes = v, {rows: 4, placeholder: 'Anything else — ideas, alternates, reminders…'})));
   return out;
 }
 function moveGroup(b, gi, d) { const [g] = b.groups.splice(gi, 1); b.groups.splice(gi + d, 0, g); touch(); renderMain(); }
@@ -501,10 +555,11 @@ function addCard(b, z, card, at) {
   list.splice(at ?? list.length, 0, card); touch(); renderMain(); renderDays(); return true;
 }
 
-function zone(b, z, cards, idx) {
+function zone(b, z, cards, idx, ro) {
   const el = h('div', {class: 'tiles'});
-  cards.forEach((c, ci) => el.append(tile(b, z, c, ci, idx)));
-  if (!cards.length) el.append(h('div', {class: 'empty'}, z === 'cmd' ? 'Drop or search for a commander' : 'Drop or search for cards'));
+  cards.forEach((c, ci) => el.append(tile(b, z, c, ci, idx, ro)));
+  if (!cards.length) el.append(h('div', {class: 'empty'}, ro ? 'No cards' : z === 'cmd' ? 'Drop or search for a commander' : 'Drop or search for cards'));
+  if (ro) return el;
   const clear = () => { el.classList.remove('over', 'drop-end'); el.querySelectorAll('.drop-before').forEach(t => t.classList.remove('drop-before')); };
   const indexAt = e => {
     const ts = [...el.querySelectorAll('.tile')];
@@ -535,8 +590,13 @@ function zone(b, z, cards, idx) {
   return el;
 }
 
-function tile(b, z, c, ci, idx) {
-  const t = h('div', {class: 'tile', draggable: 'true', title: c.faceName || c.name});
+function tile(b, z, c, ci, idx, ro) {
+  const t = h('div', {class: 'tile', draggable: ro ? 'false' : 'true', title: c.faceName || c.name});
+  if (ro) {
+    t.append(c.unresolved ? h('div', {class: 'txt'}, c.name) : img(c.img));
+    const badge = !c.unresolved && repBadge(c, idx, z === 'cmd'); if (badge) t.append(badge);
+    return t;
+  }
   t.addEventListener('dragstart', e => { e.dataTransfer.setData('application/x-deckcember', JSON.stringify({z, ci})); e.dataTransfer.effectAllowed = 'move'; t.classList.add('dragging'); });
   t.addEventListener('dragend', () => t.classList.remove('dragging'));
   if (c.unresolved) {
@@ -617,13 +677,14 @@ function findCardModal(name, onPick) {
   setTimeout(() => m.box.querySelector('input')?.focus());
 }
 function conflictModal(p, remote) {
-  const mine = st.brews[p];
+  const mine = getDoc(p);
   const who = remote?.data?.updatedBy ? ` by ${remote.data.updatedBy}` : '';
-  const m = modal(h('div', {}, h('h2', {}, 'This brew changed somewhere else'),
-    h('p', {class: 'meta'}, `Day ${mine.day} (${mine.prompt}) was saved${who} while you were editing it. Which version should be kept?`),
+  const what = mine.days ? `The ${mine.year} schedule` : `Day ${mine.day} (${mine.prompt})`;
+  const m = modal(h('div', {}, h('h2', {}, mine.days ? 'The schedule changed somewhere else' : 'This brew changed somewhere else'),
+    h('p', {class: 'meta'}, `${what} was saved${who} while you were editing it. Which version should be kept?`),
     h('div', {class: 'row', style: 'margin-top:14px'},
       h('button', {class: 'primary', onclick: () => { st.shas[p] = remote?.sha; st.dirty.add(p); scheduleSave(p, 10); m.close(); }}, 'Keep mine'),
-      h('button', {onclick: () => { if (remote) { st.brews[p] = remote.data; st.shas[p] = remote.sha; } setPending(p, null); m.close(); renderAll(); }}, 'Use theirs'))));
+      h('button', {onclick: () => { if (remote) { setDoc(p, remote.data); st.shas[p] = remote.sha; } setPending(p, null); m.close(); renderAll(); }}, 'Use theirs'))));
 }
 
 function settingsModal() {
@@ -658,33 +719,106 @@ function settingsModal() {
         cfg = prev;                                              // finish saving to the old place first
         if (switched && prev && (st.dirty.size || st.saving.size)) await flushAll();
         cfg = c; saveCfg(); m.close();
-        if (switched) { st.brews = {}; st.shas = {}; st.dirty.clear(); localStorage.removeItem(PENDING_KEY); }
+        if (switched) { st.brews = {}; st.sched = {}; st.shas = {}; st.isOwner = false; st.view = 'brew'; st.dirty.clear(); localStorage.removeItem(PENDING_KEY); }
         await loadAll();
       }}, 'Save & connect'),
-      h('button', {class: 'ghost', onclick: () => m.close()}, 'Cancel'),
-      h('div', {class: 'spacer'}),
-      h('label', {class: 'ghost', style: 'cursor:pointer;font-size:13px;color:var(--dim)'}, 'Import brew files…',
-        h('input', {type: 'file', accept: '.json,application/json', multiple: true, style: 'display:none', onchange: e => importFiles(e.target.files)})),
-      h('button', {class: 'ghost', onclick: downloadBackup}, 'Download backup'))));
+      h('button', {class: 'ghost', onclick: () => m.close()}, 'Cancel'))));
 }
+// Accepts brew files, schedule files, or a backup (an array of either).
 async function importFiles(files) {
   let n = 0;
   for (const f of files) {
     try {
       const j = JSON.parse(await f.text());
-      for (const b of Array.isArray(j) ? j : [j]) {
-        if (!b.year || !b.day) continue;
-        const p = pathFor(b.year, b.day); st.brews[p] = b; st.dirty.add(p); setPending(p, b); scheduleSave(p, 200 + n * 50); n++;
+      for (const d of Array.isArray(j) ? j : [j]) {
+        if (!d?.year || !(d.day || d.days)) continue;
+        const p = d.days ? schedPath(d.year) : pathFor(d.year, d.day);
+        setDoc(p, d); st.dirty.add(p); setPending(p, d); scheduleSave(p, 200 + n * 50); n++;
       }
     } catch { toast('Couldn’t read ' + f.name); }
   }
-  toast(`Imported ${n} brew${n === 1 ? '' : 's'}`); renderAll();
+  toast(`Imported ${n} file${n === 1 ? '' : 's'}`); renderAll();
 }
 function downloadBackup() {
-  const blob = new Blob([JSON.stringify(Object.values(st.brews), null, 1)], {type: 'application/json'});
+  const blob = new Blob([JSON.stringify([...Object.values(st.sched), ...Object.values(st.brews)], null, 1)], {type: 'application/json'});
   save(blob, `deckcember-backup-${new Date().toISOString().slice(0, 10)}.json`);
 }
 function save(blob, name) { const a = h('a', {href: URL.createObjectURL(blob), download: name}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+
+/* ========================================================================= admin view (owners only) */
+function adminView() {
+  const y = st.year, sp = schedPath(y), s = st.sched[y];
+  const hostList = h('datalist', {id: 'hostlist'}, ...[...new Set([...hosts(), cfg.me].filter(Boolean))].map(x => h('option', {value: x})));
+  const saved = () => { touch(sp); renderDays(); renderFilters(); };
+  const wrap = h('div', {class: 'wrap admin'}, hostList,
+    h('div', {class: 'bhead'},
+      h('div', {}, h('div', {class: 'dn'}, 'Admin · owners only'), h('div', {class: 'ptitle'}, `Deckcember ${y}`)),
+      h('div', {class: 'spacer'}),
+      h('button', {class: 'ghost', onclick: () => { st.view = 'brew'; renderDays(); renderMain(); }}, '← Back to brews')));
+
+  // ---- schedule
+  if (!s) {
+    wrap.append(h('section', {class: 'beat'}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Schedule')),
+      h('p', {class: 'meta'}, `There’s no schedule for ${y} yet.`),
+      h('button', {class: 'primary', onclick: () => {
+        const sc = newSchedule(y, st.sched[y - 1]);
+        sc.days.forEach(d => { const b = st.brews[pathFor(y, d.day)]; if (b) { d.prompt = b.prompt || ''; d.host = b.host || d.host; } });
+        st.sched[y] = sc; saved(); renderMain();
+      }}, `Create the ${y} schedule`)));
+  } else {
+    const rows = s.days.map(d => {
+      const b = st.brews[pathFor(y, d.day)], cmd = (b?.commanders || []).map(c => c.faceName || c.name).join(' + ');
+      return h('tr', {},
+        h('td', {class: 'dnum'}, d.day),
+        h('td', {}, h('input', {value: d.prompt, placeholder: 'Prompt', oninput: e => { d.prompt = e.target.value; saved(); }})),
+        h('td', {}, h('input', {value: d.host, list: 'hostlist', placeholder: 'Host', oninput: e => { d.host = e.target.value.trim(); saved(); }})),
+        h('td', {class: 'meta'}, h('span', {class: 'dot st-' + (b?.status || 'idea'), title: STATUS_LABEL[b?.status || 'idea']}), cmd || '—'));
+    });
+    wrap.append(h('section', {class: 'beat'},
+      h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Schedule'), h('div', {class: 'spacer'}),
+        h('span', {class: 'meta'}, s.updated ? `Edited ${new Date(s.updated).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${s.updatedBy ? ' by ' + s.updatedBy : ''}` : '')),
+      h('table', {class: 'sched'}, h('thead', {}, h('tr', {}, h('th', {}, 'Day'), h('th', {}, 'Prompt'), h('th', {}, 'Host'), h('th', {}, 'Brew'))), h('tbody', {}, rows))));
+
+    // bulk tools
+    const paste = h('textarea', {rows: 6, placeholder: 'One prompt per line, starting with Day 1 (paste a column from your spreadsheet)'});
+    const odd = h('input', {list: 'hostlist', placeholder: 'Odd days', value: s.days[0]?.host || ''});
+    const even = h('input', {list: 'hostlist', placeholder: 'Even days', value: s.days[1]?.host || ''});
+    wrap.append(h('section', {class: 'beat'}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Quick fill')),
+      h('div', {class: 'beat-body'},
+        h('div', {}, h('label', {class: 'f'}, 'Paste prompts'), paste,
+          h('button', {style: 'margin-top:8px', onclick: () => {
+            const lines = paste.value.split(/\r?\n/).map(l => l.split('\t').pop().trim()).filter(Boolean);
+            if (!lines.length) return toast('Paste at least one prompt.');
+            if (s.days.some((d, i) => d.prompt && lines[i] && d.prompt !== lines[i]) && !confirm(`Replace the existing prompts for Days 1–${Math.min(31, lines.length)}?`)) return;
+            lines.slice(0, 31).forEach((l, i) => s.days[i].prompt = l); saved(); renderMain(); toast(`Filled ${Math.min(31, lines.length)} prompts`);
+          }}, 'Fill prompts')),
+        h('div', {}, h('label', {class: 'f'}, 'Alternate hosts'), h('div', {class: 'row'}, odd, even),
+          h('button', {style: 'margin-top:8px', onclick: () => {
+            s.days.forEach(d => d.host = (d.day % 2 ? odd.value : even.value).trim()); saved(); renderMain(); toast('Hosts updated');
+          }}, 'Apply to all 31 days')))));
+  }
+
+  // ---- new year
+  const next = latestYear() + 1;
+  if (y === latestYear() && st.sched[y]) {
+    wrap.append(h('section', {class: 'beat'}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Next year')),
+      h('p', {class: 'meta'}, `Starting ${next} makes ${y} part of the archive, which is read-only for non-owners. Hosts carry over from ${y}.`),
+      h('button', {onclick: () => {
+        if (!confirm(`Start Deckcember ${next}?`)) return;
+        st.sched[next] = newSchedule(next, st.sched[y]); touch(schedPath(next)); st.year = next; renderAll();
+      }}, `Start Deckcember ${next}`)));
+  }
+
+  // ---- data
+  wrap.append(h('section', {class: 'beat'}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Data')),
+    h('div', {class: 'row'},
+      h('label', {class: 'btnlike'}, 'Import files…',
+        h('input', {type: 'file', accept: '.json,application/json', multiple: true, style: 'display:none', onchange: e => importFiles(e.target.files)})),
+      h('button', {onclick: downloadBackup}, 'Download backup')),
+    h('p', {class: 'hint'}, 'Import accepts brew files, schedule files, or a backup. Matching days are replaced. Every save is also a commit in the GitHub repo, so older versions can be recovered from its history.')));
+  wrap.append(h('p', {class: 'hint'}, 'Only owners see this page and the Export frames tab, and only owners can edit past years.'));
+  return wrap;
+}
 
 /* ========================================================================= record view */
 function beats(b) {
@@ -917,6 +1051,7 @@ function zip(files) {
 /* ========================================================================= boot */
 $('#year').addEventListener('change', e => { st.year = +e.target.value; st.path = null; renderAll(); });
 $('#settingsBtn').addEventListener('click', settingsModal);
+$('#adminBtn').addEventListener('click', () => { st.view = st.view === 'admin' ? 'brew' : 'admin'; renderDays(); renderMain(); $('main').scrollTop = 0; });
 $('#refreshBtn').addEventListener('click', () => loadAll());
 renderAll();
 if (cfg) loadAll(); else settingsModal();
