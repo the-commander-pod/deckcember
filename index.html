@@ -4,18 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Deckcember</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
 <style>
 /* ---------- tokens ---------- */
 :root{
-  --ink:#141518; --surface:#1b1c20; --raised:#232429; --hover:#2a2c31; --line:#2f3238;
-  --text:#e8e8ea; --dim:#9a9ca3; --faint:#6c6f77;
-  --accent:#e0a23a; --accent-hi:#f2c46e; --accent-ink:#1a1206;
-  --red:#e5484d; --st-idea:#5d6068; --st-drafting:#e0a23a; --st-ready:#7fb4d6; --st-recorded:#4fa37a; --st-published:#a98bd9;
-  --r-panel:12px; --r-ctl:7px;
-  --font-ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
-  --font-display:var(--font-ui); --font-mono:ui-monospace,"SF Mono",Menlo,monospace; --font-read:var(--font-ui);
-  --shadow-card:0 10px 24px -12px rgba(0,0,0,.75);
-  --side:280px; --tile:112px;
+  /* Midnight Vault: a warm, late-night studio — candlelit brass on deep ink */
+  --ink:#0e0d12; --surface:#16141c; --raised:#1e1b26; --hover:#26222f; --line:#2e2a38;
+  --text:#efe9dd; --dim:#a49c8c; --faint:#6f6878;
+  --accent:#d9a441; --accent-hi:#f2ce7e; --accent-ink:#1c1405;
+  --red:#e5484d; --st-idea:#4a4554; --st-drafting:#d9a441; --st-ready:#7fb4d6; --st-recorded:#4fa37a; --st-published:#a98bd9;
+  --r-panel:14px; --r-ctl:7px;
+  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-display:Fraunces,Georgia,serif; --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --font-read:"Atkinson Hyperlegible",Inter,sans-serif;
+  --shadow-card:0 12px 30px -12px rgba(0,0,0,.8);
+  --side:284px; --tile:112px;
 }
 *{box-sizing:border-box}
 [hidden]{display:none !important}
@@ -83,9 +86,9 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 
 /* ---------- brew header ---------- */
 .bhead{position:relative;margin:-26px -32px 0;padding:30px 32px 0;overflow:hidden}
-.bhead .art{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(28px) brightness(.45) saturate(1.1);transform:scale(1.2);opacity:0;transition:opacity .4s}
+.bhead .art{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:blur(22px) brightness(.7) saturate(1.2);transform:scale(1.15);opacity:0;transition:opacity .4s}
 .bhead .art.on{opacity:1}
-.bhead::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,transparent 30%,var(--ink));pointer-events:none}
+.bhead::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(14,13,18,.15) 0%,rgba(14,13,18,.55) 55%,var(--ink) 100%);pointer-events:none}
 .bhead > .in{position:relative;z-index:1}
 .ptitle{font:700 34px/1.15 var(--font-display);margin:8px 0 10px;letter-spacing:-.3px}
 .bmeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
@@ -251,6 +254,30 @@ table.sched .d{display:inline-block;width:7px;height:7px;border-radius:50%;backg
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--raised);border:1px solid var(--line);padding:9px 16px;border-radius:10px;z-index:60;display:none;max-width:80vw;box-shadow:0 12px 30px rgba(0,0,0,.5)}
 .welcome{max-width:560px;margin:12vh auto;text-align:center;color:var(--dim)}
 .welcome h2{color:var(--text);font-family:var(--font-display)}
+
+/* ---------- Midnight Vault finish ---------- */
+body{background:radial-gradient(1100px 520px at 75% -12%,rgba(217,164,65,.07),transparent 70%),var(--ink)}
+header.top,aside,.side-h{background:rgba(22,20,28,.92)}
+header.top{backdrop-filter:blur(8px)}
+.brand{font-weight:600;font-size:18px;letter-spacing:0}
+.brand span{font-style:italic}
+.ptitle{font-weight:600;font-size:42px;letter-spacing:-.4px;font-variation-settings:"opsz" 96}
+.side-h select{font-weight:600;font-variation-settings:"opsz" 30}
+.bhead{padding-top:44px}
+.bhead .art.on{opacity:1}
+.beat{background:linear-gradient(180deg,rgba(255,255,255,.012),transparent),var(--surface)}
+.tile:hover .face{box-shadow:var(--shadow-card),0 0 0 1px rgba(242,206,126,.45)}
+.tiles.over{background:rgba(217,164,65,.06)}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.day.sel{background:linear-gradient(90deg,rgba(217,164,65,.10),transparent 80%)}
+.day .p{font-weight:500}
+.who{background:transparent;border:1px solid var(--line)}
+.count{background:transparent;border:1px solid var(--line)}
+.spill{background:rgba(255,255,255,.06)}
+.tabs button.on{color:var(--accent-hi)}
+.modal{background:var(--surface)}
+.rtitle{font-weight:600;font-variation-settings:"opsz" 144}
+.st-title{font-weight:600}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style>
 </head>
@@ -595,7 +622,10 @@ function renderDays() {
       info.host ? h('div', {class: 'who', title: info.host}, initial(info.host)) : h('div')));
   }
 }
-function dayAvatar(b) { return h('span', {class: 'dotonly'}); }
+function dayAvatar(b) {
+  const c = (b?.commanders || []).find(x => !x.unresolved);
+  return c ? h('img', {src: c.art, alt: '', loading: 'lazy', draggable: 'false'}) : h('span', {class: 'dotonly'});
+}
 function select(p) { st.path = p; st.view = 'brew'; st.recBeat = 0; renderDays(); renderMain(); $('main').scrollTop = 0; }
 function renderAdminBtn() { const btn = $('#adminBtn'); btn.hidden = !st.isOwner; btn.classList.toggle('on', st.view === 'admin'); $('#app').classList.toggle('noside', st.view === 'admin' && st.isOwner); }
 
@@ -632,7 +662,12 @@ function renderMain() {
   m.replaceChildren(h('div', {class: 'wrap'}, head, tabs, body));
   setHeaderArt(head, b);
 }
-function setHeaderArt(head, b) {}
+// The brew header sits on the chosen background card's art, blurred and dimmed like the exported frames.
+function setHeaderArt(head, b) {
+  const c = bgCard(b), art = head.querySelector('.art');
+  if (!c || !art) return;
+  const im = new Image(); im.onload = () => { art.style.backgroundImage = `url("${c.art}")`; art.classList.add('on'); }; im.src = c.art;
+}
 
 /* ========================================================================= build view */
 function keyCount(b) { return b.groups.reduce((n, g) => n + g.cards.length, 0); }
