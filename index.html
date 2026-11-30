@@ -249,6 +249,7 @@ details.notes[open] summary{margin-bottom:10px}
 .pop{position:absolute;right:20px;bottom:calc(100% - 4px);width:320px;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;
   box-shadow:0 24px 50px -16px rgba(0,0,0,.8);z-index:40;display:grid;gap:8px}
 .pop select{width:100%}
+.pop .loudsel{width:auto;flex:1;font-size:12.5px;padding:4px 8px}
 .pop .hint{margin:0 0 4px;line-height:1.45}
 .pop .chk{color:var(--text)}
 .popsep{height:1px;background:var(--line);margin:4px -14px}
@@ -1233,18 +1234,21 @@ async function loadVoiceover(b) {
 async function voiceoverFiles(b) {
   const a = b.audio; if (!a?.path) return [];
   const v = await loadVoiceover(b), base = `audio/D${pad2(b.day)}_voiceover`, rate = v.buffer.sampleRate, key = a.path + '@' + (a.at || '');
-  const ext = a.path.split('.').pop() || 'audio', files = [];
+  const ext = a.path.split('.').pop() || 'audio', files = [], trim = a.trim || null;
   if (a.uploaded) {
-    if (polishOn(a)) files.push({name: `${base}.wav`, data: encodeWav(processTake(key, monoOf(v.buffer), rate, null, false, true).data, rate)},
+    if (polishOn(a) || trim) files.push({name: `${base}.wav`, data: encodeWav(processTake(key, monoOf(v.buffer), rate, null, false, polishOn(a), trim).data, rate)},
       {name: `${base}_original.${ext}`, data: v.bytes});
     else files.push({name: `${base}.${ext}`, data: v.bytes});
     return files;
   }
   const clean = a.cleanClicks !== false, mono = v.buffer.getChannelData(0);
-  files.push({name: `${base}.wav`, data: encodeWav(processTake(key, mono, rate, a.clicks, clean, polishOn(a)).data, rate)});
-  if (polishOn(a)) files.push({name: `${base}_raw.wav`, data: encodeWav(processTake(key, mono, rate, a.clicks, clean, false).data, rate)});
-  const labels = beats(b).map(x => x.label);
-  const lines = (a.markers || []).map(m => `${fmtStamp(m.t)}\t${pad2(m.beat + 1)} ${labels[m.beat] || ''}`);
+  files.push({name: `${base}.wav`, data: encodeWav(processTake(key, mono, rate, a.clicks, clean, polishOn(a), trim).data, rate)});
+  if (polishOn(a)) files.push({name: `${base}_raw.wav`, data: encodeWav(processTake(key, mono, rate, a.clicks, clean, false, trim).data, rate)});
+  const labels = beats(b).map(x => x.label), ts = trim?.start || 0, te = trim?.end ?? Infinity;
+  // beat times relative to the trimmed audio; a beat that began before the trim starts at 0:00
+  const kept = (a.markers || []).filter(m => m.t < te).map(m => ({...m, t: Math.max(0, m.t - ts)}))
+    .filter((m, i, arr) => !(m.t === 0 && arr[i + 1]?.t === 0));
+  const lines = kept.map(m => `${fmtStamp(m.t)}\t${pad2(m.beat + 1)} ${labels[m.beat] || ''}`);
   files.push({name: `audio/D${pad2(b.day)}_beats.txt`, data: new TextEncoder().encode(lines.join('\n') + '\n')});
   return files;
 }
@@ -1266,7 +1270,8 @@ async function uploadVoiceover(b, file, status) {
 /* ========================================================================= polish
    Non-destructive voice-over clean-up, applied on playback and export (stored files are never changed):
    rumble filter → hum removal → soft gate in pauses → gentle compression → loudness to −16 LUFS → peak limiter at −1 dBFS. */
-const POLISH = {hp: 80, gateDb: -16, ratio: 3, targetLufs: -16, ceilingDb: -1, maxGainDb: 32};
+const POLISH = {hp: 80, gateDb: -16, ratio: 2, targetLufs: -18, ceilingDb: -2, maxGainDb: 32};
+const LOUDNESS_TARGETS = [[-14, 'YouTube feed level'], [-16, 'Loud'], [-18, 'Balanced'], [-20, 'Gentle']];
 function biquad(type, f, q, rate, gainDb = 0) {
   const w = 2 * Math.PI * f / rate, c = Math.cos(w), s = Math.sin(w), al = s / (2 * q), A = Math.pow(10, gainDb / 40);
   let b0, b1, b2, a0, a1, a2;
@@ -1315,18 +1320,20 @@ function polishAudio(input, rate, opt = POLISH) {
   const hum = detectHum(input, rate); report.humHz = hum;
   if (hum) for (const [m, q] of [[1, 8], [2, 12], [3, 15]]) x = filt(x, biquad('notch', hum * m, q, rate));   // ~7–12 Hz wide notches: tolerant of hum drifting off exactly 60 Hz
   const fr0 = frameRms(x, Math.round(rate / 20)).sort((a, b) => a - b), floor0 = fr0[Math.floor(fr0.length * 0.1)] || 0, open0 = floor0 * Math.pow(10, 12 / 20);
-  // Gentle compression: RMS detector, 3:1 above a threshold 6 dB under the average speech level, 6 dB soft knee.
+  // Gentle compression: RMS detector, 2:1 above a threshold 4 dB under the average speech level, 8 dB soft knee.
   // Speech level for the compressor; if nothing stands clear of the background, use the overall level instead.
   const loudFr = fr0.filter(v => v > open0), speech = loudFr.length >= fr0.length * 0.1 ? loudFr : fr0;
   const speechDb = toDb(Math.sqrt(speech.reduce((a, v) => a + v * v, 0) / Math.max(1, speech.length)));
-  const thr = speechDb - 6, knee = 6, ca = Math.exp(-1 / (0.01 * rate)), cr = Math.exp(-1 / (0.15 * rate));
-  let ms = 0;
+  const thr = speechDb - 4, knee = 8, ca = Math.exp(-1 / (0.01 * rate)), cr = Math.exp(-1 / (0.15 * rate));
+  let ms = 0, redSum = 0, redMax = 0;
   for (let i = 0; i < x.length; i++) {
     const p = x[i] * x[i]; ms = p > ms ? ca * ms + (1 - ca) * p : cr * ms + (1 - cr) * p;
     const lvl = 10 * Math.log10(Math.max(ms, 1e-12)), over = lvl - thr;
     const red = Math.min(20, over <= -knee / 2 ? 0 : over >= knee / 2 ? over * (1 - 1 / opt.ratio) : (1 - 1 / opt.ratio) * (over + knee / 2) ** 2 / (2 * knee));   // never more than 20 dB
     if (red > 0) x[i] *= Math.pow(10, -red / 20);
+    redSum += red; redMax = Math.max(redMax, red);
   }
+  report.compAvgDb = redSum / x.length; report.compMaxDb = redMax;
   // Soft gate (after compression, so leveling can't lift the pauses back up): in pauses (below noise floor + 12 dB) pull the room down 16 dB; hold 80 ms, open in 4 ms, close over ~50 ms.
   const fr = frameRms(x, Math.round(rate / 20)).sort((a, b) => a - b), floor = fr[Math.floor(fr.length * 0.1)] || 0;
   // No clear pauses (speech never stands 12 dB above the background)? Leave the gate open rather than turning everything down.
@@ -1367,13 +1374,17 @@ function monoOf(buffer) {
 }
 
 // What you hear and export: mono, key presses silenced (if on), then Polish (if on). The stored file is never touched.
+// Trim (non-destructive) keeps only [start, end) of the take; loudness is measured on what's kept, so a trimmed-off buzz can't skew it.
 const procCache = new Map();
-function processTake(key, mono, rate, clicks, clean, polish) {
-  const k = `${key}|c${clean ? 1 : 0}|p${polish ? 1 : 0}`;
+const loudnessTarget = () => +(localStorage.getItem('dk:loudness') || POLISH.targetLufs);
+function processTake(key, mono, rate, clicks, clean, polish, trim) {
+  const s = trim?.start || 0, e = trim?.end ?? mono.length / rate, target = loudnessTarget();
+  const k = `${key}|c${clean ? 1 : 0}|p${polish ? target : 0}|t${s.toFixed(3)}-${e.toFixed(3)}`;
   if (!procCache.has(k)) {
     if (procCache.size > 6) procCache.delete(procCache.keys().next().value);
-    let data = clean && clicks?.length ? cleanClicks(mono, rate, clicks) : mono, report = null;
-    if (polish) ({out: data, report} = polishAudio(data, rate));
+    const region = mono.subarray(Math.round(s * rate), Math.round(e * rate)), shifted = (clicks || []).map(([a, b, f]) => [a - s, b - s, f]);
+    let data = clean && shifted.length ? cleanClicks(region, rate, shifted) : region, report = null;
+    if (polish) ({out: data, report} = polishAudio(data, rate, {...POLISH, targetLufs: target}));
     procCache.set(k, {data, report});
   }
   return procCache.get(k);
@@ -1401,7 +1412,8 @@ function recordView(b) {
   let pcm = null, rate = 0, buffer = null;               // recorded take (pcm) or uploaded file (buffer)
   let markers = clone(b.audio?.markers || []), clicks = clone(b.audio?.clicks || []);
   let cursor = 0, base = null, recStart = 0, peaks = null, saving = false, keyDownAt = null, countTimer = null, raf = 0;
-  let centerSig = '', takeVer = 0, pressAt = null, loading = !!b.audio?.path;
+  let centerSig = '', takeVer = 0, pressAt = null, loading = !!b.audio?.path, trim = clone(b.audio?.trim || null), dragTrim = null;
+  const tS = () => trim?.start || 0, tE = () => trim?.end ?? duration();
   let undo = null, hoverT = null, dragging = false, peakHold = 0, peakHoldAt = 0, clipped = false, quietSince = 0, loudest = 0, quietWarned = false, saveFailed = false;
   const LIVE_WINDOW = 20;                                 // seconds visible while recording; the view scrolls instead of rescaling
   const uploaded = () => !!b.audio?.uploaded;
@@ -1467,7 +1479,25 @@ function recordView(b) {
   // What you hear: the take with key presses silenced (if on) and Polish applied (if on).
   function heard() {
     const mono = pcm || monoOf(buffer), r = pcm ? rate : buffer.sampleRate;
-    return {...processTake(`rv:${bp}:${takeVer}`, mono, r, pcm ? clicks : null, pcm ? clean.checked : false, polishBox.checked), rate: r};
+    return {...processTake(`rv:${bp}:${takeVer}`, mono, r, pcm ? clicks : null, pcm ? clean.checked : false, polishBox.checked, trim), rate: r, offset: tS()};
+  }
+  // For the waveform: the processed (kept) part in place, the trimmed-off ends shown raw.
+  function displayPcm() {
+    const hd = heard(); if (!trim) return hd.data;
+    const full = (pcm || monoOf(buffer)).slice(); full.set(hd.data.subarray(0, full.length - Math.round(tS() * hd.rate)), Math.round(tS() * hd.rate)); return full;
+  }
+  function setTrim(s0, e0, commit = true) {
+    const d = duration(); let s1 = Math.max(0, Math.min(s0, d)), e1 = Math.max(0, Math.min(e0, d));
+    if (e1 - s1 < 0.5) return;                                   // keep at least half a second
+    trim = s1 < 0.01 && e1 > d - 0.01 ? null : {start: s1 < 0.01 ? 0 : s1, end: e1 > d - 0.01 ? null : e1};
+    peaks = null;
+    if (commit) {
+      stopPlay();
+      if (b.audio) { b.audio.trim = trim; touch(bp); }
+      setStatus(trim ? `Trimmed · keeps ${fmtFine(tS())} – ${fmtFine(tE())} (${fmtFine(tE() - tS())})` : 'Trim cleared');
+      if (cursor < tS() || cursor > tE()) cursor = tS();
+    }
+    paint();
   }
   const upInput = h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return; closePops();
@@ -1479,10 +1509,14 @@ function recordView(b) {
     h('label', {class: 'f'}, 'Microphone'), micSel,
     h('p', {class: 'hint'}, 'Noise suppression and auto-gain are off for clean voice-over. Set your level with your mic or interface gain.'),
     h('label', {class: 'chk'}, polishBox, 'Polish audio'),
+    h('div', {class: 'row', style: 'gap:8px;margin:-2px 0 2px 26px'}, h('span', {class: 'hint', style: 'margin:0'}, 'Loudness'),
+      h('select', {class: 'loudsel', onchange: e => { localStorage.setItem('dk:loudness', e.target.value); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }},
+        ...LOUDNESS_TARGETS.map(([v, l]) => h('option', {value: v, selected: v === loudnessTarget()}, `${v} LUFS · ${l}`)))),
     h('p', {class: 'hint'}, 'Levels your voice to a standard loudness, removes rumble and electrical hum, and gently lowers the room between phrases. Applied on playback and export; your recording is never changed, and Export includes the raw version too.'),
     h('label', {class: 'chk'}, clean, 'Remove key clicks on playback & export'),
     h('p', {class: 'hint'}, 'Silences the moment of each key press. Your saved file is untouched. Quietest of all: a page-turner, or tap the script on your trackpad to advance.'),
     h('div', {class: 'popsep'}),
+    h('button', {class: 'popitem', onclick: () => { closePops(); setTrim(0, duration()); }}, 'Clear trim'),
     h('label', {class: 'popitem'}, 'Upload a recording instead…', upInput),
     h('button', {class: 'popitem danger', onclick: () => {
       closePops();
@@ -1491,7 +1525,7 @@ function recordView(b) {
     }}, 'Remove recording'));
   const keysPop = h('div', {class: 'pop keys', hidden: true},
     ...[['Enter', 'Arm · record · pause · stop'], ['Space  →  ↓', 'Next beat (marks it while recording)'], ['↑  ←', 'Previous beat'], ['Tap script', 'Next beat, silently (while recording)'],
-        ['P', 'Play / stop'], [', .', 'Nudge cursor 1s (⇧ 0.1s)'], ['Home', 'Cursor to start'], ['⌘Z', 'Undo last recording'], ['Esc', 'Pause · disarm · exit'], ['+ −', 'Text size'], ['F', 'Fullscreen']]
+        ['P', 'Play / stop'], [', .', 'Nudge cursor 1s (⇧ 0.1s)'], ['Home', 'Cursor to start'], ['I  O', 'Trim start / end at the cursor'], ['⌘Z', 'Undo last recording'], ['Esc', 'Pause · disarm · exit'], ['+ −', 'Text size'], ['F', 'Fullscreen']]
       .map(([k, l]) => h('div', {class: 'krow'}, h('kbd', {}, k), h('span', {}, l))));
   function togglePop(p, anchor) { const open = p.hidden; closePops(); if (open) { p.hidden = false; anchor.classList.add('on'); } }
   function closePops() { [gearPop, keysPop].forEach(p => p.hidden = true); gearBtn.classList.remove('on'); keysBtn.classList.remove('on'); }
@@ -1578,7 +1612,7 @@ function recordView(b) {
       g.fillStyle = 'rgba(217,164,65,.45)'; for (let y = top; y < H; y += 4 * dpr) g.fillRect(a, y, Math.max(1, dpr), 2 * dpr);
     });
     // waveform: played part bright, the rest dim; live recording in red
-    const srcPcm = mode === 'rec' ? base : hasTake() ? heard().data : null, srcDur = mode === 'rec' ? recStart : dur;
+    const srcPcm = mode === 'rec' ? base : hasTake() ? displayPcm() : null, srcDur = mode === 'rec' ? recStart : dur;
     if (srcPcm && srcPcm.length) {
       if (!peaks) peaks = peaksOf(srcPcm, 3000);
       const xa = Math.max(0, Math.floor(x(0))), xz = Math.min(W, Math.ceil(x(srcDur)));
@@ -1594,6 +1628,13 @@ function recordView(b) {
         const t = tOf(px, W), k = Math.floor((t - recStart) * sr / 128), p = audio.livePeaks[Math.min(audio.livePeaks.length - 1, Math.max(0, k))] || 0, a2 = Math.max(dpr, p * amp);
         g.fillStyle = '#e5484d'; g.fillRect(px, mid - a2, 1, a2 * 2);
       }
+    }
+    // trim: the cut-off ends are dimmed; brass brackets mark (and drag) the kept region
+    if (mode !== 'rec' && hasTake()) {
+      const a = x(tS()), z = x(tE());
+      g.fillStyle = 'rgba(14,13,18,.72)'; if (a > 0) g.fillRect(0, top, a, H - top); if (z < W) g.fillRect(z, top, W - z, H - top);
+      g.fillStyle = trim ? '#d9a441' : 'rgba(217,164,65,.35)';
+      for (const [hx, dir] of [[a, 1], [z, -1]]) { g.fillRect(hx - (dir < 0 ? 3 * dpr : 0), top, 3 * dpr, H - top); g.fillRect(hx - (dir < 0 ? 8 * dpr : 0), top, 8 * dpr, 2 * dpr); g.fillRect(hx - (dir < 0 ? 8 * dpr : 0), H - 2 * dpr, 8 * dpr, 2 * dpr); }
     }
     // key presses: short stubs below the waveform
     g.fillStyle = clean.checked ? 'rgba(229,72,77,.9)' : 'rgba(164,156,140,.6)';
@@ -1619,11 +1660,19 @@ function recordView(b) {
       if (m) { stopPlay(); setCursor(m.t); go(m.beat); return; }
     }
     if (mode === 'play') stopPlay();
+    if (!ro) {
+      const px = e.clientX - r.left, near = t => Math.abs(xOf(t, wave.width) / (devicePixelRatio || 1) - px) < 8;
+      dragTrim = near(tS()) ? 'start' : near(tE()) ? 'end' : null;
+      if (dragTrim) { wave.setPointerCapture(e.pointerId); return; }
+    }
     dragging = true; wave.setPointerCapture(e.pointerId);
     const t = snap(tAt(e), wave.width, e.altKey); setCursor(t); go(beatAt(t));
   });
   wave.addEventListener('pointermove', e => {
     if (!duration() || mode === 'rec') return;
+    if (dragTrim) { const t = Math.max(0, Math.min(duration(), tAt(e))); dragTrim === 'start' ? setTrim(t, tE(), false) : setTrim(tS(), t, false); return; }
+    { const r2 = wave.getBoundingClientRect(), px = e.clientX - r2.left, near = t => Math.abs(xOf(t, wave.width) / (devicePixelRatio || 1) - px) < 8;
+      wave.style.cursor = !ro && hasTake() && (near(tS()) || near(tE())) ? 'ew-resize' : ''; }
     const raw = tAt(e), t = dragging ? snap(raw, wave.width, e.altKey) : raw;
     if (dragging) { setCursor(t); if (beatAt(t) !== st.recBeat) go(beatAt(t)); }
     hoverT = Math.max(0, Math.min(duration(), t));
@@ -1632,7 +1681,7 @@ function recordView(b) {
     hoverTip.style.left = Math.max(0, Math.min(r.width - hoverTip.offsetWidth, e.clientX - r.left - hoverTip.offsetWidth / 2)) + 'px';
     drawWave();
   });
-  wave.addEventListener('pointerup', () => { dragging = false; });
+  wave.addEventListener('pointerup', () => { if (dragTrim) { dragTrim = null; setTrim(tS(), tE()); } dragging = false; });
   wave.addEventListener('pointerleave', () => { if (!dragging) { hoverT = null; hoverTip.hidden = true; drawWave(); } });
 
   // ---------- painting the transport for the current mode
@@ -1723,7 +1772,8 @@ function recordView(b) {
   function startRecording(fromT) {
     const r = actx().sampleRate;
     if (pcm && rate !== r) { setStatus('This take was recorded at a different sample rate — remove it and record fresh.', true); return; }
-    undo = {pcm, rate, markers: clone(markers), clicks: clone(clicks), audio: b.audio ? clone(b.audio) : null};
+    undo = {pcm, rate, markers: clone(markers), clicks: clone(clicks), trim: clone(trim), audio: b.audio ? clone(b.audio) : null};
+    if (trim) { trim = trim.start && (fromT == null || fromT > trim.start) ? {start: trim.start, end: null} : null; }   // new audio is never cut off by an old trim end
     if (!pcm) { buffer = null; markers = []; clicks = []; }
     rate = r;
     base = pcm || new Float32Array(0);
@@ -1762,7 +1812,7 @@ function recordView(b) {
     try {
       const path = `${audioDir(b)}/voiceover.wav`, bytes = encodeWav(pcm, rate), at = new Date().toISOString();
       await store().saveFile(path, bytes, `D${pad2(b.day)} ${b.prompt || ''} voice-over (${b.year}) — ${cfg.me || ''}`);
-      b.audio = {path, rate, duration: pcm.length / rate, markers: clone(markers), clicks: clone(clicks), cleanClicks: clean.checked, polish: polishBox.checked, by: cfg.me || null, at};
+      b.audio = {path, rate, duration: pcm.length / rate, markers: clone(markers), clicks: clone(clicks), cleanClicks: clean.checked, polish: polishBox.checked, trim, by: cfg.me || null, at};
       takeCache.set(path + '@' + at, {bytes, buffer: null});
       touch(bp); saveFailed = false; setStatus(`Saved ✓ · ${(bytes.length / 1e6).toFixed(1)} MB`);
     } catch (e) { saveFailed = true; setStatus('Recording NOT saved: ' + e.message, true); }
@@ -1771,7 +1821,7 @@ function recordView(b) {
   async function doUndo() {
     if (!undo || mode !== 'read') return;
     const u = undo; undo = null; stopPlay();
-    markers = u.markers; clicks = u.clicks; peaks = null; takeVer++;
+    markers = u.markers; clicks = u.clicks; trim = u.trim || null; peaks = null; takeVer++;
     if (u.pcm) { pcm = u.pcm; rate = u.rate; cursor = Math.min(cursor, pcm.length / rate); await saveTake(); setStatus('Undid the last recording'); }
     else { pcm = null; cursor = 0; b.audio = u.audio; touch(bp); setStatus('Undid the last recording'); if (b.audio) await loadTake(); }
     paint();
@@ -1784,8 +1834,8 @@ function recordView(b) {
     if (mode !== 'read' || !hasTake()) return;
     const ctx = actx(); ctx.resume();
     const hd = heard(), buf = ctx.createBuffer(1, hd.data.length, hd.rate); buf.copyToChannel(hd.data, 0);
-    const from = cursor >= buf.duration - 0.05 ? 0 : cursor;
-    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0, from);
+    const from = cursor < tS() || cursor >= tE() - 0.05 ? tS() : cursor;   // absolute time on the take
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0, from - tS());
     audio.play = {src, t0: ctx.currentTime - from};
     src.onended = () => { if (audio.play?.src === src) { audio.play = null; cursor = from; setMode('read'); } };   // playhead returns to the cursor
     go(beatAt(from)); setMode('play'); loop();
@@ -1799,7 +1849,7 @@ function recordView(b) {
       const v = await loadVoiceover(b);
       if (b.audio.uploaded) { buffer = v.buffer; pcm = null; }
       else { pcm = v.buffer.getChannelData(0).slice(); rate = v.buffer.sampleRate; buffer = null; }
-      markers = clone(b.audio.markers || []); clicks = clone(b.audio.clicks || []); peaks = null; takeVer++;
+      markers = clone(b.audio.markers || []); clicks = clone(b.audio.clicks || []); trim = clone(b.audio.trim || null); peaks = null; takeVer++;
       polishBox.checked = polishOn(b.audio); clean.checked = b.audio.cleanClicks !== false;
       cursor = duration();   // parked at the end: Arm continues the take, Play starts from the top
       setStatus(b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`);
@@ -1830,6 +1880,8 @@ function recordView(b) {
     else if (k === 'Enter') { if (mode === 'read') arm(); else if (mode === 'armed') startFromArmed(); else if (mode === 'rec') stopRecording(); else if (mode === 'play') togglePlay(); }
     else if (k === 'Escape') { if (!gearPop.hidden || !keysPop.hidden) closePops(); else if (mode === 'rec') stopRecording(); else if (mode === 'count') cancelCount(); else if (mode === 'armed') disarm(); else if (mode === 'play') stopPlay(); else exitStage(); }
     else if (k === 'p' || k === 'P') { if (mode === 'read' || mode === 'play') togglePlay(); }
+    else if ((k === 'i' || k === 'I') && !ro && hasTake() && (mode === 'read')) setTrim(cursor, tE());
+    else if ((k === 'o' || k === 'O') && !ro && hasTake() && (mode === 'read')) setTrim(tS(), cursor);
     else if (k === 'Home') { if (mode === 'read' || mode === 'armed') { setCursor(0); go(beatAt(0)); } }
     else if (k === ',' || k === '.' || k === '<' || k === '>') { if (mode === 'read' || mode === 'armed') { const s = (e.shiftKey ? 0.1 : 1) * (k === ',' || k === '<' ? -1 : 1); setCursor(cursor + s); go(beatAt(cursor)); } }
     else if (k === '?' || (k === '/' && e.shiftKey)) togglePop(keysPop, keysBtn);
