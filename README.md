@@ -40,6 +40,13 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
 - **Record:** your script in large print, beat by beat, with card names highlighted. Use ↑/↓ or click to move through it, and A−/A+ to change the text size.
 - **Admin (owners only):** the year's schedule (prompt and host for each day), **Quick fill** (paste a column of prompts, alternate hosts on odd/even days), **Start Deckcember <next year>**, and **Import / Download backup**. Prompts and hosts are edited only here, and each brew shows them as plain text.
 - **Who can do what:** org owners (repo admins) see Admin and Export frames, and can edit any year. Everyone else can build and record in the current year; past years are a read-only archive for them. This prevents accidents, but isn't a hard lock: anyone with write access to the repo could still change files directly.
+- **Recording a voice-over (Record tab):** one continuous take per brew, saved to the repo as a WAV (48 kHz, 16-bit mono, about 6 MB per minute).
+  - **Enter** counts down 3-2-1 and starts recording. **Space** marks the start of each beat as you read. **Enter** again pauses and saves; press it once more to continue from the end.
+  - **P** plays back from the cursor, and the teleprompter follows along. Click the waveform, or use ↑/↓ to jump to a beat, to move the cursor.
+  - **Re-record from…** keeps everything before the cursor and records from there.
+  - **Mic:** pick your microphone from the list. The browser's noise suppression and auto-gain are switched off, since they hurt voice-over quality.
+  - **Key clicks:** "Remove key clicks" silences the moment of each key press. The saved file is never altered; the cleanup applies on playback and export. Press keys in the pauses between beats. A presentation clicker or page-turner pedal (Page Down / arrow keys) avoids the noise entirely.
+  - **Upload…** stores a recording made elsewhere (WAV, MP3, M4A…, up to 95 MB) as-is. It's also available on the Export tab.
 - **Export frames (owners only):** previews every frame and has background controls (art, drag to position, zoom, blur, opacity, black/white backdrop). **Download frames (.zip)** saves 1080×1920 PNGs numbered in script order, plus a `cards/` folder of transparent card PNGs.
   - Each category becomes a stack: 180px of each card shows, the whole stack is centered, and each card appears where it'll end up so nothing jumps. Groups of 4+ tighten to keep clear of the Shorts UI. Partners stack the same way.
   - The title uses Helvetica Neue Bold at 150px, from the fonts on the computer doing the export.

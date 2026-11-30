@@ -165,7 +165,7 @@ details.notes[open] summary{margin-bottom:10px}
 #app.staged{grid-template-columns:1fr;grid-template-rows:1fr}
 #app.staged header.top,#app.staged aside{display:none}
 #app.staged main{grid-column:1;grid-row:1;overflow:hidden}
-.stage{position:relative;height:100%;display:grid;grid-template-rows:56px 1fr 44px;background:var(--ink)}
+.stage{position:relative;height:100%;display:grid;background:var(--ink)}
 .stage-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px 0 24px;border-bottom:1px solid var(--line)}
 .st-l{display:flex;align-items:baseline;gap:12px;min-width:0}
 .st-title{font:600 17px/1.2 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -197,8 +197,30 @@ details.notes[open] summary{margin-bottom:10px}
 .cards-in .txt{aspect-ratio:488/680;background:var(--raised);display:flex;align-items:center;justify-content:center;color:var(--dim);padding:12px;text-align:center}
 .stage-keys{display:flex;gap:18px;align-items:center;justify-content:center;font-size:13px;color:var(--dim);border-top:1px solid var(--line)}
 .stage-keys kbd{font:500 12px/1 var(--font-mono);color:var(--dim);background:var(--surface);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:3px 6px;margin-right:6px}
+.stage{grid-template-rows:56px 1fr auto}
+.transport{border-top:1px solid var(--line);background:var(--surface);padding:12px 20px 10px;display:grid;gap:10px}
+.wave{width:100%;height:64px;display:block;border-radius:8px;background:var(--ink);cursor:pointer}
+.tctl{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.tgroup{display:flex;align-items:center;gap:10px;min-width:0}
+.tgroup.tend{justify-content:flex-end}
+.tmain button{min-width:84px;justify-content:center}
+.recbtn{background:var(--red);border-color:transparent;color:#fff;font-weight:600}
+.recbtn:hover{background:#f05a5f}
+.recbtn .rd{width:9px;height:9px;border-radius:50%;background:#fff}
+.stage.live .recbtn .rd{border-radius:2px}
+.micsel{max-width:220px;font-size:13px;padding:5px 8px}
+.meter{width:90px;height:6px;border-radius:3px;background:var(--raised);overflow:hidden;flex:none}
+.meter i{display:block;height:100%;width:0;background:var(--st-recorded);transition:width .05s linear}
+.meter.hot i{background:var(--red)}
+.astatus{font-size:12.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.astatus.bad{color:var(--red)}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);cursor:pointer;white-space:nowrap}
+.chk input{accent-color:var(--accent)}
+.btnlike.sm{font-size:13px;padding:5px 10px}
+.transport .stage-keys{border-top:none;padding:0;height:auto}
+.vo{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .countdown{position:absolute;inset:0;display:grid;place-items:center;font:700 22vh/1 var(--font-display);color:var(--text);background:rgba(0,0,0,.55);z-index:5}
-@media (max-width:900px){.stage-body{grid-template-columns:1fr}.stage-cards{display:none}.stage-keys{display:none}.stage{grid-template-rows:56px 1fr 0}}
+@media (max-width:900px){.stage-body{grid-template-columns:1fr}.stage-cards{display:none}.stage-keys{display:none}}
 
 /* ---------- export ---------- */
 .exp{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
@@ -414,7 +436,15 @@ const LocalStore = {
   _all() { return JSON.parse(localStorage.getItem('dk:local') || '{}'); },
   async loadAll() { const a = this._all(), out = {}; for (const p in a) out[p] = {data: a[p], sha: 'local'}; return out; },
   async save(p, data) { const a = this._all(); a[p] = data; localStorage.setItem('dk:local', JSON.stringify(a)); return 'local'; },
+  async saveFile(p, bytes) { await idbPut(p, bytes); },
+  async loadFile(p) { const v = await idbGet(p); if (!v) throw new Error('Recording not found in this browser'); return new Uint8Array(v); },
 };
+// Binary files (audio) for browser-only mode live in IndexedDB.
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('deckcember', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+async function idbPut(k, v) { const db = await idb(); return new Promise((res, rej) => { const t = db.transaction('files', 'readwrite'); t.objectStore('files').put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+async function idbGet(k) { const db = await idb(); return new Promise((res, rej) => { const q = db.transaction('files').objectStore('files').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+const bytesToB64 = bytes => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result.slice(fr.result.indexOf(',') + 1)); fr.onerror = () => rej(fr.error); fr.readAsDataURL(new Blob([bytes])); });
+const b64ToBytes = s => { const bin = atob(s.replace(/\s/g, '')), out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; };
 
 const GitHubStore = {
   kind: 'github',
@@ -449,6 +479,23 @@ const GitHubStore = {
     for (const p in cache) if (!out[p]) delete cache[p];
     try { localStorage.setItem(ck, JSON.stringify(cache)); } catch {}
     return out;
+  },
+  async saveFile(path, bytes, message) {
+    const blob = await this.api('POST', `/repos/${this.repo}/git/blobs`, {content: await bytesToB64(bytes), encoding: 'base64'});
+    const ref = `/repos/${this.repo}/git/refs/heads/${encodeURIComponent(this.branch)}`;
+    for (let i = 0; i < 5; i++) {
+      const head = (await this.api('GET', `/repos/${this.repo}/git/ref/heads/${encodeURIComponent(this.branch)}`)).object.sha;
+      const base = (await this.api('GET', `/repos/${this.repo}/git/commits/${head}`)).tree.sha;
+      const tree = await this.api('POST', `/repos/${this.repo}/git/trees`, {base_tree: base, tree: [{path, mode: '100644', type: 'blob', sha: blob.sha}]});
+      const commit = await this.api('POST', `/repos/${this.repo}/git/commits`, {message, tree: tree.sha, parents: [head]});
+      try { await this.api('PATCH', ref, {sha: commit.sha}); return blob.sha; }
+      catch (e) { if (e.status !== 422 && e.status !== 409) throw e; await sleep(500 + i * 400); }   // someone saved in between; retry on the new head
+    }
+    throw new Error('GitHub was busy — try saving again');
+  },
+  async loadFile(path) {
+    const meta = await this.api('GET', `/repos/${this.repo}/contents/${path}?ref=${encodeURIComponent(this.branch)}`);
+    return b64ToBytes((await this.api('GET', `/repos/${this.repo}/git/blobs/${meta.sha}`)).content);
   },
   async remote(p) {
     try { const j = await this.api('GET', `/repos/${this.repo}/contents/${p}?ref=${encodeURIComponent(this.branch)}`); return {sha: j.sha, data: JSON.parse(b64dec(j.content))}; }
@@ -561,7 +608,7 @@ async function flush(p) {
   st.saving.delete(p); renderSync(); renderDays();
 }
 async function flushAll() { await Promise.all([...st.dirty].map(p => { clearTimeout(timers[p]); return flush(p); })); }
-window.addEventListener('beforeunload', e => { if (st.dirty.size || st.saving.size) { flushAll(); e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (stage.busy()) { e.preventDefault(); e.returnValue = ''; return; } if (st.dirty.size || st.saving.size) { flushAll(); e.preventDefault(); e.returnValue = ''; } });
 window.addEventListener('focus', () => { if (cfg?.mode === 'github' && !st.loading) loadAll(true); });
 
 function yearsList() {
@@ -650,7 +697,7 @@ function renderMain() {
   const m = $('#main');
   if (!cfg) { m.replaceChildren(h('div', {class: 'welcome'}, h('h2', {style: 'color:var(--text)'}, 'Welcome to Deckcember'), h('p', {}, 'Connect the shared GitHub repo to get started.'), h('button', {class: 'primary', onclick: settingsModal}, 'Set up'))); return; }
   renderAdminBtn();
-  if (st.view === 'admin' || !st.path) $('#app').classList.remove('staged');
+  if (st.view === 'admin' || !st.path) { stage.leave?.(); $('#app').classList.remove('staged'); }
   if (st.view === 'admin' && st.isOwner) { m.replaceChildren(adminView()); return; }
   st.view = 'brew';
   if (!st.path) { m.replaceChildren(h('div', {class: 'welcome'}, h('p', {}, 'Pick a day on the left.'))); return; }
@@ -673,9 +720,10 @@ function renderMain() {
   const tabList = [['build', 'Build'], ['record', 'Record'], ...(st.isOwner ? [['export', 'Export']] : [])];
   const tabs = h('div', {class: 'tabs'}, ...tabList.map(([k, l]) =>
     h('button', {class: st.tab === k ? 'on' : '', onclick: () => { st.tab = k; renderMain(); }}, l)));
+  if (st.tab === 'record' && stage.path === st.path && stage.busy()) return;   // a take is in progress: leave the stage alone
+  stage.leave?.();
   $('#app').classList.toggle('staged', st.tab === 'record');
   if (st.tab === 'record') { m.replaceChildren(recordView(b)); return; }
-  stopTimer(true);
   const body = st.tab === 'build' ? buildView(b, ro) : exportView(b);
   m.replaceChildren(h('div', {class: 'wrap'}, head, tabs, body));
   setHeaderArt(head, b);
@@ -1064,90 +1112,373 @@ function highlight(text, cards) {
   if (list.length) html = html.replace(new RegExp('(' + list.join('|') + ')', 'gi'), '<mark>$1</mark>');
   return html;
 }
-// ---- Record: a full-screen stage. Reading line at ~40% height, current cards beside it, a timer and read-time estimates.
+/* ========================================================================= audio
+   One continuous voice-over per brew, recorded in the browser as raw PCM and saved as a mono 16-bit WAV.
+   Space marks the start of each beat; the moments keys are pressed are logged so their clicks can be
+   silenced on playback/export (the stored file is never altered). */
 const WPS = 2.6;                                    // speaking pace used for estimates (words per second)
 const words = t => (t || '').trim().split(/\s+/).filter(Boolean).length;
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const rec = {running: false, t0: 0, elapsed: 0, tick: null, count: null};
+const fmtStamp = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${(s % 60).toFixed(3).padStart(6, '0')}`;
+const audioDir = b => `audio/${b.year}/D${pad2(b.day)}`;
+const audio = {ctx: null, worklet: false, stream: null, src: null, node: null, sink: null, deviceId: localStorage.getItem('dk:mic') || '',
+  recording: false, chunks: [], recLen: 0, livePeaks: [], level: 0, play: null};
+const takeCache = new Map();                        // "path@savedAt" -> {bytes, buffer}
+const stage = {path: null, busy: () => false, leave: null};   // lets the shell avoid rebuilding the stage mid-take
+
+function actx() { if (!audio.ctx) audio.ctx = new (window.AudioContext || window.webkitAudioContext)(); return audio.ctx; }
+const WORKLET = `registerProcessor('dk-cap', class extends AudioWorkletProcessor {
+  process(inputs) { const c = inputs[0] && inputs[0][0]; if (c) this.port.postMessage(c.slice(0)); return true; } });`;
+async function micOpen() {
+  const ctx = actx(); if (ctx.state === 'suspended') await ctx.resume();
+  if (!audio.worklet) { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], {type: 'text/javascript'}))); audio.worklet = true; }
+  if (audio.stream) return;
+  // Voice-call processing (noise suppression, auto gain, echo cancellation) is off: it degrades voice-over.
+  audio.stream = await navigator.mediaDevices.getUserMedia({audio: {deviceId: audio.deviceId ? {exact: audio.deviceId} : undefined,
+    channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+  audio.src = ctx.createMediaStreamSource(audio.stream);
+  audio.node = new AudioWorkletNode(ctx, 'dk-cap');
+  audio.sink = ctx.createGain(); audio.sink.gain.value = 0;        // keeps the graph running without playing the mic back
+  audio.src.connect(audio.node).connect(audio.sink).connect(ctx.destination);
+  audio.node.port.onmessage = e => {
+    const d = e.data; let pk = 0;
+    for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > pk) pk = v; }
+    audio.level = Math.max(pk, audio.level * 0.92);
+    if (audio.recording) { audio.chunks.push(d); audio.recLen += d.length; audio.livePeaks.push(pk); }
+  };
+}
+function micClose() {
+  audio.stream?.getTracks().forEach(t => t.stop());
+  try { audio.src?.disconnect(); audio.node?.disconnect(); audio.sink?.disconnect(); } catch {}
+  audio.stream = audio.src = audio.node = audio.sink = null; audio.level = 0;
+}
+async function micDevices() { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch { return []; } }
+
+function encodeWav(pcm, rate) {
+  const buf = new ArrayBuffer(44 + pcm.length * 2), v = new DataView(buf);
+  const w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + pcm.length * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, pcm.length * 2, true);
+  for (let i = 0, o = 44; i < pcm.length; i++, o += 2) { const x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Uint8Array(buf);
+}
+// Silence each key press: from just before key-down to a little after key-up (mic latency), with short fades.
+function cleanClicks(pcm, rate, clicks) {
+  const out = pcm.slice(), f = Math.round(rate * 0.008);
+  for (const [a, b] of clicks || []) {
+    const s = Math.max(0, Math.round((a - 0.02) * rate)), e = Math.min(out.length, Math.round((b + 0.12) * rate));
+    for (let i = s; i < e; i++) out[i] *= i - s < f ? 1 - (i - s) / f : e - i < f ? 1 - (e - i) / f : 0;
+  }
+  return out;
+}
+const joinChunks = (chunks, len) => { const out = new Float32Array(len); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; } return out; };
+function peaksOf(pcm, n) { const out = new Float32Array(n), step = pcm.length / n; for (let i = 0; i < n; i++) { let m = 0; for (let j = Math.floor(i * step), e = Math.floor((i + 1) * step); j < e; j++) { const v = Math.abs(pcm[j]); if (v > m) m = v; } out[i] = m; } return out; }
+async function loadVoiceover(b) {
+  const a = b.audio; if (!a?.path) return null;
+  const key = a.path + '@' + (a.at || '');
+  if (!takeCache.has(key)) takeCache.set(key, {bytes: await store().loadFile(a.path), buffer: null});
+  const v = takeCache.get(key);
+  if (!v.buffer) v.buffer = await actx().decodeAudioData(v.bytes.slice().buffer);   // freshly saved takes are cached as bytes only
+  return v;
+}
+// What goes in the export zip: the cleaned WAV (or the uploaded file as-is) and the beat timestamps.
+async function voiceoverFiles(b) {
+  const a = b.audio; if (!a?.path) return [];
+  const v = await loadVoiceover(b), base = `audio/D${pad2(b.day)}_voiceover`;
+  if (a.uploaded) return [{name: `${base}.${(a.path.split('.').pop() || 'audio')}`, data: v.bytes}];
+  const pcm = a.cleanClicks === false ? v.buffer.getChannelData(0) : cleanClicks(v.buffer.getChannelData(0), v.buffer.sampleRate, a.clicks);
+  const labels = beats(b).map(x => x.label);
+  const lines = (a.markers || []).map(m => `${fmtStamp(m.t)}\t${pad2(m.beat + 1)} ${labels[m.beat] || ''}`);
+  return [{name: `${base}.wav`, data: encodeWav(pcm, v.buffer.sampleRate)},
+    {name: `audio/D${pad2(b.day)}_beats.txt`, data: new TextEncoder().encode(lines.join('\n') + '\n')}];
+}
+async function uploadVoiceover(b, file, status) {
+  if (file.size > 95e6) { toast('That file is over 95 MB — GitHub can’t store files that large.'); return false; }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let buffer = null; try { buffer = await actx().decodeAudioData(bytes.slice().buffer); } catch {}
+  const ext = (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'audio').toLowerCase();
+  const path = `${audioDir(b)}/voiceover-upload.${ext}`;
+  status?.('Uploading recording…');
+  try {
+    await store().saveFile(path, bytes, `D${pad2(b.day)} ${b.prompt || ''} voice-over upload (${b.year}) — ${cfg.me || ''}`);
+    b.audio = {path, uploaded: true, name: file.name, duration: buffer?.duration || null, by: cfg.me || null, at: new Date().toISOString()};
+    if (buffer) takeCache.set(path + '@' + b.audio.at, {bytes, buffer});
+    touch(pathFor(b.year, b.day)); status?.('Recording uploaded'); return true;
+  } catch (e) { status?.('Upload failed: ' + e.message, true); return false; }
+}
+
 let recKeys;
-function exitStage() { stopTimer(true); st.tab = 'build'; if (document.fullscreenElement) document.exitFullscreen?.(); renderMain(); }
-function stopTimer(reset) { clearInterval(rec.tick); clearInterval(rec.count); rec.count = null; if (rec.running) rec.elapsed += (Date.now() - rec.t0) / 1000; rec.running = false; if (reset) rec.elapsed = 0; }
+function exitStage() { stage.leave?.(); st.tab = 'build'; if (document.fullscreenElement) document.exitFullscreen?.(); renderMain(); }
+
 function recordView(b) {
-  const bs = beats(b);
+  const bs = beats(b), ro = isReadOnly(b.year), bp = pathFor(b.year, b.day);
   bs.forEach(bt => bt.secs = words(bt.say) / WPS);
   const total = bs.reduce((n, bt) => n + bt.secs, 0);
   let size = +(localStorage.getItem('dk:recsize') || 34);
   st.recBeat = Math.min(st.recBeat, bs.length - 1);
 
-  const timer = h('span', {class: 'timer'}, fmtTime(rec.elapsed));
-  const recDot = h('span', {class: 'recdot'});
+  // ---- take state for this visit
+  let pcm = null, rate = 0, buffer = null;            // recorded take (pcm) or uploaded file (buffer only)
+  let markers = clone(b.audio?.markers || []), clicks = clone(b.audio?.clicks || []);
+  let cursor = 0, base = null, recStart = 0, peaks = null, saving = false, keyDownAt = null, counting = null, raf = 0;
+  const uploaded = () => !!b.audio?.uploaded;
+  const duration = () => audio.recording ? recStart + audio.recLen / actx().sampleRate : pcm ? pcm.length / rate : buffer ? buffer.duration : 0;
+  const beatAt = t => { let k = 0; for (const m of markers) if (m.t <= t + 1e-6) k = m.beat; return k; };
+  const markerFor = beat => markers.find(m => m.beat === beat);
+
+  // ---- top strip
+  const timer = h('span', {class: 'timer'}, '0:00');
   const beatNo = h('span', {class: 'eyebrow'});
-  const startBtn = h('button', {class: 'ghost', onclick: () => toggleRun()});
   const top = h('div', {class: 'stage-top'},
     h('div', {class: 'st-l'}, h('span', {class: 'eyebrow'}, `Day ${pad2(b.day)}`), h('span', {class: 'st-title'}, b.prompt || 'Untitled')),
     h('div', {class: 'st-c'}, beatNo),
     h('div', {class: 'st-r'},
       h('span', {class: 'est' + (total > 55 ? ' long' : ''), title: `Estimated at ${WPS} words per second. Shorts can be up to 60s.`}, `~${Math.round(total)}s read`),
-      h('span', {class: 'clock'}, recDot, timer), startBtn,
+      h('span', {class: 'clock'}, h('span', {class: 'recdot'}), timer),
       h('button', {class: 'icon', title: 'Exit (Esc)', onclick: exitStage}, icon('x'))));
 
+  // ---- teleprompter + cards
   const list = h('div', {class: 'reel', style: `font-size:${size}px`});
   bs.forEach((bt, i) => {
     const say = h('div', {class: 'say' + (bt.say ? '' : ' emptysay')});
     say.innerHTML = bt.say ? highlight(bt.say, [...bt.cards, ...b.commanders]) : 'No script yet.';
-    list.append(h('div', {class: 'rbeat', onclick: () => go(i)},
+    list.append(h('div', {class: 'rbeat', onclick: () => { if (!audio.recording) { go(i); const m = markerFor(i); if (m) setCursor(m.t); } }},
       h('div', {class: 'lbl'}, h('span', {}, `${pad2(i + 1)} · ${bt.label}`), bt.secs ? h('span', {class: 'secs'}, `~${Math.max(1, Math.round(bt.secs))}s`) : null),
       bt.title ? h('div', {class: 'rtitle'}, bt.title) : null, say));
   });
   const cards = h('div', {class: 'stage-cards'});
-  const legend = h('div', {class: 'stage-keys'}, ...[['Space', 'next'], ['↑ ↓', 'move'], ['Enter', 'start / pause'], ['R', 'restart'], ['+ −', 'size'], ['F', 'fullscreen'], ['Esc', 'exit']]
-    .map(([k, l]) => h('span', {}, h('kbd', {}, k), l)));
-  const stage = h('div', {class: 'stage'}, top, h('div', {class: 'stage-body'}, h('div', {class: 'reel-wrap'}, list), cards), legend);
-  const countEl = h('div', {class: 'countdown', hidden: true});
-  stage.append(countEl);
 
+  // ---- transport
+  const wave = h('canvas', {class: 'wave', title: 'Click to place the cursor'});
+  const meter = h('div', {class: 'meter', title: 'Input level'}, h('i'));
+  const micSel = h('select', {class: 'micsel', title: 'Microphone', onchange: async e => { audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); micClose(); try { await micOpen(); } catch (err) { setStatus('Couldn’t open that microphone', true); } }},
+    h('option', {value: ''}, 'Default microphone'));
+  const recBtn = h('button', {class: 'recbtn', onclick: () => toggleRecord()});
+  const playBtn = h('button', {onclick: () => togglePlay()});
+  const punchBtn = h('button', {title: 'Keep everything before the cursor and record from there', onclick: () => punchIn()});
+  const clean = h('input', {type: 'checkbox', checked: b.audio?.cleanClicks !== false, onchange: e => { if (b.audio) { b.audio.cleanClicks = e.target.checked; touch(bp); } }});
+  const upInput = h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    if ((pcm || buffer) && !confirm('Replace the current recording with this file?')) return;
+    stopPlay();
+    if (await uploadVoiceover(b, f, setStatus)) { pcm = null; markers = []; clicks = []; await loadTake(); }
+  }});
+  const del = h('button', {class: 'icon', title: 'Remove the recording from this brew', onclick: () => {
+    if (!confirm('Remove the recording from this brew? (Earlier versions stay in the repo history.)')) return;
+    stopPlay(); b.audio = null; pcm = buffer = peaks = null; markers = []; clicks = []; cursor = 0; touch(bp); paint(); setStatus('Recording removed');
+  }}, icon('x'));
+  const statusEl = h('span', {class: 'astatus'});
+  function setStatus(t, bad) { statusEl.textContent = t; statusEl.classList.toggle('bad', !!bad); }
+  const transport = h('div', {class: 'transport'}, wave,
+    h('div', {class: 'tctl'},
+      h('div', {class: 'tgroup'}, ro ? null : [micSel, meter]),
+      h('div', {class: 'tgroup tmain'}, ro ? null : recBtn, playBtn, ro ? null : punchBtn),
+      h('div', {class: 'tgroup tend'}, statusEl,
+        ro ? null : h('label', {class: 'chk', title: 'Silences the moments you pressed keys while recording. The saved file is untouched.'}, clean, 'Remove key clicks'),
+        ro ? null : h('label', {class: 'btnlike sm', title: 'Use a recording made elsewhere (WAV, MP3, M4A…)'}, 'Upload…', upInput),
+        ro ? null : del)),
+    h('div', {class: 'stage-keys'}, ...[['Enter', 'record / pause'], ['Space', 'next beat'], ['↑ ↓', 'move'], ['P', 'play'], ['+ −', 'size'], ['F', 'fullscreen'], ['Esc', 'exit']]
+      .map(([k, l]) => h('span', {}, h('kbd', {}, k), l))));
+  const countEl = h('div', {class: 'countdown', hidden: true});
+  const root = h('div', {class: 'stage'}, top, h('div', {class: 'stage-body'}, h('div', {class: 'reel-wrap'}, list), cards), transport, countEl);
+
+  // ---- painting
   function paintCards() {
     const bt = bs[st.recBeat];
     const next = h('div', {class: 'cards-in'}, ...bt.cards.map(c => c.unresolved ? h('div', {class: 'txt'}, c.name) : img(c.img)));
     next.style.setProperty('--n', Math.max(1, bt.cards.length));
-    cards.replaceChildren(next);
-    requestAnimationFrame(() => next.classList.add('on'));
+    cards.replaceChildren(next); requestAnimationFrame(() => next.classList.add('on'));
   }
   function go(i, smooth = true) {
-    st.recBeat = Math.max(0, Math.min(bs.length - 1, i));
-    [...list.children].forEach((el, k) => { el.classList.toggle('on', k === st.recBeat); el.classList.toggle('past', k < st.recBeat); });
-    const el = list.children[st.recBeat], wrapEl = list.parentElement;
+    const n = Math.max(0, Math.min(bs.length - 1, i)), changed = n !== st.recBeat || !cards.firstChild;
+    st.recBeat = n;
+    [...list.children].forEach((el, k) => { el.classList.toggle('on', k === n); el.classList.toggle('past', k < n); });
+    const el = list.children[n], wrapEl = list.parentElement;
     if (el && wrapEl) wrapEl.scrollTo({top: el.offsetTop - wrapEl.clientHeight * 0.38, behavior: smooth ? 'smooth' : 'auto'});
-    beatNo.textContent = `Beat ${st.recBeat + 1} / ${bs.length}`;
-    paintCards();
+    beatNo.textContent = `Beat ${n + 1} / ${bs.length}`;
+    if (changed) paintCards();
   }
-  function paintClock() {
-    const t = rec.elapsed + (rec.running ? (Date.now() - rec.t0) / 1000 : 0);
-    timer.textContent = fmtTime(t);
-    stage.classList.toggle('live', rec.running);
-    timer.classList.toggle('over', t > 60);
-    startBtn.textContent = rec.running ? 'Pause' : rec.elapsed ? 'Resume' : 'Start';
+  function setCursor(t) { cursor = Math.max(0, Math.min(duration(), t)); paint(); }
+  function drawWave() {
+    const dpr = devicePixelRatio || 1, W2 = Math.max(1, Math.round(wave.clientWidth * dpr)), H2 = Math.max(1, Math.round(wave.clientHeight * dpr));
+    if (wave.width !== W2 || wave.height !== H2) { wave.width = W2; wave.height = H2; }
+    const g = wave.getContext('2d'), mid = H2 / 2, dur = duration();
+    g.clearRect(0, 0, W2, H2);
+    if (!dur) { g.fillStyle = 'rgba(164,156,140,.5)'; g.font = `${12 * dpr}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(ro ? 'No recording' : 'No recording yet — press Enter to record, or upload a file', W2 / 2, mid); return; }
+    const x = t => t / dur * W2;
+    // waveform: saved part, then the live part while recording
+    const srcPcm = audio.recording ? base : pcm || buffer?.getChannelData(0);
+    const srcDur = audio.recording ? recStart : dur;
+    if (srcPcm && srcPcm.length) {
+      if (!peaks) peaks = peaksOf(srcPcm, 2400);
+      const cols = Math.max(1, Math.round(x(srcDur)));
+      g.fillStyle = '#6f6878';
+      for (let i = 0; i < cols; i++) { const a = Math.max(1, peaks[Math.min(peaks.length - 1, Math.floor(i / cols * peaks.length))] * mid * 0.95); g.fillRect(i, mid - a, 1, a * 2); }
+    }
+    if (audio.recording && audio.livePeaks.length) {
+      const x0 = x(recStart), w = x(dur) - x0, n = audio.livePeaks.length; g.fillStyle = '#e5484d';
+      for (let i = 0; i < w; i++) { const p = audio.livePeaks[Math.min(n - 1, Math.floor(i / w * n))]; const a = Math.max(1, p * mid * 0.95); g.fillRect(x0 + i, mid - a, 1, a * 2); }
+    }
+    // key presses (silenced on playback/export when cleanup is on)
+    g.fillStyle = 'rgba(229,72,77,.55)';
+    for (const [a] of clicks) g.fillRect(x(a), H2 - 4 * dpr, 2 * dpr, 4 * dpr);
+    // beat markers
+    g.font = `500 ${10 * dpr}px "JetBrains Mono", monospace`; g.textBaseline = 'top'; g.textAlign = 'left';
+    for (const m of markers) { g.fillStyle = 'rgba(217,164,65,.8)'; g.fillRect(x(m.t), 0, 1 * dpr, H2); g.fillText(pad2(m.beat + 1), x(m.t) + 3 * dpr, 2 * dpr); }
+    // cursor / playhead
+    const head = audio.play ? actx().currentTime - audio.play.t0 : audio.recording ? dur : cursor;
+    g.fillStyle = audio.recording ? '#e5484d' : '#f2ce7e'; g.fillRect(Math.min(W2 - 2 * dpr, x(head)), 0, 2 * dpr, H2);
   }
-  function toggleRun() {
-    if (rec.count) return;
-    if (rec.running) { stopTimer(false); paintClock(); return; }
-    let n = 3; countEl.hidden = false; countEl.textContent = n;
-    rec.count = setInterval(() => {
-      n--; if (n > 0) { countEl.textContent = n; return; }
-      clearInterval(rec.count); rec.count = null; countEl.hidden = true;
-      rec.running = true; rec.t0 = Date.now(); rec.tick = setInterval(paintClock, 200); paintClock();
-    }, 800);
+  function paint() {
+    const recd = !!(pcm || buffer), rec = audio.recording;
+    root.classList.toggle('live', rec);
+    recBtn.replaceChildren(h('span', {class: 'rd'}), rec ? 'Pause' : counting ? 'Get ready…' : pcm ? 'Continue' : 'Record');
+    recBtn.title = rec ? 'Pause and save (Enter)' : pcm ? 'Record more at the end (Enter)' : 'Record (Enter)';
+    playBtn.textContent = audio.play ? 'Stop' : 'Play';
+    playBtn.disabled = !recd || rec;
+    punchBtn.textContent = `Re-record from ${fmtTime(cursor)}`;
+    punchBtn.disabled = !pcm || rec || !!counting;
+    const t = audio.play ? actx().currentTime - audio.play.t0 : rec ? duration() : cursor;
+    timer.textContent = recd || rec ? `${fmtTime(t)} / ${fmtTime(duration())}` : '0:00';
+    timer.classList.toggle('over', duration() > 60);
+    del.disabled = !recd || rec;
+    drawWave();
   }
+  function loop() {
+    cancelAnimationFrame(raf);
+    const tick = () => {
+      meter.firstChild.style.width = Math.min(100, Math.sqrt(audio.level) * 100) + '%';
+      meter.classList.toggle('hot', audio.level > 0.97);
+      if (audio.play) { const t = actx().currentTime - audio.play.t0; const k = beatAt(t); if (k !== st.recBeat) go(k); }
+      if (audio.play || audio.recording || audio.stream) paint();
+      if (document.body.contains(root)) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+
+  // ---- recording
+  async function startRecording(fromT) {
+    try { await micOpen(); fillDevices(); }
+    catch (e) { setStatus(e.name === 'NotAllowedError' ? 'Microphone blocked — allow it in the browser’s site settings' : 'No microphone available', true); return; }
+    stopPlay();
+    const r = actx().sampleRate;
+    if (pcm && rate !== r) { setStatus('This recording was made at a different sample rate; record it fresh instead.', true); return; }
+    if (!pcm) { buffer = null; markers = []; clicks = []; }          // fresh take (or replacing an upload)
+    rate = r;
+    base = pcm ? pcm : new Float32Array(0);
+    const startBeat = fromT != null ? beatAt(fromT) : pcm ? st.recBeat : 0;
+    if (fromT != null) { base = base.slice(0, Math.round(fromT * rate)); markers = markers.filter(m => m.t < fromT - 1e-3); clicks = clicks.filter(c => c[1] < fromT); }
+    recStart = base.length / rate;
+    if (!markers.some(m => m.beat === startBeat)) markers.push({beat: startBeat, t: recStart});
+    markers.sort((a, b2) => a.t - b2.t);
+    go(startBeat, false);
+    peaks = null;
+    // 3-2-1, then roll
+    let n = 3; countEl.hidden = false; countEl.textContent = n; counting = true; paint();
+    await new Promise(res => { const iv = setInterval(() => { n--; if (n > 0) { countEl.textContent = n; return; } clearInterval(iv); res(); }, 800); counting = iv; });
+    countEl.hidden = true; counting = null;
+    audio.chunks = []; audio.recLen = 0; audio.livePeaks = []; audio.recording = true;
+    setStatus('Recording'); paint(); loop();
+  }
+  async function stopRecording() {
+    if (!audio.recording) return;
+    audio.recording = false;
+    const add = joinChunks(audio.chunks, audio.recLen), trim = Math.min(add.length, Math.round(0.06 * rate));   // drop the pause key's click
+    pcm = new Float32Array(base.length + add.length - trim); pcm.set(base); pcm.set(add.subarray(0, add.length - trim), base.length);
+    audio.chunks = []; audio.recLen = 0; audio.livePeaks = []; base = null; peaks = null;
+    cursor = pcm.length / rate; paint();
+    await saveTake();
+  }
+  async function saveTake() {
+    if (saving) return; saving = true; setStatus('Saving recording…'); paint();
+    try {
+      const path = `${audioDir(b)}/voiceover.wav`, bytes = encodeWav(pcm, rate), at = new Date().toISOString();
+      await store().saveFile(path, bytes, `D${pad2(b.day)} ${b.prompt || ''} voice-over (${b.year}) — ${cfg.me || ''}`);
+      b.audio = {path, rate, duration: pcm.length / rate, markers: clone(markers), clicks: clone(clicks), cleanClicks: clean.checked, by: cfg.me || null, at};
+      takeCache.set(path + '@' + at, {bytes, buffer: null});
+      touch(bp); setStatus(`Saved · ${(bytes.length / 1e6).toFixed(1)} MB`);
+    } catch (e) { setStatus('Recording NOT saved: ' + e.message + ' — press Enter to try again', true); }
+    saving = false; paint();
+  }
+  function toggleRecord() {
+    if (ro || counting) return;
+    if (audio.recording) return stopRecording();
+    if (uploaded() && !confirm('Replace the uploaded recording with a new one recorded here?')) return;
+    startRecording(null);
+  }
+  function punchIn() {
+    if (!pcm || audio.recording) return;
+    const lose = duration() - cursor;
+    if (lose > 1 && !confirm(`Re-record from ${fmtTime(cursor)}? The ${fmtTime(lose)} after that point will be replaced.`)) return;
+    startRecording(cursor);
+  }
+
+  // ---- playback
+  function stopPlay() { if (audio.play) { try { audio.play.src.stop(); } catch {} cursor = Math.min(duration(), actx().currentTime - audio.play.t0); audio.play = null; } }
+  function togglePlay() {
+    if (audio.play) { stopPlay(); paint(); return; }
+    if (audio.recording || !(pcm || buffer)) return;
+    const ctx = actx(); ctx.resume();
+    let buf = buffer;
+    if (pcm) { const data = clean.checked ? cleanClicks(pcm, rate, clicks) : pcm; buf = ctx.createBuffer(1, data.length, rate); buf.copyToChannel(data, 0); }
+    const from = cursor >= buf.duration - 0.05 ? 0 : cursor;
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0, from);
+    audio.play = {src, t0: ctx.currentTime - from};
+    src.onended = () => { if (audio.play?.src === src) { audio.play = null; cursor = 0; paint(); } };
+    go(beatAt(from)); paint(); loop();
+  }
+
+  // ---- loading an existing recording
+  async function loadTake() {
+    if (!b.audio?.path) { paint(); return; }
+    setStatus('Loading recording…');
+    try {
+      const v = await loadVoiceover(b);
+      if (b.audio.uploaded) { buffer = v.buffer; pcm = null; }
+      else { pcm = v.buffer.getChannelData(0).slice(); rate = v.buffer.sampleRate; buffer = null; }
+      markers = clone(b.audio.markers || []); clicks = clone(b.audio.clicks || []);
+      peaks = null; cursor = 0;
+      setStatus(b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`);
+    } catch (e) { setStatus('Couldn’t load the recording: ' + e.message, true); }
+    paint();
+  }
+  async function fillDevices() {
+    const ds = await micDevices();
+    micSel.replaceChildren(h('option', {value: ''}, 'Default microphone'),
+      ...ds.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => h('option', {value: d.deviceId, selected: d.deviceId === audio.deviceId}, d.label || `Microphone ${i + 1}`)));
+  }
+
+  wave.addEventListener('pointerdown', e => {
+    if (audio.recording || !duration()) return;
+    const r = wave.getBoundingClientRect(), t = (e.clientX - r.left) / r.width * duration();
+    const wasPlaying = !!audio.play; stopPlay(); setCursor(t); go(beatAt(t));
+    if (wasPlaying) togglePlay();
+  });
   function setSize(d) { size = Math.min(64, Math.max(20, size + d)); localStorage.setItem('dk:recsize', size); list.style.fontSize = size + 'px'; go(st.recBeat, false); }
 
+  // ---- keys. Key-down/up times are logged while recording so their clicks can be silenced.
   document.removeEventListener('keydown', recKeys);
+  if (recKeys?.up) document.removeEventListener('keyup', recKeys.up);
+  const onUp = e => {
+    if (!audio.recording || keyDownAt == null) return;
+    clicks.push([keyDownAt, duration()]); keyDownAt = null;
+  };
   recKeys = e => {
-    if (st.tab !== 'record' || document.querySelector('.scrim') || e.metaKey || e.ctrlKey) return;
+    if (st.tab !== 'record' || document.querySelector('.scrim') || e.metaKey || e.ctrlKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.repeat) { e.preventDefault(); return; }
     const k = e.key;
-    if ([' ', 'ArrowDown', 'ArrowRight', 'PageDown', 'j'].includes(k)) go(st.recBeat + 1);
-    else if (['ArrowUp', 'ArrowLeft', 'PageUp', 'k'].includes(k)) go(st.recBeat - 1);
-    else if (k === 'Enter') toggleRun();
-    else if (k === 'r' || k === 'R') { stopTimer(true); paintClock(); go(0); }
+    if (audio.recording && k !== 'Enter' && k !== 'Escape') keyDownAt = duration();
+    if ([' ', 'ArrowDown', 'ArrowRight', 'PageDown', 'j'].includes(k)) {
+      const nextBeat = Math.min(bs.length - 1, st.recBeat + 1);
+      if (audio.recording && nextBeat !== st.recBeat) { markers = markers.filter(m => m.beat !== nextBeat); markers.push({beat: nextBeat, t: duration()}); }
+      go(nextBeat);
+      if (!audio.recording) { const m = markerFor(st.recBeat); if (m) setCursor(m.t); }
+    }
+    else if (['ArrowUp', 'ArrowLeft', 'PageUp', 'k'].includes(k)) { go(st.recBeat - 1); if (!audio.recording) { const m = markerFor(st.recBeat); if (m) setCursor(m.t); } }
+    else if (k === 'Enter') toggleRecord();
+    else if (k === 'p' || k === 'P') togglePlay();
     else if (k === '+' || k === '=') setSize(2);
     else if (k === '-' || k === '_') setSize(-2);
     else if (k === 'f' || k === 'F') { document.fullscreenElement ? document.exitFullscreen?.() : document.documentElement.requestFullscreen?.(); }
@@ -1155,9 +1486,23 @@ function recordView(b) {
     else return;
     e.preventDefault();
   };
+  recKeys.up = onUp;
   document.addEventListener('keydown', recKeys);
-  setTimeout(() => { go(st.recBeat, false); paintClock(); clearInterval(rec.tick); if (rec.running) rec.tick = setInterval(paintClock, 200); });
-  return stage;
+  document.addEventListener('keyup', onUp);
+
+  // ---- leaving: finish and save a take in progress, release the mic
+  stage.path = st.path;
+  stage.busy = () => audio.recording || !!counting || saving || !!audio.play;
+  stage.leave = () => {
+    if (typeof counting === 'number') { clearInterval(counting); counting = null; }
+    if (audio.recording) stopRecording();
+    stopPlay(); cancelAnimationFrame(raf); micClose();
+    document.removeEventListener('keydown', recKeys); document.removeEventListener('keyup', onUp);
+    stage.leave = null; stage.busy = () => false; stage.path = null;
+  };
+
+  setTimeout(() => { go(st.recBeat, false); paint(); loadTake(); fillDevices(); new ResizeObserver(() => drawWave()).observe(wave); });
+  return root;
 }
 
 /* ========================================================================= frames */
@@ -1236,6 +1581,7 @@ function exportView(b) {
         const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
         files.push({name: plan[i].file, data: new Uint8Array(await blob.arrayBuffer())});
       }
+      if (b.audio?.path) { status.textContent = 'Adding the voice-over…'; files.push(...await voiceoverFiles(b)); }
       status.textContent = 'Adding card images…';
       for (const c of candidates) {
         const r = await fetch(c.png); files.push({name: `cards/${slug(c.faceName || c.name)}.png`, data: new Uint8Array(await r.arrayBuffer())});
@@ -1263,9 +1609,23 @@ function exportView(b) {
     }
   };
   setTimeout(drawGrid);   // after the view is on the page; drawGrid stops if the grid isn't attached
+  const vo = h('div', {class: 'vo'});
+  const drawVo = () => vo.replaceChildren(
+    h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Voice-over'),
+    b.audio?.path
+      ? h('div', {class: 'meta'}, b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`,
+          b.audio.duration ? ` · ${fmtTime(b.audio.duration)}` : '', ' · included in the zip')
+      : h('div', {class: 'meta'}, 'None yet — record it in the Record tab, or upload a file.'),
+    isReadOnly(b.year) ? null : h('label', {class: 'btnlike sm', style: 'margin-top:8px'}, b.audio?.path ? 'Replace with a file…' : 'Upload a recording…',
+      h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
+        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+        if (b.audio?.path && !confirm('Replace the current recording with this file?')) return;
+        await uploadVoiceover(b, f, (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; }); drawVo();
+      }})));
+  drawVo();
   return h('div', {class: 'exp'},
-    h('div', {class: 'side'}, bgPanel(b, candidates, () => drawGrid()), btn, status,
-      h('p', {class: 'hint', style: 'margin:10px 0 0'}, '1080×1920 PNGs in script order, plus a cards/ folder of transparent card PNGs.')),
+    h('div', {class: 'side'}, bgPanel(b, candidates, () => drawGrid()), vo, btn, status,
+      h('p', {class: 'hint', style: 'margin:10px 0 0'}, '1080×1920 PNGs in script order, a cards/ folder of transparent card PNGs, and the voice-over (WAV with beat timestamps) when there is one.')),
     h('div', {},
       skipped.length ? h('p', {class: 'warn meta', style: 'margin-top:0'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
       grid));
