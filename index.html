@@ -209,7 +209,6 @@ details.notes[open] summary{margin-bottom:10px}
 .cards-in.on{opacity:1;transform:none}
 .cards-in img,.cards-in .txt{width:100%;border-radius:4.8%/3.45%;box-shadow:var(--shadow-card);display:block}
 .cards-in .txt{aspect-ratio:488/680;background:var(--raised);display:flex;align-items:center;justify-content:center;color:var(--dim);padding:12px;text-align:center}
-.cards-in .titleframe{border-radius:10px;box-shadow:var(--shadow-card);display:block;aspect-ratio:9/16;height:auto}
 
 /* transport: waveform on top, one calm row of controls under it */
 .transport{position:relative;border-top:1px solid var(--line);background:var(--surface);padding:10px 20px 12px;display:grid;gap:10px}
@@ -1214,9 +1213,9 @@ function encodeWav(pcm, rate) {
 // (Measured on a real take: the release click lands ~100 ms after key-up and rings ~50 ms, so allow 200 ms.)
 function cleanClicks(pcm, rate, clicks) {
   const out = pcm.slice(), f = Math.round(rate * 0.008);
-  for (const [a, b] of clicks || []) {
-    const s = Math.max(0, Math.round((a - 0.02) * rate)), e = Math.min(out.length, Math.round((b + 0.2) * rate));
-    for (let i = s; i < e; i++) out[i] *= i - s < f ? 1 - (i - s) / f : e - i < f ? 1 - (e - i) / f : 0;
+  for (const [a, b, atEnd] of clicks || []) {   // atEnd: the press that stopped a take — silence exactly to where the take ended
+    const s = Math.max(0, Math.round((a - 0.02) * rate)), e = Math.min(out.length, Math.round((b + (atEnd ? 0 : 0.2)) * rate));
+    for (let i = s; i < e; i++) out[i] *= i - s < f ? 1 - (i - s) / f : !atEnd && e - i < f ? 1 - (e - i) / f : 0;
   }
   return out;
 }
@@ -1276,6 +1275,7 @@ function recordView(b) {
   let pcm = null, rate = 0, buffer = null;               // recorded take (pcm) or uploaded file (buffer)
   let markers = clone(b.audio?.markers || []), clicks = clone(b.audio?.clicks || []);
   let cursor = 0, base = null, recStart = 0, peaks = null, saving = false, keyDownAt = null, countTimer = null, raf = 0;
+  let centerSig = '';
   let undo = null, hoverT = null, dragging = false, peakHold = 0, peakHoldAt = 0, clipped = false, quietSince = 0, loudest = 0, quietWarned = false, saveFailed = false;
   const LIVE_WINDOW = 20;                                 // seconds visible while recording; the view scrolls instead of rescaling
   const uploaded = () => !!b.audio?.uploaded;
@@ -1318,7 +1318,6 @@ function recordView(b) {
   const hoverTip = h('div', {class: 'wtip', hidden: true});
   const waveBox = h('div', {class: 'wavebox'}, wave, hoverTip);
   const statusEl = h('span', {class: 'astatus'});
-  const modeEl = h('span', {class: 'tmode'});
   const center = h('div', {class: 'tcenter'});
   const timeEl = h('span', {class: 'ttime'});
   const meter = h('div', {class: 'meter', title: 'Input level (peak). Turns red if the input clips.'}, h('i'), h('b'));
@@ -1327,7 +1326,7 @@ function recordView(b) {
   const gearBtn = h('button', {class: 'icon', title: 'Microphone & recording settings', onclick: e => { e.stopPropagation(); togglePop(gearPop, gearBtn); }}, icon('gear'));
   const keysBtn = h('button', {class: 'icon keysbtn', title: 'Keyboard shortcuts (?)', onclick: e => { e.stopPropagation(); togglePop(keysPop, keysBtn); }}, '?');
   const right = h('div', {class: 'tright'}, timeEl, meterBox, ro ? null : gearBtn, keysBtn);
-  const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, modeEl, statusEl), center, right));
+  const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, statusEl), center, right));
 
   // settings popover: set-once things live here, out of the way while performing
   const micSel = h('select', {onchange: async e => { audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); if (audio.stream) { micClose(); try { await micOpen(); } catch { setStatus('Couldn’t open that microphone', true); } } }},
@@ -1374,13 +1373,8 @@ function recordView(b) {
   function paintCards() {
     const bt = bs[st.recBeat], cw = cards.clientWidth - 48, chh = cards.clientHeight - 48;
     let next;
-    if (!bt.cards.length) {
-      // The title beat shows the actual title frame from the Short.
-      const cv = h('canvas', {class: 'titleframe'});
-      next = h('div', {class: 'cards-in'}, cv);
-      drawFrame(cv, b, {kind: 'title'}, 0.3).catch(() => {});
-      const w = Math.min(cw, chh * 9 / 16); cv.style.width = w + 'px';
-    } else {
+    if (!bt.cards.length) { cards.replaceChildren(); return; }
+    {
       // Fit every card in the pane: try each column count and keep the one with the biggest cards.
       const n = bt.cards.length, gap = 12; let best = {cols: 1, w: 0};
       for (let cols = 1; cols <= n; cols++) {
@@ -1513,8 +1507,6 @@ function recordView(b) {
     root.classList.toggle('live', mode === 'rec'); root.classList.toggle('armed', mode === 'armed' || mode === 'count');
     modeTag.textContent = mode === 'rec' ? '● REC' : mode === 'armed' || mode === 'count' ? 'ARMED' : '';
     modeTag.className = 'modetag ' + mode;
-    modeEl.textContent = {read: hasTake() ? (uploaded() ? 'Uploaded take' : 'Take') : 'Read', armed: 'Armed', count: 'Get ready', rec: 'Recording', play: 'Playing'}[mode];
-    modeEl.className = 'tmode ' + mode;
     const kids = [];
     if (mode === 'read') {
       if (hasTake()) kids.push(btn([icon('back')], 'icon', () => { setCursor(0); go(beatAt(0)); }, 'Cursor to start (Home)'),
@@ -1531,7 +1523,8 @@ function recordView(b) {
     } else if (mode === 'play') {
       kids.push(btn([icon('stop'), 'Stop'], 'primary', togglePlay, 'Stop (Enter or P)'));
     }
-    center.replaceChildren(...kids);
+    const sig = mode + '|' + kids.map(k => k.className + ':' + k.textContent).join('|');
+    if (sig !== centerSig) { center.replaceChildren(...kids); centerSig = sig; }   // replacing mid-click would swallow the click
     const t = headTime(), d = duration();
     timeEl.textContent = hasTake() || mode === 'rec' ? `${fmtFine(t)} / ${fmtTime(d)}` : '0:00.0';
     timeEl.className = 'ttime ' + mode + (d > 60 ? ' over' : '');
@@ -1568,10 +1561,13 @@ function recordView(b) {
   function setMode(m) { mode = m; paint(); }
 
   // ---------- arming, recording, saving
+  let arming = false;
   async function arm() {
-    if (ro || mode !== 'read') return;
+    if (ro || mode !== 'read' || arming) return;
+    arming = true;
     try { await micOpen(); fillDevices(); }
-    catch (e) { setStatus(e.name === 'NotAllowedError' ? 'Microphone blocked — allow it in the browser’s site settings' : 'No microphone available', true); return; }
+    catch (e) { arming = false; setStatus(e.name === 'NotAllowedError' ? 'Microphone blocked — allow it in the browser’s site settings' : 'No microphone available', true); return; }
+    arming = false;
     clipped = false; peakHold = 0; loudest = 0; quietSince = 0; quietWarned = false;
     if (pcm) go(atEnd() ? beatAt(duration()) : beatAt(cursor));   // show the beat you'll start on
     setMode('armed'); loop();
@@ -1608,10 +1604,13 @@ function recordView(b) {
   }
   async function stopRecording() {
     if (mode !== 'rec') return;
+    const tStop = duration();
     audio.recording = false;
     const add = joinChunks(audio.chunks, audio.recLen), trim = Math.min(add.length, Math.round(0.06 * rate));   // drop the pause key's click
     pcm = new Float32Array(base.length + add.length - trim); pcm.set(base); pcm.set(add.subarray(0, add.length - trim), base.length);
     audio.chunks = []; audio.recLen = 0; audio.livePeaks = []; base = null; peaks = null;
+    // The press that stopped the take: the key's travel noise reaches the mic just before the press registers, so reach back 0.3 s.
+    const end = pcm.length / rate; clicks.push([Math.max(recStart, Math.min(tStop, end) - 0.3), end, 1]);
     micClose();
     cursor = pcm.length / rate; setMode('read');
     let pk = 0; for (let i = 0; i < pcm.length; i++) { const v = Math.abs(pcm[i]); if (v > pk) pk = v; }
