@@ -1,6 +1,6 @@
 # Deckcember
 
-A small app for building Deckcember microbrews (commander + 10 key cards), writing the script, recording from it, and exporting finished 1080×1920 frames for the Short.
+A small app for building Deckcember microbrews (commander + 10 key cards), writing the script, recording from it, and exporting the finished Short: a 1080×1920 MP4 with the intro, the frames timed to your voice-over, and the outro. No video editor needed.
 
 **Open it:** https://the-commander-pod.github.io/deckcember/
 
@@ -38,8 +38,8 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
 - **Build:** search for cards (typos are forgiven), or drag card images or links straight from scryfall.com into any box. Drag cards between boxes to regroup or reorder. Hover a card for **Art** (pick a printing), **Flip** (double-faced cards) and **✕**. Each category has its own script line.
 - **Repeat badges** on a card show the last time it was used (hover for the full list). Amber means it was a *commander* before. They're informational only.
 - **Record:** your script in large print, beat by beat, with card names highlighted. Use ↑/↓ or click to move through it, and A−/A+ to change the text size.
-- **Admin (owners only):** the year's schedule (prompt and host for each day), **Quick fill** (paste a column of prompts, alternate hosts on odd/even days), **Start Deckcember <next year>**, and **Import / Download backup**. Prompts and hosts are edited only here, and each brew shows them as plain text.
-- **Who can do what:** org owners (repo admins) see Admin and Export frames, and can edit any year. Everyone else can build and record in the current year; past years are a read-only archive for them. This prevents accidents, but isn't a hard lock: anyone with write access to the repo could still change files directly.
+- **Admin (owners only):** the year's schedule (prompt and host for each day), **Quick fill** (paste a column of prompts, alternate hosts on odd/even days), **Short intro & outro** (the standard clips every Short starts and ends with), **Start Deckcember <next year>**, and **Import / Download backup**. Prompts and hosts are edited only here, and each brew shows them as plain text.
+- **Who can do what:** org owners (repo admins) see Admin and Export, and can edit any year. Everyone else can build and record in the current year; past years are a read-only archive for them. This prevents accidents, but isn't a hard lock: anyone with write access to the repo could still change files directly.
 - **Recording a voice-over (Record tab):** one continuous take per brew, saved to the repo as a WAV (48 kHz, 16-bit mono, about 6 MB per minute). The stage is calm by default; recording is something you switch on.
   - **Read:** rehearse and review. Space / arrows move the teleprompter. With a take, **Play** (P) plays from the cursor and the teleprompter follows.
   - **Arm** (Enter): opens the mic so you can check your level on the meter (it latches red if you clip and warns if you're too quiet). A thin red line marks the stage. The button tells you exactly what Enter will do: *Record*, *Continue from 0:17*, or *Punch in at beat 3 · 0:08*.
@@ -55,6 +55,12 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
 - **Export frames (owners only):** previews every frame and has background controls (art, drag to position, zoom, blur, opacity, black/white backdrop). **Download frames (.zip)** saves 1080×1920 PNGs numbered in script order, plus a `cards/` folder of transparent card PNGs.
   - Each category becomes a stack: 180px of each card shows, the whole stack is centered, and each card appears where it'll end up so nothing jumps. Groups of 4+ tighten to keep clear of the Shorts UI. Partners stack the same way.
   - The title uses Helvetica Neue Bold at 150px, from the fonts on the computer doing the export.
+- **Final Short (Export, owners only):** once a brew has a voice-over, **Download Short (.mp4)** makes the finished video: intro clip → blurred background → the title fades in as you say the prompt → the commander → each card as you name it (stacking within its category) → outro clip. 1080×1920, 30 fps, H.264 + AAC, ready for YouTube Shorts. The audio is the polished voice-over (the Record tab's Polish settings) between the clips' own sound.
+  - **How the timing is found:** the first time, the app listens to the take with speech recognition that runs in your browser (Whisper; a one-time ~77 MB download, then cached; nothing is uploaded anywhere) and matches what it heard to your script and card names, using your Space-bar beat marks to keep words in the right beat. Names said differently from the script (or not in it at all) are still found. If recognition can't run, times are estimated from the script. The heard words are saved with the brew, so this happens once per take.
+  - **Review timing…** opens a preview that plays the voice-over with the frames cutting along, and a waveform with a numbered marker per frame. Drag a marker (or type a time in the list) to move a cut; double-click a moved marker, or its ↺ button, to put it back. Your adjustments are saved with the brew; the recording itself is never changed. **Space** plays and stops.
+  - **Intro & outro:** upload them once in **Admin → Short intro & outro** (video clips with sound; vertical 1080×1920 H.264 MP4 works best, other shapes are cropped to fill). A year without its own uses the previous year's. Without them, the Short is just the voice-over part.
+  - Needs a browser with WebCodecs (recent Chrome, Edge or Safari). A 1-minute Short renders in about 10–15 seconds. The total length is shown and flagged if it goes past 60 s.
+- **Frames for an editor:** the frames zip is still there (below the Short) if you ever want to fine-tune in an editor.
 - **Saving** is automatic, about 2 seconds after you stop typing (see the pill in the top right). If two people edit the same day at once, the app asks whose version to keep. Other people's changes appear when you come back to the tab or press **Refresh**.
 
 ## Notes on the imported archive

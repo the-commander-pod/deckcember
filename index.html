@@ -288,6 +288,32 @@ details.notes[open] summary{margin-bottom:10px}
 .frames figcaption b{font:500 11.5px var(--font-mono);color:var(--faint);margin-right:5px}
 @media (max-width:1000px){.exp{grid-template-columns:1fr}.exp .side{position:static}}
 
+/* ---------- final short ---------- */
+.short{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px;margin-top:14px}
+.shprev{width:240px;aspect-ratio:9/16;border-radius:10px;background:#000;display:block}
+.shwbox{position:relative}
+.shwave{width:100%;height:116px;display:block;border-radius:8px;background:var(--ink);cursor:pointer;touch-action:none}
+.shbar{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
+.shbar .ttime{min-width:0;text-align:left;font-size:13px}
+.shcues{max-height:290px;overflow:auto;border-top:1px solid var(--line)}
+.shrow{display:grid;grid-template-columns:26px minmax(0,1fr) 84px 74px 30px;align-items:center;gap:8px;padding:3px 2px;border-bottom:1px solid var(--raised);font-size:13px}
+.shrow.on{background:rgba(217,164,65,.08)}
+.shrow .n{font:500 12px var(--font-mono);color:var(--dim);text-align:right}
+.shrow .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:none;border:none;padding:4px 0;text-align:left;display:block;border-radius:4px}
+.shrow .lbl small{color:var(--dim);margin-right:6px}
+.shrow input{width:100%;padding:4px 6px;font:500 12.5px var(--font-mono);text-align:right}
+.how{font:500 11px/1 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.how.heard{color:var(--st-recorded)} .how.moved{color:var(--accent)}
+.shfoot{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
+.shstatus{min-height:17px}
+.shsum.over{color:var(--accent)}
+.cliprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--raised)}
+.cliprow .t{font-weight:600;width:56px}
+.exp .dl.second{background:var(--raised);color:var(--text);border:1px solid var(--line);font-weight:500}
+.exp .dl.second:hover{background:var(--hover)}
+.exp .dl + .dl{margin-top:8px}
+@media (max-width:800px){.short{grid-template-columns:1fr}.shprev{width:180px}}
+
 /* ---------- admin ---------- */
 .admin .ptitle{margin:8px 0 0}
 .admin .ptitle select{font:inherit;background:transparent;padding:0 4px;margin-left:-2px;border-radius:8px}
@@ -972,10 +998,10 @@ function searchBox(placeholder, onPick, initial) {
 }
 
 /* ========================================================================= modals */
-function modal(content, wide) {
+function modal(content, wide, onClose) {
   const scrim = h('div', {class: 'scrim', onmousedown: e => { if (e.target === scrim) close(); }});
-  const box = h('div', {class: 'modal' + (wide ? ' wide' : '')}, content);
-  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+  const box = h('div', {class: 'modal' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true'}, content);
+  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); onClose?.(); };
   const onKey = e => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   scrim.append(box); document.body.append(scrim);
@@ -1121,6 +1147,27 @@ function adminView() {
           h('button', {style: 'margin-top:10px', onclick: () => {
             s.days.forEach(d => d.host = (d.day % 2 ? odd.value : even.value).trim()); saved(); renderMain(); toast('Hosts updated');
           }}, 'Apply to all 31 days')))));
+  }
+
+  // ---- the Short's standard intro and outro (video clips with their sound), stored in the data repo
+  if (s) {
+    const clipRow = kind => {
+      const own = s.short?.[kind], m = shortClip(y, kind), note = h('span', {class: 'meta', role: 'status'});
+      const say = (t, bad) => { note.textContent = t; note.style.color = bad ? 'var(--red)' : ''; };
+      const input = h('input', {type: 'file', accept: 'video/*,.mp4,.mov,.m4v,.webm', style: 'display:none', onchange: async e => {
+        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+        if (await uploadClip(y, kind, f, say)) renderMain();
+      }});
+      const off = m && m.w && m.h && Math.abs(m.w / m.h - 9 / 16) > 0.02;
+      return h('div', {class: 'cliprow'}, h('span', {class: 't'}, kind === 'intro' ? 'Intro' : 'Outro'),
+        h('span', {class: 'meta'}, m ? `${m.name} · ${fmtSec(m.duration)} · ${m.w}×${m.h}${m.year !== y ? ` · using ${m.year}’s` : ''}${off ? ' · not 9:16, so it’s cropped to fill' : ''}` : 'None yet'),
+        h('div', {class: 'spacer'}), note,
+        m ? h('button', {class: 'ghost', onclick: () => previewClip(m)}, icon('play'), 'Preview') : null,
+        h('label', {class: 'btnlike', tabindex: '0', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } }}, own ? 'Replace…' : m ? `Use another for ${y}…` : 'Upload…', input),
+        own ? h('button', {class: 'ghost', onclick: () => { if (!confirm(`Stop using this ${kind}? (The file stays in the repo history.)`)) return; const sh = {...s.short}; delete sh[kind]; s.short = sh; saved(); renderMain(); }}, 'Remove') : null);
+    };
+    wrap.append(section('Short intro & outro', clipRow('intro'), clipRow('outro'),
+      h('p', {class: 'hint', style: 'margin-bottom:0'}, 'Export › Download Short puts the intro before the voice-over frames and the outro after, with their own sound. Vertical 1080×1920 H.264 MP4s work best; other sizes are cropped to fill. A year without its own uses the previous year’s.')));
   }
 
   // ---- data
@@ -2399,12 +2446,13 @@ function bgCard(b) {
   return all.find(c => c.id === b.bg) || all[0] || null;
 }
 // Frame plan: background, title, commander(s) as a stack, then each category as a growing stack.
+// beatIdx is the frame's beat in beats(b); key identifies the frame for saved Short cues (stable across reordering and reprints).
 function framePlan(b) {
   const real = list => list.filter(c => !c.unresolved), nm = c => c.faceName || c.name;
-  const f = [{name: 'background', label: 'Background', kind: 'bg', beat: 'Title'}, {name: 'title', label: 'Title', kind: 'title', beat: 'Title'}];
+  const f = [{name: 'background', label: 'Background', kind: 'bg', beat: 'Title', beatIdx: 0, key: 'bg'}, {name: 'title', label: 'Title', kind: 'title', beat: 'Title', beatIdx: 0, key: 'title'}];
   const cmds = real(b.commanders), cmdBeat = cmds.length > 1 ? 'Commanders' : 'Commander';
-  cmds.forEach((c, i) => f.push({name: slug(nm(c)), label: nm(c), kind: 'stack', cards: cmds.slice(0, i + 1), total: cmds.length, beat: cmdBeat}));
-  b.groups.forEach(g => { const cs = real(g.cards); cs.forEach((c, i) => f.push({name: slug(nm(c)), label: nm(c), kind: 'stack', cards: cs.slice(0, i + 1), total: cs.length, beat: g.label || 'Cards'})); });
+  cmds.forEach((c, i) => f.push({name: slug(nm(c)), label: nm(c), kind: 'stack', cards: cmds.slice(0, i + 1), total: cmds.length, beat: cmdBeat, beatIdx: 1, key: `c:${c.oracle_id || c.id}`, card: c}));
+  b.groups.forEach((g, gi) => { const cs = real(g.cards); cs.forEach((c, i) => f.push({name: slug(nm(c)), label: nm(c), kind: 'stack', cards: cs.slice(0, i + 1), total: cs.length, beat: g.label || 'Cards', beatIdx: gi + 2, key: `g:${g.id}:${c.oracle_id || c.id}`, card: c})); });
   return f.map((x, i) => ({...x, i, file: `D${pad2(b.day)}_${pad2(i)}_${x.name}.png`}));
 }
 // Background look, saved per brew. x/y run -1..1 across however much the zoomed art overflows the frame.
@@ -2445,7 +2493,7 @@ function exportView(b) {
   const skipped = [...b.commanders, ...b.groups.flatMap(g => g.cards)].filter(c => c.unresolved);
   const candidates = [...b.commanders, ...b.groups.flatMap(g => g.cards)].filter(c => !c.unresolved);
   const status = h('div', {class: 'meta', style: 'margin-top:8px;text-align:center;min-height:17px'});
-  const btn = h('button', {class: 'primary dl', onclick: async () => {
+  const btn = h('button', {class: 'dl second', onclick: async () => {
     btn.disabled = true;
     try {
       const files = [];
@@ -2498,8 +2546,29 @@ function exportView(b) {
         await uploadVoiceover(b, f, (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; }); drawVo();
       }})));
   drawVo();
+  // The finished Short: hidden until there's a voice-over to time it to.
+  const shortBox = h('div', {class: 'vo'});
+  const sStatus = (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; };
+  const drawShortBox = () => {
+    if (!b.audio?.path) return shortBox.replaceChildren();
+    const intro = shortClip(b.year, 'intro'), outro = shortClip(b.year, 'outro');
+    const clipTxt = (m, k) => m ? `${k} ${fmtSec(m.duration)}` : `no ${k.toLowerCase()}`;
+    const heard = wordsFor(b) ? 'cues heard' : 'cues found on first use';
+    const dl = h('button', {class: 'primary dl', onclick: async () => {
+      dl.disabled = true;
+      try { const {auto, note} = await ensureCues(b, sStatus); if (note) toast(note, 6000); await downloadShort(b, sStatus, resolveCues(b, auto)); drawShortBox(); }
+      catch (e) { sStatus('Couldn’t make the Short: ' + e.message, true); }
+      dl.disabled = false;
+    }}, icon('download'), 'Download Short (.mp4)');
+    shortBox.replaceChildren(
+      h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Short'),
+      h('div', {class: 'meta'}, `${clipTxt(intro, 'Intro')} · frames on the voice-over · ${clipTxt(outro, 'Outro')} · ${heard}`),
+      ...(shortSupported() ? [dl, h('button', {class: 'dl second', onclick: () => shortModal(b)}, 'Review timing…')]
+        : [h('p', {class: 'hint'}, 'Making the video needs WebCodecs: use a recent Chrome, Edge or Safari.')]));
+  };
+  drawShortBox();
   return h('div', {class: 'exp'},
-    h('div', {class: 'side'}, bgPanel(b, candidates, () => drawGrid()), vo, btn, status,
+    h('div', {class: 'side'}, bgPanel(b, candidates, () => drawGrid()), vo, shortBox, h('div', {class: 'vo'}, h('div', {class: 'eyebrow', style: 'margin-bottom:0'}, 'Frames for an editor')), btn, status,
       h('p', {class: 'hint', style: 'margin:10px 0 0'}, '1080×1920 PNGs in script order, a cards/ folder of transparent card PNGs, and the voice-over (WAV with beat timestamps) when there is one.')),
     h('div', {},
       skipped.length ? h('p', {class: 'warn meta', style: 'margin-top:0'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
@@ -2560,6 +2629,620 @@ function bgPanel(b, candidates, onSettled) {
       h('div', {class: 'row', style: 'justify-content:space-between'},
         h('span', {class: 'hint'}, 'Drag the preview to reposition.'),
         h('button', {class: 'ghost', style: 'padding:4px 8px', onclick: () => { b.bgOpts = null; sync(); changed(); }}, 'Reset'))));
+}
+
+/* ========================================================================= short cues
+   When is each frame's moment spoken? Times are on the take's own clock (like beat markers), so trim can change freely.
+   1. Words: Whisper (in the browser) gives each heard word a start time. They're aligned to the script (Needleman–Wunsch,
+      fuzzy word match, beat markers keep words near their beat), and a card's cue is where its name sits in the script.
+   2. A name that isn't in the script is looked for among the heard words directly ("Bosco just a bear").
+   3. Without words, or for a beat nobody said, the time is estimated from the name's syllable position in the beat's speech.
+   findCues(b, {words, env, dur}) → {key: {t, how}}; how = 'heard' | 'script' (estimated) | 'guess'. Pure: no DOM. */
+const NUM_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const TENS = {2: 'twenty', 3: 'thirty', 4: 'forty', 5: 'fifty', 6: 'sixty', 7: 'seventy', 8: 'eighty', 9: 'ninety'};
+function numToks(n) { if (n < 20) return [NUM_WORDS[n]]; if (n < 100) return [TENS[Math.floor(n / 10)], ...(n % 10 ? [NUM_WORDS[n % 10]] : [])]; return [String(n)]; }
+const normW = w => w.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+// Script text → normalized tokens, each with the character index it came from (numbers become words, as spoken).
+function toks(text) {
+  const out = [];
+  for (const m of (text || '').matchAll(/[\p{L}\p{N}'’]+/gu)) {
+    const w = normW(m[0]); if (!w) continue;
+    if (/^\d+$/.test(w)) numToks(+w).forEach(x => out.push({w: x, c: m.index})); else out.push({w, c: m.index});
+  }
+  return out;
+}
+const sylls = w => Math.max(1, (w.replace(/e$/, '').match(/[aeiouy]+/g) || []).length);
+function lev(a, b) {
+  if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
+  let p = Array.from({length: b.length + 1}, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const q = [i]; for (let j = 1; j <= b.length; j++) q[j] = Math.min(p[j] + 1, q[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = q; }
+  return p[b.length];
+}
+// 1 = same word. Sound-alike spellings ("bolas"/"bullis", "orrery"/"ornery") land around 0.5–0.7.
+function wsim(a, b) {
+  if (a === b) return 1; if (!a || !b) return 0;
+  const s = 1 - lev(a, b) / Math.max(a.length, b.length);
+  const sk = x => x.replace(/(.)\1+/g, '$1').replace(/[aeiouy]/g, '');   // consonant skeleton: vowels are what ASR gets wrong most
+  const k = sk(a) && sk(b) ? 1 - lev(sk(a), sk(b)) / Math.max(sk(a).length, sk(b).length) : 0;
+  return Math.max(s, 0.85 * k);
+}
+// Name variants for finding a card in a script or in the heard words: full name, face name, the part before a comma, first word.
+function nameVariants(c) {
+  const v = new Set();
+  for (const n of [c.name, c.faceName, ...(c.name || '').split(' // ')]) if (n) { v.add(n); if (n.includes(',')) v.add(n.split(',')[0]); }
+  const out = [...v].map(n => toks(n).map(t => t.w)).filter(t => t.length);
+  const first = out[0]?.[0]; if (first && first.length >= 5 && out[0].length > 1) out.push([first]);
+  return out.sort((a, b) => b.length - a.length);
+}
+// Global alignment of script tokens S [{w, beat}] to heard words R [{w, s, e}]. win(beat) → [t0, t1] or null.
+function alignWords(S, R, win) {
+  const n = S.length, m = R.length, G = -0.35, sc = new Float32Array((n + 1) * (m + 1)), bt = new Uint8Array((n + 1) * (m + 1)), at = (i, j) => i * (m + 1) + j;
+  for (let i = 1; i <= n; i++) { sc[at(i, 0)] = i * G; bt[at(i, 0)] = 1; }
+  for (let j = 1; j <= m; j++) { sc[at(0, j)] = j * G; bt[at(0, j)] = 2; }
+  for (let i = 1; i <= n; i++) {
+    const w = win(S[i - 1].beat);
+    for (let j = 1; j <= m; j++) {
+      const s = wsim(S[i - 1].w, R[j - 1].w);
+      let mt = s >= 0.5 ? 2 * s - 1 : -1.2;
+      if (w && (R[j - 1].s < w[0] - 1.2 || R[j - 1].s > w[1] + 1.2)) mt -= 1.5;   // a word far outside its beat's window
+      const d = sc[at(i - 1, j - 1)] + mt, u = sc[at(i - 1, j)] + G, l = sc[at(i, j - 1)] + G;
+      if (d >= u && d >= l) { sc[at(i, j)] = d; bt[at(i, j)] = 0; } else if (u >= l) { sc[at(i, j)] = u; bt[at(i, j)] = 1; } else { sc[at(i, j)] = l; bt[at(i, j)] = 2; }
+    }
+  }
+  const map = new Int32Array(n).fill(-1);
+  for (let i = n, j = m; i > 0 || j > 0;) {
+    const k = bt[at(i, j)];
+    if (i > 0 && j > 0 && k === 0) { if (wsim(S[i - 1].w, R[j - 1].w) >= 0.5) map[i - 1] = j - 1; i--; j--; }
+    else if (i > 0 && (k === 1 || j === 0)) i--; else j--;
+  }
+  return map;
+}
+// Find a name in the heard words directly (joined, so "stinger quilt" can match "stingerquill"). Returns the best index ≥ from.
+function searchHeard(R, variants, from, t0, t1) {
+  let best = null;
+  for (const v of variants) {
+    const target = v.join('');
+    for (let j = from; j < R.length; j++) {
+      if (R[j].s < t0 || R[j].s > t1) continue;
+      let joined = '';
+      for (let k = 0; k < v.length + 1 && j + k < R.length; k++) {
+        joined += R[j + k].w;
+        const s = wsim(joined, target) - (v.length === 1 && target.length < 5 ? 0.2 : 0);
+        if (s >= 0.62 && (!best || s > best.s + 0.05)) best = {j, s};
+      }
+    }
+    if (best && best.s > 0.85) break;
+  }
+  return best;
+}
+// Speech envelope (10 ms frames, dB) for estimates: where speech starts and stops inside a window.
+function speechEnv(pcm, rate) {
+  const F = Math.round(rate * 0.01), n = Math.floor(pcm.length / F), db = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let s = 0; for (let j = i * F, e = j + F; j < e; j++) s += pcm[j] * pcm[j]; db[i] = 10 * Math.log10(s / F + 1e-12); }
+  const sorted = Float32Array.from(db).sort(), lo = sorted[Math.floor(n * 0.1)] ?? -90, hi = sorted[Math.floor(n * 0.95)] ?? -20;
+  return {db, hop: 0.01, thr: lo + Math.max(6, 0.35 * (hi - lo))};
+}
+function voicedSpan(env, t0, t1) {
+  if (!env) return [t0, t1];
+  const a = Math.max(0, Math.floor(t0 / env.hop)), z = Math.min(env.db.length, Math.ceil(t1 / env.hop));
+  let f = -1, l = -1; for (let i = a; i < z; i++) if (env.db[i] > env.thr) { if (f < 0) f = i; l = i; }
+  return f < 0 ? [t0, t1] : [f * env.hop, (l + 1) * env.hop];
+}
+const CUE_LEAD = 0.06;   // cut a hair before the word starts
+function findCues(b, {words, env, dur}) {
+  const bs = beats(b), plan = framePlan(b), mk = [...(b.audio?.markers || [])].sort((x, y) => x.t - y.t);
+  const S = [], beatToks = bs.map((bt, k) => { const ts = toks(bt.say).map(t => ({...t, beat: k, syl: sylls(t.w)})); ts.forEach(t => { t.i = S.length; S.push(t); }); return ts; });
+  const R = (words || []).map(([w, s, e]) => ({w: normW(w), s, e})).filter(r => r.w && Number.isFinite(r.s));
+  // Beat windows from the markers (a beat runs to the next marked beat); without markers, from the words or the speech itself.
+  const markWin = k => { const i = mk.findIndex(m => m.beat === k); if (i < 0) return null; return [mk[i].t, mk[i + 1]?.t ?? dur]; };
+  const hasMarks = mk.length > 1;
+  const map = R.length && S.length ? alignWords(S, R, hasMarks ? markWin : () => null) : new Int32Array(S.length).fill(-1);
+  const heardT = i => map[i] >= 0 ? R[map[i]].s : null;
+  // Estimated windows when there are no markers: split the whole voiced take by each beat's share of syllables.
+  const [va, vb] = voicedSpan(env, 0, dur), totalSyl = S.reduce((n, t) => n + t.syl, 0) || 1;
+  let acc = 0; const estWin = beatToks.map(ts => { const s0 = acc; acc += ts.reduce((n, t) => n + t.syl, 0); return [va + (vb - va) * s0 / totalSyl, va + (vb - va) * acc / totalSyl]; });
+  const beatWin = k => {
+    const w = markWin(k); if (w) return w;
+    const ts = beatToks[k], hs = ts.map(t => heardT(t.i)).filter(t => t != null);
+    if (hs.length) return [Math.min(...hs), Math.max(...ts.map(t => map[t.i] >= 0 ? R[map[t.i]].e : -1))];
+    return estWin[k];
+  };
+  // Time a script token is spoken: heard, else between its heard neighbours, else from syllable position in the beat.
+  function tokTime(t) {
+    const h0 = heardT(t.i); if (h0 != null) return {t: h0, how: 'heard'};
+    const ts = beatToks[t.beat], k = ts.indexOf(t);
+    let p = k - 1; while (p >= 0 && map[ts[p].i] < 0) p--;
+    let q = k + 1; while (q < ts.length && map[ts[q].i] < 0) q++;
+    if (p >= 0 && q < ts.length) {
+      const a = R[map[ts[p].i]].e, z = R[map[ts[q].i]].s, between = ts.slice(p + 1, q), before = between.slice(0, between.indexOf(t)).reduce((n, x) => n + x.syl, 0);
+      return {t: a + (z - a) * before / Math.max(1, between.reduce((n, x) => n + x.syl, 0)), how: 'heard'};
+    }
+    const [w0, w1] = markWin(t.beat) || estWin[t.beat], [s0, s1] = voicedSpan(env, w0, w1);
+    const before = ts.slice(0, k).reduce((n, x) => n + x.syl, 0), all = ts.reduce((n, x) => n + x.syl, 0) || 1;
+    return {t: s0 + (s1 - s0) * before / all, how: 'script'};
+  }
+  // Where a name (token list) appears in a beat's script, at or after token index `from`.
+  const findIn = (ts, variants, from) => { for (const v of variants) for (let k = from; k + v.length <= ts.length; k++) if (v.every((w, x) => ts[k + x].w === w)) return {k, len: v.length}; return null; };
+  const out = {}, lastTok = {}, lastHeard = {};
+  for (const fr of plan) {
+    const k = fr.beatIdx, ts = beatToks[k], [w0, w1] = beatWin(k);
+    if (fr.kind === 'bg') { out.bg = {t: 0, how: 'fixed'}; continue; }
+    let vars;
+    if (fr.kind === 'title') {
+      vars = b.prompt ? [toks(b.prompt).map(t => t.w)] : [];
+      const pi = ts.findIndex(t => t.w === 'prompt'); lastTok[k] = pi >= 0 ? pi + 1 : 0;
+    } else vars = nameVariants(fr.card);
+    let cue = null;
+    const hit = vars.length ? findIn(ts, vars, lastTok[k] || 0) : null;
+    if (hit) { lastTok[k] = hit.k + hit.len; const tt = tokTime(ts[hit.k]); if (tt.how === 'heard' || !R.length) cue = tt; }
+    if (!cue && R.length && vars.length) {   // not in the script (or not heard where the script says): look in what was said
+      const prev = Math.max(lastHeard.t ?? -1, -1), from = R.findIndex(r => r.s > prev);
+      const f = from >= 0 ? searchHeard(R, vars, from, hasMarks ? Math.max(prev, w0 - 1.5) : prev, hasMarks ? w1 + 1.5 : dur) : null;
+      if (f) cue = {t: R[f.j].s, how: 'heard'};
+      else if (hit) cue = tokTime(ts[hit.k]);
+    }
+    if (cue) { cue.t = Math.max(0, cue.t - (cue.how === 'heard' ? CUE_LEAD : 0)); lastHeard.t = cue.t; }
+    out[fr.key] = cue || {t: null, how: 'guess', beat: k};
+  }
+  // Fill what couldn't be placed: the first card of a beat shows when the beat starts; others are spread to the next known cue.
+  const keys = plan.map(f => f.key);
+  for (let i = 0; i < keys.length; i++) {
+    if (out[keys[i]].t != null) continue;
+    let j = i; while (j < keys.length && out[keys[j]].t == null) j++;
+    const k = plan[i].beatIdx, [w0, w1] = beatWin(k), prevT = out[keys[i - 1]]?.t ?? 0;
+    const firstOfBeat = plan[i - 1]?.beatIdx !== k;
+    const left = firstOfBeat ? Math.max(prevT, voicedSpan(env, w0, w1)[0] - CUE_LEAD) : prevT;
+    const right = j < keys.length ? out[keys[j]].t : Math.max(left + 0.5, w1);
+    for (let x = i; x < j; x++) out[keys[x]] = {t: x === i && firstOfBeat ? left : left + (right - left) * (x - i + (firstOfBeat ? 0 : 1)) / (j - i + (firstOfBeat ? 0 : 1)), how: 'guess'};
+    i = j - 1;
+  }
+  return out;
+}
+// Effective cues in plan order: saved adjustments win; never earlier than the frame before (frames only move forward).
+const CUE_GAP = 0.1;
+function resolveCues(b, auto) {
+  const plan = framePlan(b), man = b.audio?.cues || {}, ts = trimOf(b);
+  let prev = -Infinity;
+  return plan.map(fr => {
+    let t = fr.kind === 'bg' ? ts.start : man[fr.key] ?? auto?.[fr.key]?.t ?? ts.start;
+    if (ts.end != null) t = Math.min(t, ts.end - 0.5);   // every frame gets at least a moment on screen
+    t = Math.max(t, prev + (fr.kind === 'bg' ? 0 : CUE_GAP)); prev = t;
+    return {...fr, t, how: fr.kind === 'bg' ? 'fixed' : man[fr.key] != null ? 'moved' : auto?.[fr.key]?.how || 'guess'};
+  });
+}
+const trimOf = b => ({start: b.audio?.trim?.start || 0, end: b.audio?.trim?.end ?? b.audio?.duration ?? null});
+
+/* ========================================================================= mp4 muxer
+   Just enough ISO-BMFF for one H.264 track and one AAC (or Opus) track: ftyp, moov (first, so it plays while downloading), mdat.
+   Each track is one contiguous chunk. Samples arrive in decode order; video carries presentation times (ctts/edit list if reordered). */
+function mp4Mux(v, a) {
+  const u16 = n => [(n >> 8) & 255, n & 255], u32 = n => [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  const str = s => [...s].map(c => c.charCodeAt(0)), zeros = n => new Array(n).fill(0);
+  const flat = (k, out) => {   // bytes may come as Uint8Arrays, numbers, or (nested) arrays of either
+    if (k instanceof Uint8Array) out.push(k);
+    else if (typeof k === 'number') out.push(Uint8Array.of(k));
+    else if (k.every(x => typeof x === 'number')) out.push(Uint8Array.from(k));
+    else k.forEach(x => flat(x, out));
+    return out;
+  };
+  const box = (type, ...kids) => {
+    const parts = flat(kids, []);
+    const len = parts.reduce((n, p) => n + p.length, 8), out = new Uint8Array(len);
+    out.set([...u32(len), ...str(type)]); let o = 8; for (const p of parts) { out.set(p, o); o += p.length; }
+    return out;
+  };
+  const full = (type, ver, flags, ...kids) => box(type, [ver, (flags >> 16) & 255, (flags >> 8) & 255, flags & 255], ...kids);
+  const MATRIX = [0x00010000, 0, 0, 0, 0x00010000, 0, 0, 0, 0x40000000].flatMap(u32);
+  const runs = list => { const r = []; for (const x of list) { const l = r[r.length - 1]; if (l && l[1] === x) l[0]++; else r.push([1, x]); } return r; };
+  // video timing: decode times are the sorted presentation times, shifted so no composition offset is negative
+  const pts = v.samples.map(s => s.pts), sorted = [...pts].sort((x, y) => x - y);
+  const shift = Math.max(0, ...pts.map((p, i) => sorted[i] - p));
+  const vd = sorted.map((x, i) => i + 1 < sorted.length ? sorted[i + 1] - x : v.samples[i].dur), cts = pts.map((p, i) => p + shift - sorted[i]);
+  const vDurTS = sorted[sorted.length - 1] + v.samples[v.samples.length - 1].dur - sorted[0];
+  const aDurTS = a ? a.samples.reduce((n, s) => n + s.dur, 0) : 0;
+  const movieMs = Math.round(Math.max(vDurTS / v.timescale, a ? aDurTS / a.rate : 0) * 1000);
+  const vBytes = v.samples.reduce((n, s) => n + s.data.length, 0);
+  const build = (vOff, aOff) => {
+    const dinf = box('dinf', full('dref', 0, 0, u32(1), full('url ', 0, 1)));
+    const tkhd = (id, durMs, vol, w, hh) => full('tkhd', 0, 3, u32(0), u32(0), u32(id), u32(0), u32(durMs), zeros(8), u16(0), u16(0), u16(vol), u16(0), MATRIX, u32(w * 65536), u32(hh * 65536));
+    const mdhd = (ts, dur) => full('mdhd', 0, 0, u32(0), u32(0), u32(ts), u32(dur), u16(0x55c4), u16(0));
+    const hdlr = (t, name) => full('hdlr', 0, 0, u32(0), str(t), zeros(12), str(name), [0]);
+    const stbl = (entry, durs, sizes, off, extra) => box('stbl', full('stsd', 0, 0, u32(1), entry),
+      full('stts', 0, 0, u32(runs(durs).length), runs(durs).map(([c, d]) => [...u32(c), ...u32(d)])), ...extra,
+      full('stsc', 0, 0, u32(1), u32(1), u32(sizes.length), u32(1)),
+      full('stsz', 0, 0, u32(0), u32(sizes.length), sizes.map(u32)),
+      full('stco', 0, 0, u32(1), u32(off)));
+    const keys = v.samples.map((s, i) => s.key ? i + 1 : 0).filter(Boolean);
+    const vExtra = [full('stss', 0, 0, u32(keys.length), keys.map(u32))];
+    if (cts.some(c => c)) vExtra.push(full('ctts', 0, 0, u32(runs(cts).length), runs(cts).map(([c, d]) => [...u32(c), ...u32(d)])));
+    const avc1 = box('avc1', zeros(6), u16(1), zeros(16), u16(v.width), u16(v.height), u32(0x00480000), u32(0x00480000), u32(0), u16(1), zeros(32), u16(0x18), u16(0xffff), box('avcC', v.desc));
+    const vTrak = box('trak', tkhd(1, Math.round(vDurTS / v.timescale * 1000), 0, v.width, v.height),
+      shift ? box('edts', full('elst', 0, 0, u32(1), u32(Math.round(vDurTS / v.timescale * 1000)), u32(shift), u16(1), u16(0))) : [],
+      box('mdia', mdhd(v.timescale, vDurTS), hdlr('vide', 'Deckcember video'),
+        box('minf', full('vmhd', 0, 1, zeros(8)), dinf, stbl(avc1, vd, v.samples.map(s => s.data.length), vOff, vExtra))));
+    let aTrak = [];
+    if (a) {
+      const audioEntry = (type, ...kids) => box(type, zeros(6), u16(1), zeros(8), u16(a.channels), u16(16), u16(0), u16(0), u32(a.rate * 65536), ...kids);
+      const desc = (tag, ...kids) => { const body = kids.flat(9); return [tag, body.length, ...body]; };   // all bodies here are < 128 bytes
+      const entry = a.codec === 'opus'
+        ? audioEntry('Opus', box('dOps', [0, a.channels, ...u16(a.preSkip || 312), ...u32(a.rate), ...u16(0), 0]))
+        : audioEntry('mp4a', full('esds', 0, 0, desc(3, u16(2), 0, desc(4, 0x40, 0x15, 0, 0, 0, u32(a.bitrate), u32(a.bitrate), desc(5, [...a.desc])), desc(6, 2))));
+      aTrak = box('trak', tkhd(2, Math.round(aDurTS / a.rate * 1000), 0x0100, 0, 0),
+        box('mdia', mdhd(a.rate, aDurTS), hdlr('soun', 'Deckcember audio'),
+          box('minf', full('smhd', 0, 0, u16(0), u16(0)), dinf, stbl(entry, a.samples.map(s => s.dur), a.samples.map(s => s.data.length), aOff, []))));
+    }
+    return box('moov', full('mvhd', 0, 0, u32(0), u32(0), u32(1000), u32(movieMs), u32(0x00010000), u16(0x0100), zeros(10), MATRIX, zeros(24), u32(3)), vTrak, aTrak);
+  };
+  const ftyp = box('ftyp', str('isom'), u32(512), str('isom'), str('iso2'), str('avc1'), str('mp41'));
+  const moovLen = build(0, 0).length, mdatStart = ftyp.length + moovLen + 8;
+  const aBytes = a ? a.samples.reduce((n, s) => n + s.data.length, 0) : 0;
+  return new Blob([ftyp, build(mdatStart, mdatStart + vBytes), Uint8Array.from([...u32(8 + vBytes + aBytes), ...str('mdat')]),
+    ...v.samples.map(s => s.data), ...(a ? a.samples.map(s => s.data) : [])], {type: 'video/mp4'});
+}
+
+/* ========================================================================= final short: intro/outro clips, heard words, render
+   The finished vertical video: intro clip → background (hard cut) → title fades in as the prompt is spoken → commander → each card
+   as it's named (stacking within a category) → outro clip. Audio: the clips' own sound around the polished voice-over.
+   Rendered here with WebCodecs (H.264 + AAC) and muxed above. Nothing is uploaded; the recording itself is never changed. */
+const SHORT = {fps: 30, fade: 0.5, tail: 0.3, maxLen: 60, rate: 48000, vbps: 8e6, abps: 192000};
+const ASR = {model: 'onnx-community/whisper-base.en_timestamped', lib: 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2', pipe: null, status: null};
+const shortSupported = () => typeof VideoEncoder !== 'undefined' && typeof AudioEncoder !== 'undefined';
+// Intro/outro live in the schedule doc (owners edit it): schedule.short = {intro: meta, outro: meta}. A year without its own uses the latest earlier one.
+function shortClip(year, kind) {
+  for (let y = year; y >= year - 10; y--) { const m = st.sched[y]?.short?.[kind]; if (m?.path) return {...m, year: y}; }
+  return null;
+}
+const clipCache = new Map();
+const once = (el, ev) => new Promise((res, rej) => { el.addEventListener(ev, res, {once: true}); el.addEventListener('error', () => rej(new Error('This browser can’t play that video — export it as an H.264 MP4.')), {once: true}); });
+async function probeVideo(url) {
+  const v = h('video', {muted: true, playsinline: true, preload: 'auto', src: url});
+  await once(v, 'loadedmetadata');
+  return {duration: v.duration, w: v.videoWidth, hh: v.videoHeight};
+}
+async function loadClip(m) {
+  const key = m.path + '@' + m.at;
+  if (!clipCache.has(key)) clipCache.set(key, (async () => {
+    const bytes = await store().loadFile(m.path), url = URL.createObjectURL(new Blob([bytes], {type: m.type || 'video/mp4'}));
+    let audioBuf = null; try { audioBuf = await actx().decodeAudioData(bytes.slice().buffer); } catch {}   // a clip without sound is fine
+    return {...m, url, audio: audioBuf, ...(await probeVideo(url))};
+  })().catch(e => { clipCache.delete(key); throw e; }));
+  return clipCache.get(key);
+}
+async function uploadClip(year, kind, file, status) {
+  if (file.size > 95e6) { status('That file is over 95 MB — GitHub can’t store files that large.', true); return false; }
+  const url = URL.createObjectURL(file);
+  let p; try { p = await probeVideo(url); } catch (e) { status(e.message, true); return false; } finally { URL.revokeObjectURL(url); }
+  const ext = (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'mp4').toLowerCase(), path = `shorts/${year}/${kind}.${ext}`;
+  status(`Uploading the ${kind}…`);
+  try {
+    await store().saveFile(path, new Uint8Array(await file.arrayBuffer()), `Short ${kind} (${year}) — ${cfg.me || ''}`);
+    const s = st.sched[year]; s.short = {...(s.short || {}), [kind]: {path, name: file.name, type: file.type || 'video/mp4', size: file.size, duration: p.duration, w: p.w, h: p.hh, by: cfg.me || null, at: new Date().toISOString()}};
+    touch(schedPath(year)); return true;
+  } catch (e) { status('Upload failed: ' + e.message, true); return false; }
+}
+// The voice-over as heard (trim → key clicks → Polish), plus the raw take for listening and estimates.
+async function voiceTrack(b) {
+  const a = b.audio, v = await loadVoiceover(b), rate = v.buffer.sampleRate, key = a.path + '@' + (a.at || '');
+  const mono = a.uploaded ? monoOf(v.buffer) : v.buffer.getChannelData(0);
+  const r = processTake(key, mono, rate, a.uploaded ? null : a.clicks, a.uploaded ? false : a.cleanClicks !== false, polishOn(a), a.trim || null);
+  return {data: r.data, rate, start: a.trim?.start || 0, mono, takeDur: v.buffer.duration, key};
+}
+async function resample(mono, rate, to) {
+  const ctx = new OfflineAudioContext(1, Math.ceil(mono.length * to / rate), to), buf = ctx.createBuffer(1, mono.length, rate);
+  buf.copyToChannel(mono, 0); const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start();
+  return (await ctx.startRendering()).getChannelData(0);
+}
+// Whisper in the browser (transformers.js, ONNX on WebAssembly). The ~77 MB model downloads once and stays in the browser cache.
+async function hearWords(b, onStatus) {
+  ASR.status = onStatus;
+  const vt = await voiceTrack(b), a = b.audio;
+  const src = a.uploaded ? vt.mono : cleanClicks(vt.mono, vt.rate, a.cleanClicks !== false ? a.clicks : []);   // whole take, so times stay on its clock
+  const pcm = await resample(src, vt.rate, 16000);
+  if (!ASR.pipe) ASR.pipe = (async () => {
+    ASR.status?.('Loading the speech recognizer…');
+    const T = await import(ASR.lib), files = {};
+    try { T.env.backends.onnx.wasm.proxy = true; } catch {}   // run the model in a worker so the page stays responsive
+    return T.pipeline('automatic-speech-recognition', ASR.model, {device: 'wasm', dtype: 'q8', progress_callback: p => {
+      if (p.status !== 'progress' || !p.total) return;
+      files[p.file] = [p.loaded, p.total];
+      const [l, t] = Object.values(files).reduce((s, x) => [s[0] + x[0], s[1] + x[1]], [0, 0]);
+      ASR.status?.(`Downloading the speech model (first time only) · ${Math.round(l / t * 100)}%`);
+    }});
+  })().catch(e => { ASR.pipe = null; throw e; });
+  const pipe = await ASR.pipe;
+  ASR.status?.('Listening for the prompt and card names…');
+  await sleep(30);   // let the status paint before the recognizer takes the main thread
+  const out = await pipe(pcm, {return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5});
+  return (out.chunks || []).map(c => [c.text.trim(), +(+c.timestamp[0]).toFixed(2), +(+(c.timestamp[1] ?? c.timestamp[0])).toFixed(2)]).filter(w => w[0] && Number.isFinite(w[1]));
+}
+const wordsFor = b => b.audio?.words?.at === b.audio?.at ? b.audio.words.list : null;
+const envCache = new Map();
+async function autoCues(b) {
+  const vt = await voiceTrack(b);
+  if (!envCache.has(vt.key)) { if (envCache.size > 4) envCache.delete(envCache.keys().next().value); envCache.set(vt.key, speechEnv(vt.mono, vt.rate)); }
+  return findCues(b, {words: wordsFor(b), env: envCache.get(vt.key), dur: vt.takeDur});
+}
+// Every distinct still (background, title, each stack), drawn once with drawFrame.
+async function frameStills(b, plan, scale = 1) {
+  const cv = document.createElement('canvas'), out = [];
+  for (const fr of plan) { await drawFrame(cv, b, fr, scale); out.push(await createImageBitmap(cv)); }
+  return out;
+}
+// Which still is on screen at take time t (cues from resolveCues); `fade` 0..1 while the title fades in over the background.
+function stillAt(cues, t) {
+  let i = 0; for (let k = 0; k < cues.length; k++) if (cues[k].t <= t + 1e-6) i = k;
+  const fade = cues[i].kind === 'title' ? Math.min(1, (t - cues[i].t) / SHORT.fade) : 1;
+  return {i, fade};
+}
+function paintStill(ctx, stills, cues, t, w, hh) {
+  const {i, fade} = stillAt(cues, t);
+  if (fade < 1 && i > 0) { ctx.drawImage(stills[i - 1], 0, 0, w, hh); ctx.globalAlpha = fade; }
+  ctx.drawImage(stills[i], 0, 0, w, hh); ctx.globalAlpha = 1;
+}
+function drawCover(ctx, src, sw, sh) {
+  const s = Math.max(W / sw, H / sh), w = sw * s, hh = sh * s;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); ctx.drawImage(src, (W - w) / 2, (H - hh) / 2, w, hh);
+}
+async function pickConfigs() {
+  let vc = null, ac = null;
+  for (const codec of ['avc1.640028', 'avc1.4d0028', 'avc1.42e028', 'avc1.640032', 'avc1.4d0032']) {
+    const c = {codec, width: W, height: H, bitrate: SHORT.vbps, framerate: SHORT.fps, avc: {format: 'avc'}};
+    try { if ((await VideoEncoder.isConfigSupported(c)).supported) { vc = c; break; } } catch {}
+  }
+  for (const codec of ['mp4a.40.2', 'opus']) {
+    const c = {codec, sampleRate: SHORT.rate, numberOfChannels: 2, bitrate: SHORT.abps};
+    try { if ((await AudioEncoder.isConfigSupported(c)).supported) { ac = c; break; } } catch {}
+  }
+  if (!vc) throw new Error('This browser can’t encode H.264 video. Use a recent Chrome, Edge or Safari.');
+  if (!ac) throw new Error('This browser can’t encode AAC or Opus audio. Use a recent Chrome or Edge.');
+  return {vc, ac};
+}
+// Lengths of the three parts and the overall plan for a brew; shared by the review window, the Export panel and the render.
+async function shortParts(b) {
+  const vt = await voiceTrack(b), introM = shortClip(b.year, 'intro'), outroM = shortClip(b.year, 'outro');
+  const [intro, outro] = await Promise.all([introM && loadClip(introM), outroM && loadClip(outroM)]);
+  const I = intro?.duration || 0, D = vt.data.length / vt.rate + SHORT.tail, O = outro?.duration || 0;
+  return {vt, intro, outro, I, D, O, total: I + D + O};
+}
+async function renderShort(b, {cues, onProgress, cancelled = () => false}) {
+  const t0 = performance.now(), {vc, ac} = await pickConfigs(), parts = await shortParts(b), {vt, intro, outro, I, D, O, total} = parts;
+  const plan = framePlan(b);
+  onProgress?.('Drawing the frames…');
+  const stills = await frameStills(b, plan);
+  // ---- audio: intro sound, the voice-over, outro sound, mixed to 48 kHz stereo
+  onProgress?.('Mixing the audio…');
+  const mix = new OfflineAudioContext(2, Math.ceil(total * SHORT.rate), SHORT.rate);
+  const add = (buf, at, len) => { const s = mix.createBufferSource(); s.buffer = buf; s.connect(mix.destination); s.start(at, 0, len); };
+  if (intro?.audio) add(intro.audio, 0, I);
+  const vb = mix.createBuffer(1, vt.data.length, vt.rate); vb.copyToChannel(vt.data, 0); add(vb, I);
+  if (outro?.audio) add(outro.audio, I + D, O);
+  const pcm = await mix.startRendering();
+  // ---- encoders
+  const vSamples = [], aSamples = []; let vDesc = null, aDesc = null, err = null;
+  const venc = new VideoEncoder({output: (c, m) => { if (m?.decoderConfig?.description) vDesc = new Uint8Array(m.decoderConfig.description); const d = new Uint8Array(c.byteLength); c.copyTo(d); vSamples.push({data: d, pts: Math.round(c.timestamp * 3 / 100), dur: 1000, key: c.type === 'key'}); }, error: e => err = e});
+  venc.configure(vc);
+  const aenc = new AudioEncoder({output: (c, m) => { if (m?.decoderConfig?.description) aDesc = new Uint8Array(m.decoderConfig.description); const d = new Uint8Array(c.byteLength); c.copyTo(d); aSamples.push({data: d, dur: Math.round((c.duration || 0) * SHORT.rate / 1e6) || (ac.codec === 'opus' ? 960 : 1024)}); }, error: e => err = e});
+  aenc.configure(ac);
+  const L = pcm.getChannelData(0), R = pcm.getChannelData(1), step = 4800;
+  for (let o = 0; o < pcm.length; o += step) {
+    const n = Math.min(step, pcm.length - o), buf = new Float32Array(n * 2); buf.set(L.subarray(o, o + n)); buf.set(R.subarray(o, o + n), n);
+    const ad = new AudioData({format: 'f32-planar', sampleRate: SHORT.rate, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o / SHORT.rate * 1e6), data: buf});
+    aenc.encode(ad); ad.close();
+  }
+  // ---- video, frame by frame
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d', {alpha: false});
+  const vids = {};
+  for (const [k, c] of [['intro', intro], ['outro', outro]]) if (c) { const el = h('video', {muted: true, playsinline: true, preload: 'auto', src: c.url}); el.muted = true; await once(el, 'loadeddata'); vids[k] = el; }
+  const seek = async (el, t) => { t = Math.min(Math.max(0, t), el.duration - 0.001); if (Math.abs(el.currentTime - t) > 1e-4) { const done = new Promise(r => el.addEventListener('seeked', r, {once: true})); el.currentTime = t; await done; } };
+  const N = Math.round(total * SHORT.fps); let lastStill = -1;
+  for (let i = 0; i < N; i++) {
+    if (err) throw err;
+    if (cancelled()) { venc.close(); aenc.close(); throw new Error('Cancelled'); }
+    const t = (i + 0.5) / SHORT.fps; let cut = i === 0;
+    if (t < I && vids.intro) { await seek(vids.intro, t); drawCover(ctx, vids.intro, vids.intro.videoWidth, vids.intro.videoHeight); }
+    else if (t >= I + D && vids.outro) { await seek(vids.outro, t - I - D); drawCover(ctx, vids.outro, vids.outro.videoWidth, vids.outro.videoHeight); cut ||= lastStill !== -2; lastStill = -2; }
+    else { const tk = vt.start + (t - I), s = stillAt(cues, tk).i; paintStill(ctx, stills, cues, tk, W, H); cut ||= s !== lastStill; lastStill = s; }
+    const f = new VideoFrame(cv, {timestamp: Math.round(i * 1e6 / SHORT.fps), duration: Math.round(1e6 / SHORT.fps)});
+    venc.encode(f, {keyFrame: cut || i % (SHORT.fps * 2) === 0}); f.close();
+    while (venc.encodeQueueSize > 4) await new Promise(r => venc.addEventListener('dequeue', r, {once: true}));
+    if (i % 15 === 0) { onProgress?.(`Rendering · ${Math.round(i / N * 100)}%`); await sleep(0); }
+  }
+  await venc.flush(); await aenc.flush(); venc.close(); aenc.close();
+  Object.values(vids).forEach(el => { el.removeAttribute('src'); el.load(); });
+  stills.forEach(s => s.close());
+  if (err) throw err;
+  onProgress?.('Writing the MP4…');
+  const blob = mp4Mux({width: W, height: H, timescale: SHORT.fps * 1000, desc: vDesc, samples: vSamples},
+    {codec: ac.codec === 'opus' ? 'opus' : 'aac', rate: SHORT.rate, channels: 2, bitrate: SHORT.abps, desc: aDesc || new Uint8Array(0), samples: aSamples});
+  return {blob, total, secs: (performance.now() - t0) / 1000, frames: N, codec: vc.codec + ' + ' + ac.codec};
+}
+const shortName = b => `Deckcember-${b.year}-D${pad2(b.day)}-${slug(b.prompt) || 'brew'}-short.mp4`;
+const fmtSec = s => `${s.toFixed(1)} s`;
+function shortSummary(p) { return `${p.I ? `Intro ${fmtSec(p.I)} + ` : ''}voice ${fmtSec(p.D)}${p.O ? ` + outro ${fmtSec(p.O)}` : ''} = ${fmtSec(p.total)}`; }
+// Hear the words if this take hasn't been heard yet (saved in the brew), then place the cues. Falls back to estimates.
+async function ensureCues(b, setStatus, force) {
+  let note = '';
+  if (force || !wordsFor(b)) {
+    try {
+      const list = await hearWords(b, setStatus);
+      b.audio.words = {at: b.audio.at, model: 'whisper-base.en', list}; touch(pathFor(b.year, b.day));
+    } catch (e) { note = `Speech recognition didn’t run (${e.message}); cues are estimated from the script.`; }
+  }
+  return {auto: await autoCues(b), note};
+}
+async function downloadShort(b, setStatus, cues, cancelled) {
+  const r = await renderShort(b, {cues, onProgress: t => setStatus(t), cancelled});
+  save(r.blob, shortName(b));
+  setStatus(`Saved ${shortName(b)} · ${fmtSec(r.total)}, ${(r.blob.size / 1e6).toFixed(1)} MB · rendered in ${r.secs.toFixed(0)} s`);
+  return r;
+}
+function previewClip(m) {
+  const v = h('video', {controls: true, autoplay: true, playsinline: true, style: 'width:100%;max-height:70vh;border-radius:10px;background:#000;display:block;margin-top:12px'});
+  const md = modal(h('div', {}, h('div', {class: 'mh'}, h('h2', {}, m.name || 'Clip'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close', onclick: () => md.close()}, icon('x'))), v), false, () => v.pause());
+  loadClip(m).then(c => v.src = c.url).catch(e => toast(e.message));
+}
+
+/* The review window: a 9:16 preview, the voice-over with a marker per frame (drag to move; double-click to put back),
+   and the same cues as a list with editable times for the keyboard. Adjusted cues are saved in brew.audio.cues. */
+function shortModal(b) {
+  const bp = pathFor(b.year, b.day), plan = framePlan(b);
+  let auto = null, cues = [], vt = null, stills = null, parts = null, play = null, head = 0, raf = 0, busy = false, closed = false, drag = null, hoverT = null;
+  const ts = () => vt.start, te = () => vt.start + vt.data.length / vt.rate;
+  const preview = h('canvas', {class: 'shprev', width: 360, height: 640, role: 'img', 'aria-label': 'Preview of the Short at the playhead'});
+  const wave = h('canvas', {class: 'shwave', role: 'img', 'aria-label': 'Voice-over with a marker for each frame. Drag a marker to move it; the list below has the same times.'});
+  const tip = h('div', {class: 'wtip', hidden: true});
+  const playBtn = h('button', {class: 'primary', onclick: () => togglePlay()});
+  const timeEl = h('span', {class: 'ttime'});
+  const status = h('div', {class: 'meta shstatus', role: 'status', 'aria-live': 'polite'});
+  const summary = h('div', {class: 'meta shsum'});
+  const list = h('div', {class: 'shcues', role: 'list', 'aria-label': 'Frame cues'});
+  const listenBtn = h('button', {class: 'ghost', title: 'Run speech recognition on this take again', onclick: () => listen(true)}, 'Listen again');
+  const resetBtn = h('button', {class: 'ghost', hidden: true, onclick: () => { if (!confirm('Put every frame back where it was placed automatically?')) return; delete b.audio.cues; touch(bp); refresh(); }}, 'Reset all');
+  const dlBtn = h('button', {class: 'primary', onclick: download}, icon('download'), 'Download Short (.mp4)');
+  const setStatus = (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; };
+  const md = modal(h('div', {},
+    h('div', {class: 'mh'}, h('h2', {}, 'Final Short'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
+    h('div', {class: 'meta'}, `Day ${b.day} · ${b.prompt || 'Untitled'} · each frame cuts in as its card is named. Drag a marker, or type a time, to adjust.`),
+    h('div', {class: 'short'},
+      h('div', {}, preview),
+      h('div', {style: 'min-width:0'},
+        summary,
+        h('div', {class: 'shwbox', style: 'margin-top:10px'}, wave, tip),
+        h('div', {class: 'shbar'}, playBtn, timeEl, h('div', {class: 'spacer'}), resetBtn, listenBtn),
+        list)),
+    h('div', {class: 'shfoot'}, dlBtn, status)), true, () => { closed = true; stopPlay(); cancelAnimationFrame(raf); stills?.forEach(s => s.close()); });
+  const pctx = preview.getContext('2d');
+
+  function refresh() {
+    cues = resolveCues(b, auto);
+    resetBtn.hidden = !Object.keys(b.audio?.cues || {}).length;
+    drawList(); paint();
+  }
+  const curIdx = () => cues.length ? stillAt(cues, head).i : 0;
+  function drawList() {
+    const ci = curIdx();
+    list.replaceChildren(...cues.flatMap((c, i) => c.kind === 'bg' ? [] : h('div', {class: 'shrow' + (i === ci ? ' on' : ''), role: 'listitem', 'data-i': i},
+      h('span', {class: 'n'}, pad2(i)),
+      h('button', {class: 'lbl', title: 'Show this frame', onclick: () => seek(c.t + 0.01)}, h('small', {}, c.beat), c.label),
+      h('input', {type: 'number', step: '0.05', min: '0', value: (c.t - ts()).toFixed(2), 'aria-label': `${c.label}: seconds into the voice-over`,
+        onchange: e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) setCue(i, ts() + v); }}),
+      h('span', {class: 'how ' + c.how, title: {heard: 'Placed where the name was heard', script: 'Estimated from the script (not heard)', guess: 'Not found — placed between its neighbours', moved: 'Adjusted by you'}[c.how] || ''},
+        {heard: 'heard', script: 'estimate', guess: 'guess', moved: 'moved', fixed: ''}[c.how]),
+      c.how === 'moved' ? h('button', {class: 'icon', title: `Put ${c.label} back where it was placed automatically`, onclick: () => resetCue(i)}, icon('undo')) : h('span'))));
+  }
+  function setCue(i, t, commit = true) {
+    const c = cues[i]; if (!c || c.kind === 'bg') return;
+    const lo = (cues[i - 1]?.t ?? ts()) + CUE_GAP, hi = (cues[i + 1]?.t ?? te()) - CUE_GAP;
+    t = Math.max(lo, Math.min(hi, t, te() - 0.5));
+    b.audio.cues = {...(b.audio.cues || {}), [c.key]: +t.toFixed(3)};
+    if (commit) { touch(bp); refresh(); } else { cues = resolveCues(b, auto); paint(); }
+  }
+  function resetCue(i) { const k = cues[i].key, c = {...(b.audio.cues || {})}; delete c[k]; b.audio.cues = Object.keys(c).length ? c : undefined; touch(bp); refresh(); }
+
+  // ---- waveform: beat bands, the processed voice, a marker per frame in the lane on top
+  const LANE = 34;
+  const view = () => [ts(), Math.max(te(), ts() + 1)];
+  const xOf = (t, Wd) => { const [a, z] = view(); return (t - a) / (z - a) * Wd; };
+  const tOf = (x, Wd) => { const [a, z] = view(); return a + x / Wd * (z - a); };
+  let peaks = null;
+  function paint() {
+    if (!vt) return;
+    const dpr = devicePixelRatio || 1, Wd = Math.max(1, Math.round(wave.clientWidth * dpr)), Hd = Math.max(1, Math.round(wave.clientHeight * dpr));
+    if (wave.width !== Wd || wave.height !== Hd) { wave.width = Wd; wave.height = Hd; }
+    const g = wave.getContext('2d'), lane = LANE * dpr, mid = lane + (Hd - lane) / 2, amp = (Hd - lane) / 2 - 2 * dpr, x = t => xOf(t, Wd);
+    g.clearRect(0, 0, Wd, Hd);
+    const ms = [...(b.audio.markers || [])].sort((p, q) => p.t - q.t), bs = beats(b);
+    ms.forEach((m, i) => { const a = x(m.t), z = x(ms[i + 1]?.t ?? te()); g.fillStyle = i % 2 ? 'rgba(255,255,255,.03)' : 'rgba(255,255,255,0)'; g.fillRect(a, lane, z - a, Hd - lane);
+      g.fillStyle = 'rgba(164,156,140,.55)'; g.font = `500 ${9.5 * dpr}px "JetBrains Mono", monospace`; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText(bs[m.beat]?.label || '', Math.max(0, a) + 4 * dpr, Hd - 3 * dpr); });
+    if (!peaks) peaks = peaksOf(vt.data, 2400);
+    for (let px = 0; px < Wd; px++) { const p = peaks[Math.min(peaks.length - 1, Math.floor(px / Wd * peaks.length))] || 0, a2 = Math.max(dpr, p * amp); g.fillStyle = tOf(px, Wd) <= head && play ? '#cfc6b6' : '#6a6377'; g.fillRect(px, mid - a2, 1, a2 * 2); }
+    const ci = curIdx(), rowEnd = [-1e9, -1e9], th = 14 * dpr, tw = 18 * dpr;
+    cues.forEach((c, i) => {
+      if (c.kind === 'bg') return;
+      const cx = x(c.t), on = i === ci || drag?.i === i, row = cx - tw / 2 > rowEnd[0] + dpr || cx - tw / 2 <= rowEnd[1] + dpr ? 0 : 1;   // close cues stack in two rows
+      rowEnd[row] = cx + tw / 2;
+      const ty = 2 * dpr + row * (th + 2 * dpr);
+      g.fillStyle = c.how === 'moved' ? '#d9a441' : on ? '#f2ce7e' : 'rgba(217,164,65,.6)';
+      g.fillRect(cx - dpr / 2, ty + th, Math.max(1, dpr), Hd - ty - th);
+      g.beginPath(); if (g.roundRect) g.roundRect(cx - tw / 2, ty, tw, th, 3 * dpr); else g.rect(cx - tw / 2, ty, tw, th); g.fill();
+      g.fillStyle = '#1c1405'; g.font = `600 ${9.5 * dpr}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pad2(i), cx, ty + th / 2 + 0.5 * dpr);
+    });
+    g.fillStyle = '#efe9dd'; g.fillRect(x(head) - dpr / 2, lane, Math.max(1, 1.5 * dpr), Hd - lane);
+    if (hoverT != null && !drag) { g.fillStyle = 'rgba(239,233,221,.3)'; g.fillRect(x(hoverT), lane, Math.max(1, dpr), Hd - lane); }
+    // preview + time
+    pctx.fillStyle = '#000'; pctx.fillRect(0, 0, preview.width, preview.height);
+    if (stills) paintStill(pctx, stills, cues, head, preview.width, preview.height);
+    timeEl.textContent = `${fmtSec(head - ts())} / ${fmtSec(te() - ts())}`;
+    playBtn.replaceChildren(icon(play ? 'stop' : 'play'), play ? 'Stop' : 'Play');
+    if (+list.querySelector('.shrow.on')?.dataset.i !== ci) [...list.children].forEach(r => r.classList.toggle('on', +r.dataset.i === ci));
+  }
+  const tAt = e => { const r = wave.getBoundingClientRect(); return tOf((e.clientX - r.left) * (devicePixelRatio || 1), wave.width); };
+  const cueNear = e => { const r = wave.getBoundingClientRect(), px = e.clientX - r.left; let best = -1, bd = 7; cues.forEach((c, i) => { if (c.kind === 'bg') return; const d = Math.abs(xOf(c.t, wave.width) / (devicePixelRatio || 1) - px); if (d < bd) { bd = d; best = i; } }); return best; };
+  wave.addEventListener('pointerdown', e => {
+    if (!vt || busy) return;
+    const i = cueNear(e);
+    if (i > 0) { drag = {i, moved: false}; wave.setPointerCapture(e.pointerId); return; }
+    seek(tAt(e));
+  });
+  wave.addEventListener('pointermove', e => {
+    if (!vt) return;
+    const t = Math.max(ts(), Math.min(te(), tAt(e)));
+    if (drag) { drag.moved = true; setCue(drag.i, t, false); head = cues[drag.i].t + 0.01; }
+    hoverT = t; wave.style.cursor = drag || cueNear(e) > 0 ? 'ew-resize' : '';
+    const i = drag?.i ?? cueNear(e), r = wave.getBoundingClientRect();
+    tip.hidden = false; tip.textContent = i > 0 ? `${pad2(i)} ${cues[i].label} · ${fmtSec(cues[i].t - ts())}` : fmtSec(t - ts());
+    tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, e.clientX - r.left - tip.offsetWidth / 2)) + 'px';
+    paint();
+  });
+  wave.addEventListener('pointerup', () => { if (drag) { const d = drag; drag = null; if (d.moved) { touch(bp); refresh(); } } });
+  wave.addEventListener('pointerleave', () => { hoverT = null; tip.hidden = true; paint(); });
+  wave.addEventListener('dblclick', e => { const i = cueNear(e); if (i > 0 && cues[i].how === 'moved') resetCue(i); });
+
+  // ---- playback of the voice-over (as it will sound), with the frames following along
+  function stopPlay() { if (play) { try { play.src.stop(); } catch {} play = null; } cancelAnimationFrame(raf); if (!closed) paint(); }
+  function seek(t) { const was = !!play; stopPlay(); head = Math.max(ts(), Math.min(te(), t)); paint(); if (was) togglePlay(); }
+  function togglePlay() {
+    if (play) return stopPlay();
+    if (!vt) return;
+    const ctx = actx(); ctx.resume();
+    if (head >= te() - 0.05) head = ts();
+    const buf = ctx.createBuffer(1, vt.data.length, vt.rate); buf.copyToChannel(vt.data, 0);
+    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0, head - ts());
+    play = {src, t0: ctx.currentTime - (head - ts())};
+    src.onended = () => { if (play?.src === src) { play = null; paint(); } };
+    const tick = () => { if (!play || closed) return; head = ts() + actx().currentTime - play.t0; paint(); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+  }
+  md.box.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'p' || e.key === 'P') && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); togglePlay(); } });
+
+  async function listen(force) {
+    busy = true; listenBtn.disabled = dlBtn.disabled = true;
+    const r = await ensureCues(b, t => !closed && setStatus(t), force);
+    if (closed) return;
+    auto = r.auto; refresh(); busy = false; listenBtn.disabled = dlBtn.disabled = false;
+    const n = cues.filter(c => c.how === 'heard').length, all = cues.filter(c => c.kind !== 'bg').length;
+    setStatus(r.note || `${n} of ${all} frames placed where they were heard${n < all ? ' — check the others' : ''}.`, !!r.note);
+  }
+  async function download() {
+    busy = true; dlBtn.disabled = listenBtn.disabled = true; stopPlay();
+    try { await downloadShort(b, setStatus, cues, () => closed); } catch (e) { if (!closed) setStatus('Couldn’t make the Short: ' + e.message, true); }
+    busy = false; dlBtn.disabled = listenBtn.disabled = false;
+  }
+  (async () => {
+    try {
+      if (!shortSupported()) { dlBtn.hidden = true; setStatus('This browser can’t encode video (WebCodecs). Use a recent Chrome, Edge or Safari to download the Short.', true); }
+      setStatus('Loading the voice-over…');
+      vt = await voiceTrack(b); head = ts();
+      try { parts = await shortParts(b); summary.textContent = shortSummary(parts) + (parts.total > SHORT.maxLen ? ` — over the ${SHORT.maxLen} s target` : '') + (parts.I || parts.O ? '' : ' · no intro or outro yet (Admin)'); summary.classList.toggle('over', parts.total > SHORT.maxLen); }
+      catch (e) { summary.textContent = 'Couldn’t load the intro/outro: ' + e.message; }
+      stills = await frameStills(b, plan, 1 / 3);
+      auto = await autoCues(b); refresh();
+      new ResizeObserver(() => paint()).observe(wave);
+      if (wordsFor(b)) setStatus(`${cues.filter(c => c.how === 'heard').length} of ${cues.length - 1} frames placed where they were heard.`);
+      else await listen(false);
+    } catch (e) { setStatus('Couldn’t load: ' + e.message, true); }
+  })();
 }
 
 /* ========================================================================= zip (store-only; PNGs are already compressed) */

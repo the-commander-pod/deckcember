@@ -3,11 +3,12 @@
 A handoff for anyone (human or AI) picking up the code. The user guide is in `README.md`.
 
 ## Shape of the project
-- **`the-commander-pod/deckcember`** (public): this repo. The whole app is **`index.html`**: one file of vanilla HTML, CSS and JS, with no build step and no dependencies apart from Google Fonts. It's served by GitHub Pages from `main`, about a minute after each push.
+- **`the-commander-pod/deckcember`** (public): this repo. The whole app is **`index.html`**: one file of vanilla HTML, CSS and JS, with no build step and no dependencies apart from Google Fonts, plus transformers.js (speech recognition for the Final Short), which is loaded from jsDelivr only when it's first needed. It's served by GitHub Pages from `main`, about a minute after each push.
 - **`the-commander-pod/deckcember-data`** (private): everything users create.
   - `schedule/<year>.json`: the prompt and host for each of the 31 days.
   - `brews/<year>/Dnn.json`: one brew per day.
   - `audio/<year>/Dnn/voiceover.wav`: the in-app recording. Uploads are stored as `voiceover-upload.<ext>`.
+  - `shorts/<year>/intro.<ext>`, `shorts/<year>/outro.<ext>`: the Final Short's standard clips (uploaded in Admin). Their metadata lives in `schedule/<year>.json` under `short: {intro, outro}` ({path, name, type, size, duration, w, h, by, at}).
   - `research/polish/`: the audio-processing research (report, chain, tools).
 - **Users** connect with a fine-grained GitHub token scoped to `deckcember-data` (Contents: read/write). Repo **admins** (org owners) get Admin, Export, and editing of past years. Everyone else gets Build and Record for the current year, and a read-only archive.
 
@@ -29,7 +30,7 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
    - Admin (`adminView`)
    - Export (`exportView`, `bgPanel`)
    - Record (`recordView`)
-7. **Frames:** `framePlan()` lists the frames in script order. `drawFrame(canvas, brew, frame, scale)` draws 1080×1920 frames: a blurred art background, the title, and card stacks. Each card shows 180 px of the one before it, the stack is centered, and each card appears where it'll end up. `zip()` is a store-only ZIP writer.
+7. **Frames:** `framePlan()` lists the frames in script order. Each frame has `beatIdx` (its beat in `beats(b)`) and a stable `key` (`bg`, `title`, `c:<oracle_id>`, `g:<group id>:<oracle_id>`) that saved Short cues refer to. `drawFrame(canvas, brew, frame, scale)` draws 1080×1920 frames: a blurred art background, the title, and card stacks. Each card shows 180 px of the one before it, the stack is centered, and each card appears where it'll end up. `zip()` is a store-only ZIP writer.
 8. **Audio:**
    - `micOpen()`: an AudioWorklet captures raw PCM, with echo cancellation, noise suppression and auto-gain all off.
    - `encodeWav()` writes 16-bit mono WAV.
@@ -44,7 +45,19 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
     - Modes: `read → armed → count → rec → (read) / play`.
     - The transport is rebuilt **only when its signature changes** (`centerSig`). Rebuilding every frame swallowed mouse clicks.
     - `stage.busy()` stops the shell from re-rendering mid-take, and `stage.leave()` releases the mic and listeners.
-    - A brew's `audio` object holds: `path`, `rate`, `duration`, `markers` [{beat, t}], `clicks` [[down, up, atEnd?]], `cleanClicks`, `polish`, `trim` {start, end|null}, `by`, `at`.
+    - A brew's `audio` object holds: `path`, `rate`, `duration`, `markers` [{beat, t}], `clicks` [[down, up, atEnd?]], `cleanClicks`, `polish`, `trim` {start, end|null}, `by`, `at`, and for the Final Short `words` {at, model, list: [[word, start, end]]} (heard words; valid only while `words.at === audio.at`) and `cues` {frameKey: t} (the owner's adjustments only). All times are on the take's own clock, like `markers`, so trim can change freely.
+11. **Short cues** (`findCues`, pure, no DOM):
+    - Script tokens (`toks`: normalized, numbers spelled out) are aligned to the heard words with Needleman–Wunsch (`alignWords`; fuzzy `wsim` = edit distance plus a consonant-skeleton match for names like "Bolas"/"Bullis"; a word far outside its beat-marker window is penalized).
+    - Each frame's cue is where its name (`nameVariants`: full, face, before-comma, first word) sits in its beat's script, at the aligned word's start minus `CUE_LEAD`. A name not in the script is searched for among the heard words (`searchHeard`, joined words so "stinger quilt" ≈ "stingerquill"). The title cue is the prompt after the word "prompt".
+    - Without words (or for a beat that wasn't heard) the time is estimated from syllable position inside the beat's voiced span (`speechEnv`/`voicedSpan`). Anything still unplaced is spread between its neighbours (`how: 'guess'`).
+    - `resolveCues()` applies the saved adjustments, keeps cues in order (≥ `CUE_GAP` apart) and inside the trim.
+12. **Speech recognition** (`hearWords`): transformers.js (`ASR.lib`, pinned, loaded with `import()` only when needed) running `onnx-community/whisper-base.en_timestamped` (q8, WebAssembly, in a worker via `wasm.proxy`), word timestamps. Input is the whole take with key clicks silenced, resampled to 16 kHz. About 20 s for a 50 s take; the model (~77 MB) is cached by the browser.
+13. **Final Short** (`renderShort`, `shortModal`, `mp4Mux`):
+    - `shortParts()`: intro clip, voice (`voiceTrack()` = the same `processTake()` path as playback/export) + `SHORT.tail`, outro clip.
+    - Video: each distinct still is drawn once (`frameStills()` → `drawFrame`); per output frame, `paintStill()` picks the still for that moment (`stillAt`, with the title fading in over `SHORT.fade`). Intro/outro frames come from a `<video>` element seeked frame by frame and drawn cover-fit. `VideoEncoder` H.264 (`pickConfigs()` tries High/Main/Baseline 4.0, then 5.0), keyframes at every cut and every 2 s.
+    - Audio: an `OfflineAudioContext` mixes the clips' sound (`decodeAudioData` on the clip file) and the voice at 48 kHz stereo; `AudioEncoder` AAC 192 kbps (Opus if AAC isn't available).
+    - `mp4Mux()` is a small in-file muxer: ftyp + moov (first, for fast start) + mdat, one chunk per track, ctts/edit list only if the encoder reorders frames.
+    - Owners only (Export tab): **Download Short (.mp4)** in the side panel renders straight away (hearing the words first if needed); **Review timing…** opens `shortModal()`.
 
 ## Principles that have held up
 - **Audio is never destroyed.** Trim, key-click cleanup and Polish are applied on playback and export only. Re-records keep history in git, and Undo covers one level in-session.
@@ -74,6 +87,11 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
   ```
 
 - **GitHub mode without a token:** replace `window.fetch` for `https://api.github.com` with an in-memory fake. It needs to handle trees, blobs, contents GET/PUT with sha checks, git data blob/tree/commit/ref, and `permissions.admin`. Never put a real token into automation.
+- **Final Short testing:**
+  - In browser-only mode, put the real takes into IndexedDB after the data recipe above: `await idbPut('audio/2026/D01/voiceover.wav', new Uint8Array(await (await fetch('/deckcember-data/audio/2026/D01/voiceover.wav')).arrayBuffer()))` (same for `audio/2026/D03/voiceover-upload.m4a`).
+  - Intro/outro without real clips: render a short test MP4 in the page with `pickConfigs()` + `VideoEncoder`/`AudioEncoder` + `mp4Mux()`, then `uploadClip(2026, 'intro', new File([blob], 'intro.mp4', {type: 'video/mp4'}), console.log)`.
+  - Cue logic in Node: extract `beats`, the frame plan and the `short cues` block from `index.html` and call `findCues(brew, {words, env: null, dur})`. On D01 every card lands on its spoken word; without words the estimate is within ~0.3 s on average.
+  - Check a rendered file: replace `save` to keep the blob, then load it in a `<video>` and compare frames at each cue ± 0.12 s with `frameStills()`; on disk, `afinfo` shows the AAC track and AVFoundation (`AVURLAsset`) the H.264 track. D01 (56 s with test clips) renders in ~10 s.
 - **Polish in Node:** extract the `polish 2` block from `index.html` and run `new Function(src + 'return {polishAudio}')()`. See `research/polish/tools`.
 - **Gotchas:**
   - `[hidden]` needs `display:none !important`, because the button styles override it.
@@ -82,7 +100,5 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
 
 ## Open ideas
 - **Record, Phase 2:** a 2–3 s lead-in before re-records, retaking a single beat while keeping the rest, moving a beat marker to the nearest pause, and key-click cleanup that leaves speech untouched.
-- **Final-Short export (proposed):**
-  - find when the prompt and each card name are spoken, using in-browser speech recognition with word timestamps matched to the known script
-  - let the user adjust those cues on the waveform
-  - render the MP4 in the browser (WebCodecs plus an MP4 muxer), with an intro and outro managed in Settings
+- **Final Short, next steps:** preview the intro/outro inside the review window; optional loudness matching of the clips to the voice-over (they're used as-is today); WebGPU for faster recognition where available.
+- **Known limits of the Final Short:** clips must be in a format the browser can play (H.264 MP4 is safest; ProRes MOV won't decode in Chrome). Clip frames are taken by seeking a `<video>` element, which is exact for normal H.264 but slower than a WebCodecs decoder. AAC priming (~44 ms) isn't trimmed with an edit list.
