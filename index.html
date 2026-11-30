@@ -473,7 +473,7 @@ const GitHubStore = {
 const store = () => cfg?.mode === 'github' ? GitHubStore : LocalStore;
 
 /* ========================================================================= app state */
-const st = {brews: {}, sched: {}, shas: {}, year: null, path: null, view: 'brew', tab: 'build', filter: 'all', isOwner: false,
+const st = {brews: {}, sched: {}, shas: {}, viewDocs: {}, year: null, path: null, view: 'brew', tab: 'build', filter: 'all', isOwner: false,
   dirty: new Set(), saving: new Set(), err: null, loading: false, recBeat: 0};
 const cur = () => st.brews[st.path];
 // A "doc" is any saved file: a brew (brews/Y/Dnn.json) or a year's schedule (schedule/Y.json).
@@ -518,9 +518,11 @@ async function loadAll(quiet) {
     if (admin !== st.isOwner) { st.isOwner = admin; changedCur = true; }
     for (const [p, v] of Object.entries(all)) {
       if (st.dirty.has(p) || st.saving.has(p)) continue;           // never clobber unsaved local edits
-      const changed = st.shas[p] !== v.sha;
+      const mine = getDoc(p);
+      if (mine && st.shas[p] === v.sha) continue;                  // unchanged: keep the very object the page is editing
+      if (mine?.updated && v.data?.updated && v.data.updated < mine.updated) continue;   // an older copy (e.g. GitHub lagging right after our own save)
       setDoc(p, v.data); st.shas[p] = v.sha;
-      if (changed && (p === st.path || SCHED_RE.test(p))) changedCur = true;
+      if (p === st.path || SCHED_RE.test(p)) changedCur = true;
     }
     for (const [p, data] of Object.entries(pending())) {           // edits that never reached the store
       if (!st.dirty.has(p) && (!all[p] || (data.updated || '') > (all[p].data.updated || ''))) { setDoc(p, data); st.dirty.add(p); scheduleSave(p); }
@@ -536,6 +538,7 @@ async function loadAll(quiet) {
 
 // Mark a doc changed and queue its save. With no argument, it's the open brew.
 function touch(p = st.path) {
+  if (st.viewDocs[p] && getDoc(p) !== st.viewDocs[p]) setDoc(p, st.viewDocs[p]);   // the copy on screen is the one being edited
   const d = getDoc(p); d.updated = new Date().toISOString(); d.updatedBy = cfg?.me || null;
   if (PATH_RE.test(p)) syncBrew(d);
   st.dirty.add(p); setPending(p, d); scheduleSave(p); renderSync();
@@ -652,6 +655,7 @@ function renderMain() {
   st.view = 'brew';
   if (!st.path) { m.replaceChildren(h('div', {class: 'welcome'}, h('p', {}, 'Pick a day on the left.'))); return; }
   const b = ensureBrew(st.path), ro = isReadOnly(b.year);
+  st.viewDocs = {[st.path]: b};
   if (st.tab === 'export' && !st.isOwner) st.tab = 'build';
   const n = keyCount(b), sep = () => h('span', {class: 'sep'});
   const status = h('span', {class: 'spill st-' + b.status + (ro ? ' static' : ''), title: ro ? 'Status' : 'Change status'},
@@ -973,6 +977,7 @@ function save(blob, name) { const a = h('a', {href: URL.createObjectURL(blob), d
 /* ========================================================================= admin view (owners only) */
 function adminView() {
   const y = st.year, sp = schedPath(y), s = st.sched[y];
+  st.viewDocs = s ? {[sp]: s} : {};
   const hostList = h('datalist', {id: 'hostlist'}, ...[...new Set([...hosts(), cfg.me].filter(Boolean))].map(x => h('option', {value: x})));
   const saved = () => { touch(sp); renderDays(); renderFilters(); };
   const section = (title, ...kids) => h('section', {class: 'beat'}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, title)), ...kids);
