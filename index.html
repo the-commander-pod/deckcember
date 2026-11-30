@@ -1214,7 +1214,7 @@ function encodeWav(pcm, rate) {
 function cleanClicks(pcm, rate, clicks) {
   const out = pcm.slice(), f = Math.round(rate * 0.008);
   for (const [a, b, atEnd] of clicks || []) {   // atEnd: the press that stopped a take — silence exactly to where the take ended
-    const s = Math.max(0, Math.round((a - 0.02) * rate)), e = Math.min(out.length, Math.round((b + (atEnd ? 0 : 0.2)) * rate));
+    const s = Math.max(0, Math.round((a - 0.05) * rate)), e = Math.min(out.length, Math.round((b + (atEnd ? 0 : 0.2)) * rate));
     for (let i = s; i < e; i++) out[i] *= i - s < f ? 1 - (i - s) / f : !atEnd && e - i < f ? 1 - (e - i) / f : 0;
   }
   return out;
@@ -1232,13 +1232,21 @@ async function loadVoiceover(b) {
 // What goes in the export zip: the cleaned WAV (or the uploaded file as-is) and the beat timestamps.
 async function voiceoverFiles(b) {
   const a = b.audio; if (!a?.path) return [];
-  const v = await loadVoiceover(b), base = `audio/D${pad2(b.day)}_voiceover`;
-  if (a.uploaded) return [{name: `${base}.${(a.path.split('.').pop() || 'audio')}`, data: v.bytes}];
-  const pcm = a.cleanClicks === false ? v.buffer.getChannelData(0) : cleanClicks(v.buffer.getChannelData(0), v.buffer.sampleRate, a.clicks);
+  const v = await loadVoiceover(b), base = `audio/D${pad2(b.day)}_voiceover`, rate = v.buffer.sampleRate, key = a.path + '@' + (a.at || '');
+  const ext = a.path.split('.').pop() || 'audio', files = [];
+  if (a.uploaded) {
+    if (polishOn(a)) files.push({name: `${base}.wav`, data: encodeWav(processTake(key, monoOf(v.buffer), rate, null, false, true).data, rate)},
+      {name: `${base}_original.${ext}`, data: v.bytes});
+    else files.push({name: `${base}.${ext}`, data: v.bytes});
+    return files;
+  }
+  const clean = a.cleanClicks !== false, mono = v.buffer.getChannelData(0);
+  files.push({name: `${base}.wav`, data: encodeWav(processTake(key, mono, rate, a.clicks, clean, polishOn(a)).data, rate)});
+  if (polishOn(a)) files.push({name: `${base}_raw.wav`, data: encodeWav(processTake(key, mono, rate, a.clicks, clean, false).data, rate)});
   const labels = beats(b).map(x => x.label);
   const lines = (a.markers || []).map(m => `${fmtStamp(m.t)}\t${pad2(m.beat + 1)} ${labels[m.beat] || ''}`);
-  return [{name: `${base}.wav`, data: encodeWav(pcm, v.buffer.sampleRate)},
-    {name: `audio/D${pad2(b.day)}_beats.txt`, data: new TextEncoder().encode(lines.join('\n') + '\n')}];
+  files.push({name: `audio/D${pad2(b.day)}_beats.txt`, data: new TextEncoder().encode(lines.join('\n') + '\n')});
+  return files;
 }
 async function uploadVoiceover(b, file, status) {
   if (file.size > 95e6) { toast('That file is over 95 MB — GitHub can’t store files that large.'); return false; }
@@ -1254,6 +1262,124 @@ async function uploadVoiceover(b, file, status) {
     touch(pathFor(b.year, b.day)); status?.('Recording uploaded'); return true;
   } catch (e) { status?.('Upload failed: ' + e.message, true); return false; }
 }
+
+/* ========================================================================= polish
+   Non-destructive voice-over clean-up, applied on playback and export (stored files are never changed):
+   rumble filter → hum removal → soft gate in pauses → gentle compression → loudness to −16 LUFS → peak limiter at −1 dBFS. */
+const POLISH = {hp: 80, gateDb: -16, ratio: 3, targetLufs: -16, ceilingDb: -1, maxGainDb: 32};
+function biquad(type, f, q, rate, gainDb = 0) {
+  const w = 2 * Math.PI * f / rate, c = Math.cos(w), s = Math.sin(w), al = s / (2 * q), A = Math.pow(10, gainDb / 40);
+  let b0, b1, b2, a0, a1, a2;
+  if (type === 'hp') { b0 = (1 + c) / 2; b1 = -(1 + c); b2 = (1 + c) / 2; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
+  else if (type === 'notch') { b0 = 1; b1 = -2 * c; b2 = 1; a0 = 1 + al; a1 = -2 * c; a2 = 1 - al; }
+  else { const sq = 2 * Math.sqrt(A) * al;   // high shelf
+    b0 = A * ((A + 1) + (A - 1) * c + sq); b1 = -2 * A * ((A - 1) + (A + 1) * c); b2 = A * ((A + 1) + (A - 1) * c - sq);
+    a0 = (A + 1) - (A - 1) * c + sq; a1 = 2 * ((A - 1) - (A + 1) * c); a2 = (A + 1) - (A - 1) * c - sq; }
+  return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+}
+function filt(x, k) {
+  const [b0, b1, b2, a1, a2] = k, y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) { const v = x[i], o = b0 * v + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = v; y2 = y1; y1 = o; y[i] = o; }
+  return y;
+}
+const toDb = v => 20 * Math.log10(Math.max(v, 1e-9));
+// Integrated loudness (ITU-R BS.1770 style: K-weighting, 400 ms blocks, absolute and relative gates).
+function lufs(x, rate) {
+  const k = filt(filt(x, biquad('hs', 1681.97, 0.7071, rate, 3.99984)), biquad('hp', 38.13, 0.5003, rate));
+  const B = Math.round(0.4 * rate), H = Math.round(0.1 * rate), ms = [];
+  for (let i = 0; i + B <= k.length; i += H) { let s = 0; for (let j = i; j < i + B; j++) s += k[j] * k[j]; ms.push(s / B); }
+  const L = z => -0.691 + 10 * Math.log10(Math.max(z, 1e-12));
+  let g = ms.filter(z => L(z) > -70); if (!g.length) return -70;
+  const rel = L(g.reduce((a, b) => a + b, 0) / g.length) - 10;
+  g = g.filter(z => L(z) > rel);
+  return L(g.reduce((a, b) => a + b, 0) / g.length);
+}
+function frameRms(x, n) { const out = []; for (let i = 0; i + n <= x.length; i += n) { let s = 0; for (let j = i; j < i + n; j++) s += x[j] * x[j]; out.push(Math.sqrt(s / n)); } return out; }
+function goertzel(x, rate, f) {
+  const w = 2 * Math.PI * f / rate, c = 2 * Math.cos(w); let s1 = 0, s2 = 0;
+  for (let i = 0; i < x.length; i++) { const s0 = x[i] + c * s1 - s2; s2 = s1; s1 = s0; }
+  return Math.sqrt(Math.max(0, s1 * s1 + s2 * s2 - c * s1 * s2)) / (x.length / 2);
+}
+// Mains hum: look in the quietest second for a 50 or 60 Hz tone standing well above its neighbours.
+function detectHum(x, rate) {
+  const F = Math.round(rate / 20), fr = frameRms(x, F); if (fr.length < 22) return null;
+  let best = Infinity, bi = 0; for (let i = 0; i + 20 <= fr.length; i++) { let e = 0; for (let j = i; j < i + 20; j++) e += fr[j]; if (e < best) { best = e; bi = i; } }
+  const q = x.subarray(bi * F, bi * F + rate), near = toDb((goertzel(q, rate, 42) + goertzel(q, rate, 72) + goertzel(q, rate, 85) + goertzel(q, rate, 35)) / 4);
+  const p50 = toDb(goertzel(q, rate, 50)) - near, p60 = toDb(goertzel(q, rate, 60)) - near;
+  const f = p60 >= p50 ? 60 : 50, prom = Math.max(p50, p60);
+  return prom > 8 ? f : null;
+}
+function polishAudio(input, rate, opt = POLISH) {
+  const report = {inLufs: lufs(input, rate)};
+  let x = filt(filt(input, biquad('hp', opt.hp, 0.5412, rate)), biquad('hp', opt.hp, 1.3066, rate));   // 4th-order Butterworth rumble filter
+  const hum = detectHum(input, rate); report.humHz = hum;
+  if (hum) for (const [m, q] of [[1, 8], [2, 12], [3, 15]]) x = filt(x, biquad('notch', hum * m, q, rate));   // ~7–12 Hz wide notches: tolerant of hum drifting off exactly 60 Hz
+  const fr0 = frameRms(x, Math.round(rate / 20)).sort((a, b) => a - b), floor0 = fr0[Math.floor(fr0.length * 0.1)] || 0, open0 = floor0 * Math.pow(10, 12 / 20);
+  // Gentle compression: RMS detector, 3:1 above a threshold 6 dB under the average speech level, 6 dB soft knee.
+  // Speech level for the compressor; if nothing stands clear of the background, use the overall level instead.
+  const loudFr = fr0.filter(v => v > open0), speech = loudFr.length >= fr0.length * 0.1 ? loudFr : fr0;
+  const speechDb = toDb(Math.sqrt(speech.reduce((a, v) => a + v * v, 0) / Math.max(1, speech.length)));
+  const thr = speechDb - 6, knee = 6, ca = Math.exp(-1 / (0.01 * rate)), cr = Math.exp(-1 / (0.15 * rate));
+  let ms = 0;
+  for (let i = 0; i < x.length; i++) {
+    const p = x[i] * x[i]; ms = p > ms ? ca * ms + (1 - ca) * p : cr * ms + (1 - cr) * p;
+    const lvl = 10 * Math.log10(Math.max(ms, 1e-12)), over = lvl - thr;
+    const red = Math.min(20, over <= -knee / 2 ? 0 : over >= knee / 2 ? over * (1 - 1 / opt.ratio) : (1 - 1 / opt.ratio) * (over + knee / 2) ** 2 / (2 * knee));   // never more than 20 dB
+    if (red > 0) x[i] *= Math.pow(10, -red / 20);
+  }
+  // Soft gate (after compression, so leveling can't lift the pauses back up): in pauses (below noise floor + 12 dB) pull the room down 16 dB; hold 80 ms, open in 4 ms, close over ~50 ms.
+  const fr = frameRms(x, Math.round(rate / 20)).sort((a, b) => a - b), floor = fr[Math.floor(fr.length * 0.1)] || 0;
+  // No clear pauses (speech never stands 12 dB above the background)? Leave the gate open rather than turning everything down.
+  const open = floor * Math.pow(10, 12 / 20), gateOn = fr.filter(v => v > open).length >= fr.length * 0.1, low = gateOn ? Math.pow(10, opt.gateDb / 20) : 1;
+  const aEnv = Math.exp(-1 / (0.02 * rate)), gOpen = Math.exp(-1 / (0.004 * rate)), gClose = Math.exp(-1 / (0.05 * rate));
+  let env = 0, g = 1, hold = 0; const holdN = Math.round(0.08 * rate), open2 = open * open;
+  for (let i = 0; i < x.length; i++) {
+    env = aEnv * env + (1 - aEnv) * x[i] * x[i];   // 20 ms mean square: a true average, so noise sits at its real level
+    let t = 1; if (env < open2) { if (hold > 0) hold--; else t = low; } else hold = holdN;
+    g = t > g ? gOpen * g + (1 - gOpen) * t : gClose * g + (1 - gClose) * t;
+    x[i] *= g;
+  }
+  report.floorDb = toDb(floor);
+  // Loudness to target, then a look-ahead peak limiter so nothing passes the ceiling.
+  const ceil = Math.pow(10, opt.ceilingDb / 20), la = Math.round(0.005 * rate), rel = 1 / (0.08 * rate), gl = new Float32Array(x.length);
+  const limit = () => {
+    for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); gl[i] = a > ceil ? ceil / a : 1; }
+    for (let i = x.length - 2; i >= 0; i--) gl[i] = Math.min(gl[i], gl[i + 1] + 1 / la);   // start reducing ahead of each peak
+    for (let i = 1; i < x.length; i++) gl[i] = Math.min(gl[i], gl[i - 1] + rel);           // recover smoothly afterwards
+    for (let i = 0; i < x.length; i++) x[i] = Math.max(-ceil, Math.min(ceil, x[i] * gl[i]));
+  };
+  let gainDb = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    const step = Math.max(-12, Math.min(opt.maxGainDb - gainDb, opt.targetLufs - lufs(x, rate)));
+    if (Math.abs(step) < 0.1) break;
+    const gain = Math.pow(10, step / 20); for (let i = 0; i < x.length; i++) x[i] *= gain;
+    gainDb += step; limit();
+  }
+  let pk = 0; for (let i = 0; i < x.length; i++) pk = Math.max(pk, Math.abs(x[i]));
+  report.gainDb = gainDb; report.outLufs = lufs(x, rate); report.peakDb = toDb(pk);
+  return {out: x, report};
+}
+function monoOf(buffer) {
+  if (buffer.numberOfChannels === 1) return buffer.getChannelData(0);
+  const n = buffer.length, out = new Float32Array(n), chs = buffer.numberOfChannels;
+  for (let c = 0; c < chs; c++) { const d = buffer.getChannelData(c); for (let i = 0; i < n; i++) out[i] += d[i] / chs; }
+  return out;
+}
+
+// What you hear and export: mono, key presses silenced (if on), then Polish (if on). The stored file is never touched.
+const procCache = new Map();
+function processTake(key, mono, rate, clicks, clean, polish) {
+  const k = `${key}|c${clean ? 1 : 0}|p${polish ? 1 : 0}`;
+  if (!procCache.has(k)) {
+    if (procCache.size > 6) procCache.delete(procCache.keys().next().value);
+    let data = clean && clicks?.length ? cleanClicks(mono, rate, clicks) : mono, report = null;
+    if (polish) ({out: data, report} = polishAudio(data, rate));
+    procCache.set(k, {data, report});
+  }
+  return procCache.get(k);
+}
+const polishOn = a => a?.polish !== false;
+function polishSummary(r) { return r ? `Polished: ${r.inLufs.toFixed(0)} → ${r.outLufs.toFixed(0)} LUFS${r.humHz ? ` · ${r.humHz} Hz hum removed` : ''}` : ''; }
 
 let recKeys, recKeysUp;
 function exitStage() { stage.leave?.(); st.tab = 'build'; if (document.fullscreenElement) document.exitFullscreen?.(); renderMain(); }
@@ -1275,7 +1401,7 @@ function recordView(b) {
   let pcm = null, rate = 0, buffer = null;               // recorded take (pcm) or uploaded file (buffer)
   let markers = clone(b.audio?.markers || []), clicks = clone(b.audio?.clicks || []);
   let cursor = 0, base = null, recStart = 0, peaks = null, saving = false, keyDownAt = null, countTimer = null, raf = 0;
-  let centerSig = '';
+  let centerSig = '', takeVer = 0, pressAt = null;
   let undo = null, hoverT = null, dragging = false, peakHold = 0, peakHoldAt = 0, clipped = false, quietSince = 0, loudest = 0, quietWarned = false, saveFailed = false;
   const LIVE_WINDOW = 20;                                 // seconds visible while recording; the view scrolls instead of rescaling
   const uploaded = () => !!b.audio?.uploaded;
@@ -1319,6 +1445,7 @@ function recordView(b) {
   const waveBox = h('div', {class: 'wavebox'}, wave, hoverTip);
   const statusEl = h('span', {class: 'astatus'});
   const center = h('div', {class: 'tcenter'});
+  center.addEventListener('pointerdown', e => { if (mode === 'rec' && e.target.closest('.recbtn')) pressAt = duration(); });   // the click is heard at press, not release
   const timeEl = h('span', {class: 'ttime'});
   const meter = h('div', {class: 'meter', title: 'Input level (peak). Turns red if the input clips.'}, h('i'), h('b'));
   const meterDb = h('span', {class: 'meterdb'});
@@ -1331,7 +1458,17 @@ function recordView(b) {
   // settings popover: set-once things live here, out of the way while performing
   const micSel = h('select', {onchange: async e => { audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); if (audio.stream) { micClose(); try { await micOpen(); } catch { setStatus('Couldn’t open that microphone', true); } } }},
     h('option', {value: ''}, 'Default microphone'));
-  const clean = h('input', {type: 'checkbox', checked: b.audio?.cleanClicks !== false, onchange: e => { if (b.audio) { b.audio.cleanClicks = e.target.checked; touch(bp); } paint(); }});
+  const clean = h('input', {type: 'checkbox', checked: b.audio?.cleanClicks !== false, onchange: e => { if (b.audio) { b.audio.cleanClicks = e.target.checked; touch(bp); } peaks = null; paint(); }});
+  const polishBox = h('input', {type: 'checkbox', checked: polishOn(b.audio), onchange: e => {
+    if (b.audio) { b.audio.polish = e.target.checked; touch(bp); }
+    stopPlay(); peaks = null; const hd = hasTake() ? heard() : null; paint();
+    setStatus(e.target.checked ? (polishSummary(hd?.report) || 'Polish on') : 'Polish off — hearing the raw recording');
+  }});
+  // What you hear: the take with key presses silenced (if on) and Polish applied (if on).
+  function heard() {
+    const mono = pcm || monoOf(buffer), r = pcm ? rate : buffer.sampleRate;
+    return {...processTake(`rv:${bp}:${takeVer}`, mono, r, pcm ? clicks : null, pcm ? clean.checked : false, polishBox.checked), rate: r};
+  }
   const upInput = h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return; closePops();
     if (hasTake() && !confirm('Replace the current recording with this file?')) return;
@@ -1341,6 +1478,8 @@ function recordView(b) {
   const gearPop = h('div', {class: 'pop', hidden: true},
     h('label', {class: 'f'}, 'Microphone'), micSel,
     h('p', {class: 'hint'}, 'Noise suppression and auto-gain are off for clean voice-over. Set your level with your mic or interface gain.'),
+    h('label', {class: 'chk'}, polishBox, 'Polish audio'),
+    h('p', {class: 'hint'}, 'Levels your voice to a standard loudness, removes rumble and electrical hum, and gently lowers the room between phrases. Applied on playback and export; your recording is never changed, and Export includes the raw version too.'),
     h('label', {class: 'chk'}, clean, 'Remove key clicks on playback & export'),
     h('p', {class: 'hint'}, 'Silences the moment of each key press. Your saved file is untouched. Quietest of all: a page-turner, or tap the script on your trackpad to advance.'),
     h('div', {class: 'popsep'}),
@@ -1348,7 +1487,7 @@ function recordView(b) {
     h('button', {class: 'popitem danger', onclick: () => {
       closePops();
       if (!hasTake() || !confirm('Remove the recording from this brew? (Earlier versions stay in the repo history.)')) return;
-      stopPlay(); b.audio = null; pcm = buffer = peaks = null; markers = []; clicks = []; cursor = 0; undo = null; touch(bp); setMode('read'); setStatus('Recording removed');
+      stopPlay(); b.audio = null; pcm = buffer = peaks = null; markers = []; clicks = []; cursor = 0; undo = null; takeVer++; touch(bp); setMode('read'); setStatus('Recording removed');
     }}, 'Remove recording'));
   const keysPop = h('div', {class: 'pop keys', hidden: true},
     ...[['Enter', 'Arm · record · pause · stop'], ['Space  →  ↓', 'Next beat (marks it while recording)'], ['↑  ←', 'Previous beat'], ['Tap script', 'Next beat, silently (while recording)'],
@@ -1438,7 +1577,7 @@ function recordView(b) {
       g.fillStyle = 'rgba(217,164,65,.45)'; for (let y = top; y < H; y += 4 * dpr) g.fillRect(a, y, Math.max(1, dpr), 2 * dpr);
     });
     // waveform: played part bright, the rest dim; live recording in red
-    const srcPcm = mode === 'rec' ? base : pcm || buffer?.getChannelData(0), srcDur = mode === 'rec' ? recStart : dur;
+    const srcPcm = mode === 'rec' ? base : hasTake() ? heard().data : null, srcDur = mode === 'rec' ? recStart : dur;
     if (srcPcm && srcPcm.length) {
       if (!peaks) peaks = peaksOf(srcPcm, 3000);
       const xa = Math.max(0, Math.floor(x(0))), xz = Math.min(W, Math.ceil(x(srcDur)));
@@ -1604,15 +1743,15 @@ function recordView(b) {
   }
   async function stopRecording() {
     if (mode !== 'rec') return;
-    const tStop = duration();
+    const tStop = duration(), tPress = pressAt != null ? Math.min(pressAt, tStop) : tStop; pressAt = null;
     audio.recording = false;
     const add = joinChunks(audio.chunks, audio.recLen), trim = Math.min(add.length, Math.round(0.06 * rate));   // drop the pause key's click
     pcm = new Float32Array(base.length + add.length - trim); pcm.set(base); pcm.set(add.subarray(0, add.length - trim), base.length);
     audio.chunks = []; audio.recLen = 0; audio.livePeaks = []; base = null; peaks = null;
     // The press that stopped the take: the key's travel noise reaches the mic just before the press registers, so reach back 0.3 s.
-    const end = pcm.length / rate; clicks.push([Math.max(recStart, Math.min(tStop, end) - 0.3), end, 1]);
+    const end = pcm.length / rate; clicks.push([Math.max(recStart, Math.min(tPress - 0.05, Math.min(tStop, end) - 0.3)), end, 1]);
     micClose();
-    cursor = pcm.length / rate; setMode('read');
+    cursor = pcm.length / rate; takeVer++; setMode('read');
     let pk = 0; for (let i = 0; i < pcm.length; i++) { const v = Math.abs(pcm[i]); if (v > pk) pk = v; }
     await saveTake();
     if (pk > 0 && pk < 0.1) setStatus(`Saved — but quiet (peak ${Math.round(20 * Math.log10(pk))} dB). Raise your mic gain next time.`);
@@ -1622,7 +1761,7 @@ function recordView(b) {
     try {
       const path = `${audioDir(b)}/voiceover.wav`, bytes = encodeWav(pcm, rate), at = new Date().toISOString();
       await store().saveFile(path, bytes, `D${pad2(b.day)} ${b.prompt || ''} voice-over (${b.year}) — ${cfg.me || ''}`);
-      b.audio = {path, rate, duration: pcm.length / rate, markers: clone(markers), clicks: clone(clicks), cleanClicks: clean.checked, by: cfg.me || null, at};
+      b.audio = {path, rate, duration: pcm.length / rate, markers: clone(markers), clicks: clone(clicks), cleanClicks: clean.checked, polish: polishBox.checked, by: cfg.me || null, at};
       takeCache.set(path + '@' + at, {bytes, buffer: null});
       touch(bp); saveFailed = false; setStatus(`Saved ✓ · ${(bytes.length / 1e6).toFixed(1)} MB`);
     } catch (e) { saveFailed = true; setStatus('Recording NOT saved: ' + e.message, true); }
@@ -1631,7 +1770,7 @@ function recordView(b) {
   async function doUndo() {
     if (!undo || mode !== 'read') return;
     const u = undo; undo = null; stopPlay();
-    markers = u.markers; clicks = u.clicks; peaks = null;
+    markers = u.markers; clicks = u.clicks; peaks = null; takeVer++;
     if (u.pcm) { pcm = u.pcm; rate = u.rate; cursor = Math.min(cursor, pcm.length / rate); await saveTake(); setStatus('Undid the last recording'); }
     else { pcm = null; cursor = 0; b.audio = u.audio; touch(bp); setStatus('Undid the last recording'); if (b.audio) await loadTake(); }
     paint();
@@ -1643,8 +1782,7 @@ function recordView(b) {
     if (mode === 'play') { stopPlay(); return; }
     if (mode !== 'read' || !hasTake()) return;
     const ctx = actx(); ctx.resume();
-    let buf = buffer;
-    if (pcm) { const data = clean.checked ? cleanClicks(pcm, rate, clicks) : pcm; buf = ctx.createBuffer(1, data.length, rate); buf.copyToChannel(data, 0); }
+    const hd = heard(), buf = ctx.createBuffer(1, hd.data.length, hd.rate); buf.copyToChannel(hd.data, 0);
     const from = cursor >= buf.duration - 0.05 ? 0 : cursor;
     const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0, from);
     audio.play = {src, t0: ctx.currentTime - from};
@@ -1660,7 +1798,8 @@ function recordView(b) {
       const v = await loadVoiceover(b);
       if (b.audio.uploaded) { buffer = v.buffer; pcm = null; }
       else { pcm = v.buffer.getChannelData(0).slice(); rate = v.buffer.sampleRate; buffer = null; }
-      markers = clone(b.audio.markers || []); clicks = clone(b.audio.clicks || []); peaks = null;
+      markers = clone(b.audio.markers || []); clicks = clone(b.audio.clicks || []); peaks = null; takeVer++;
+      polishBox.checked = polishOn(b.audio); clean.checked = b.audio.cleanClicks !== false;
       cursor = duration();   // parked at the end: Arm continues the take, Play starts from the top
       setStatus(b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`);
     } catch (e) { setStatus('Couldn’t load the recording: ' + e.message, true); }
@@ -1825,7 +1964,7 @@ function exportView(b) {
     h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Voice-over'),
     b.audio?.path
       ? h('div', {class: 'meta'}, b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`,
-          b.audio.duration ? ` · ${fmtTime(b.audio.duration)}` : '', ' · included in the zip')
+          b.audio.duration ? ` · ${fmtTime(b.audio.duration)}` : '', polishOn(b.audio) ? ' · polished (raw copy included)' : '', ' · included in the zip')
       : h('div', {class: 'meta'}, 'None yet — record it in the Record tab, or upload a file.'),
     isReadOnly(b.year) ? null : h('label', {class: 'btnlike sm', style: 'margin-top:8px'}, b.audio?.path ? 'Replace with a file…' : 'Upload a recording…',
       h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
