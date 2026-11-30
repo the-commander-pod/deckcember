@@ -964,7 +964,7 @@ function exportView(b) {
       try { await drawFrame(cvs[i], b, plan[i], 0.3); } catch (e) { status.textContent = e.message; }
     }
   };
-  drawGrid();
+  setTimeout(drawGrid);   // after the view is on the page; drawGrid stops if the grid isn't attached
   return wrap;
 }
 
