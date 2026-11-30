@@ -303,7 +303,9 @@ details.notes[open] summary{margin-bottom:10px}
 .shrow .lbl small{color:var(--dim);margin-right:6px}
 .shrow input{width:100%;padding:4px 6px;font:500 12.5px var(--font-mono);text-align:right}
 .how{font:500 11px/1 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
-.how.heard{color:var(--st-recorded)} .how.moved{color:var(--accent)}
+.how.heard{color:var(--st-recorded)} .how.moved{color:var(--accent)} .how.check{color:#f2777a}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.shcheck{margin:8px 0 0;font-size:13px;line-height:1.45} .shcheck.ok{color:var(--st-recorded)} .shcheck.bad{color:#f2777a}
 .shfoot{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
 .shstatus{min-height:17px}
 .shsum.over{color:var(--accent)}
@@ -1162,12 +1164,14 @@ function adminView() {
       return h('div', {class: 'cliprow'}, h('span', {class: 't'}, kind === 'intro' ? 'Intro' : 'Outro'),
         h('span', {class: 'meta'}, m ? `${m.name} · ${fmtSec(m.duration)} · ${m.w}×${m.h}${m.year !== y ? ` · using ${m.year}’s` : ''}${off ? ' · not 9:16, so it’s cropped to fill' : ''}` : 'None yet'),
         h('div', {class: 'spacer'}), note,
+        m ? h('label', {class: 'chk', title: 'For spoken clips: the same Polish style as the voice-over (EQ, de-essing, leveling), so they sound alike. Off: loudness only, which suits music.'},
+          h('input', {type: 'checkbox', checked: !!m.polish, onchange: e => { const meta = st.sched[m.year].short[kind]; meta.polish = e.target.checked; touch(schedPath(m.year)); }}), 'Polish as voice') : null,
         m ? h('button', {class: 'ghost', onclick: () => previewClip(m)}, icon('play'), 'Preview') : null,
         h('label', {class: 'btnlike', tabindex: '0', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } }}, own ? 'Replace…' : m ? `Use another for ${y}…` : 'Upload…', input),
         own ? h('button', {class: 'ghost', onclick: () => { if (!confirm(`Stop using this ${kind}? (The file stays in the repo history.)`)) return; const sh = {...s.short}; delete sh[kind]; s.short = sh; saved(); renderMain(); }}, 'Remove') : null);
     };
     wrap.append(section('Short intro & outro', clipRow('intro'), clipRow('outro'),
-      h('p', {class: 'hint', style: 'margin-bottom:0'}, 'Export › Download Short puts the intro before the voice-over frames and the outro after, with their own sound. Vertical 1080×1920 H.264 MP4s work best; other sizes are cropped to fill. A year without its own uses the previous year’s.')));
+      h('p', {class: 'hint', style: 'margin-bottom:0'}, 'Export › Download Short puts the intro before the voice-over frames and the outro after, with their own sound at the voice-over’s loudness. Turn on Polish as voice for a spoken clip so it also sounds like the voice-over. Vertical 1080×1920 H.264 MP4s work best; other sizes are cropped to fill. A year without its own uses the previous year’s.')));
   }
 
   // ---- data
@@ -2554,16 +2558,26 @@ function exportView(b) {
     const intro = shortClip(b.year, 'intro'), outro = shortClip(b.year, 'outro');
     const clipTxt = (m, k) => m ? `${k} ${fmtSec(m.duration)}` : `no ${k.toLowerCase()}`;
     const heard = wordsFor(b) ? 'cues heard' : 'cues found on first use';
+    // Timing check: once the words are heard, say whether any frame deserves a look before downloading.
+    const check = h('p', {class: 'shcheck meta', role: 'status'});
+    const showCheck = cues => { const f = toCheck(cues); check.className = 'shcheck ' + (f.length ? 'bad' : 'ok'); check.textContent = f.length ? `⚠ ${checkSummary(cues)} Review timing before downloading.` : `✓ ${checkSummary(cues)}`; };
+    if (wordsFor(b)) autoCues(b).then(a => showCheck(resolveCues(b, a))).catch(() => {});
+    else check.textContent = 'Timing is checked the first time you download or review.';
     const dl = h('button', {class: 'primary dl', onclick: async () => {
       dl.disabled = true;
-      try { const {auto, note} = await ensureCues(b, sStatus); if (note) toast(note, 6000); await downloadShort(b, sStatus, resolveCues(b, auto)); drawShortBox(); }
+      try {
+        const {auto, note} = await ensureCues(b, sStatus), cues = resolveCues(b, auto), n = toCheck(cues).length;
+        if (note) toast(note, 6000);
+        await downloadShort(b, sStatus, cues); drawShortBox();
+        if (n) sStatus(`Saved ${shortName(b)} · ${n} frame${n > 1 ? 's' : ''} may be off: Review timing to check.`, true);
+      }
       catch (e) { sStatus('Couldn’t make the Short: ' + e.message, true); }
       dl.disabled = false;
     }}, icon('download'), 'Download Short (.mp4)');
     shortBox.replaceChildren(
       h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Short'),
       h('div', {class: 'meta'}, `${clipTxt(intro, 'Intro')} · frames on the voice-over · ${clipTxt(outro, 'Outro')} · ${heard}`),
-      ...(shortSupported() ? [isReadOnly(b.year) ? null : h('div', {}, tightBox(b)), dl,h('button', {class: 'dl second', onclick: () => shortModal(b)}, 'Review timing…')]
+      ...(shortSupported() ? [isReadOnly(b.year) ? null : h('div', {}, tightBox(b)), check, dl, h('button', {class: 'dl second', onclick: () => shortModal(b, drawShortBox)}, 'Review timing…')]
         : [h('p', {class: 'hint'}, 'Making the video needs WebCodecs: use a recent Chrome, Edge or Safari.')]));
   };
   drawShortBox();
@@ -2763,6 +2777,8 @@ function findCues(b, {words, env, dur}) {
   }
   // Where a name (token list) appears in a beat's script, at or after token index `from`.
   const findIn = (ts, variants, from) => { for (const v of variants) for (let k = from; k + v.length <= ts.length; k++) if (v.every((w, x) => ts[k + x].w === w)) return {k, len: v.length}; return null; };
+  // How closely a script name matched what was heard (0..1): each of its words' similarity, 0 where a word wasn't matched.
+  const nameScore = (ts, hit) => { let s = 0; for (let x = 0; x < hit.len; x++) { const j = map[ts[hit.k + x].i]; s += j >= 0 ? wsim(ts[hit.k + x].w, R[j].w) : 0; } return s / hit.len; };
   const out = {}, lastTok = {}, lastHeard = {};
   for (const fr of plan) {
     const k = fr.beatIdx, ts = beatToks[k], [w0, w1] = beatWin(k);
@@ -2774,11 +2790,11 @@ function findCues(b, {words, env, dur}) {
     } else vars = nameVariants(fr.card);
     let cue = null;
     const hit = vars.length ? findIn(ts, vars, lastTok[k] || 0) : null;
-    if (hit) { lastTok[k] = hit.k + hit.len; const tt = tokTime(ts[hit.k]); if (tt.how === 'heard' || !R.length) cue = tt; }
+    if (hit) { lastTok[k] = hit.k + hit.len; const tt = tokTime(ts[hit.k]); if (tt.how === 'heard' || !R.length) cue = tt.how === 'heard' ? {...tt, score: nameScore(ts, hit)} : tt; }
     if (!cue && R.length && vars.length) {   // not in the script (or not heard where the script says): look in what was said
       const prev = Math.max(lastHeard.t ?? -1, -1), from = R.findIndex(r => r.s > prev);
       const f = from >= 0 ? searchHeard(R, vars, from, hasMarks ? Math.max(prev, w0 - 1.5) : prev, hasMarks ? w1 + 1.5 : dur) : null;
-      if (f) cue = {t: R[f.j].s, how: 'heard'};
+      if (f) cue = {t: R[f.j].s, how: 'heard', score: Math.min(1, f.s)};
       else if (hit) cue = tokTime(ts[hit.k]);
     }
     if (cue) { cue.t = Math.max(0, cue.t - (cue.how === 'heard' ? CUE_LEAD : 0)); lastHeard.t = cue.t; }
@@ -2803,12 +2819,33 @@ const CUE_GAP = 0.1;
 function resolveCues(b, auto) {
   const plan = framePlan(b), man = b.audio?.cues || {}, ts = trimOf(b);
   let prev = -Infinity;
-  return plan.map(fr => {
-    let t = fr.kind === 'bg' ? ts.start : man[fr.key] ?? auto?.[fr.key]?.t ?? ts.start;
+  const out = plan.map(fr => {
+    const a = auto?.[fr.key], want = fr.kind === 'bg' ? ts.start : man[fr.key] ?? a?.t ?? ts.start;
+    let t = want;
     if (ts.end != null) t = Math.min(t, ts.end - 0.5);   // every frame gets at least a moment on screen
     t = Math.max(t, prev + (fr.kind === 'bg' ? 0 : CUE_GAP)); prev = t;
-    return {...fr, t, how: fr.kind === 'bg' ? 'fixed' : man[fr.key] != null ? 'moved' : auto?.[fr.key]?.how || 'guess'};
+    const how = fr.kind === 'bg' ? 'fixed' : man[fr.key] != null ? 'moved' : a?.how || 'guess';
+    return {...fr, t, how, score: a?.score, pushed: how !== 'moved' && how !== 'fixed' && t - want > 0.3};
   });
+  // What deserves a look before exporting (never a frame you placed yourself): see CHECK.
+  out.forEach((c, i) => {
+    const shown = (out[i + 1]?.t ?? ts.end ?? Infinity) - c.t;
+    c.check = c.how === 'fixed' || c.how === 'moved' ? null
+      : c.how === 'guess' ? 'not found — placed between its neighbours'
+      : c.how === 'script' ? 'not heard — estimated from the script'
+      : c.score != null && c.score < CHECK.score ? 'heard, but the match is weak'
+      : c.pushed ? 'pushed later to keep the order'
+      : shown < CHECK.brief ? `on screen for only ${shown.toFixed(1)} s` : null;
+  });
+  return out;
+}
+const CHECK = {score: 0.6, brief: 0.5};   // a mis-heard but right name scores ~0.75; exact matches 0.85–1
+const toCheck = cues => cues.filter(c => c.check);
+function checkSummary(cues) {
+  const f = toCheck(cues), n = cues.filter(c => c.kind !== 'bg').length;
+  if (!f.length) return `All ${n} frames placed where they were heard.`;
+  const named = f.slice(0, 3).map(c => `${c.label} (${c.check})`).join('; ');
+  return `${f.length} of ${n} frames to check: ${named}${f.length > 3 ? `; and ${f.length - 3} more` : ''}.`;
 }
 const trimOf = b => ({start: b.audio?.trim?.start || 0, end: b.audio?.trim?.end ?? b.audio?.duration ?? null});
 
@@ -2935,13 +2972,20 @@ async function resample(mono, rate, to) {
 // Intro/outro sound at the voice-over's loudness: gain to the same LUFS target, then the same true-peak limiter.
 // Only a level match — the voice chain (EQ, compression, de-essing) would spoil music. The uploaded clip is never changed.
 const levelCache = new Map();
+// A clip marked "Polish as voice" (Admin; for spoken clips) instead goes through the voice-over's own Polish style, as mono.
 function levelClip(c) {
   if (!c?.audio) return null;
-  const target = loudnessTarget(), ceil = POLISH.ceilingDbTP, k = `${c.path}@${c.at}|${target}`;
+  const target = loudnessTarget(), ceil = POLISH.ceilingDbTP, style = polishStyle(), k = `${c.path}@${c.at}|${target}|${c.polish ? style : 'level'}`;
   if (!levelCache.has(k)) {
     if (levelCache.size > 4) levelCache.delete(levelCache.keys().next().value);
     const a = c.audio, rate = a.sampleRate, n = a.length, C = a.numberOfChannels, src = [...Array(C)].map((_, i) => a.getChannelData(i));
     const downmix = chs => { const m = new Float32Array(n); for (const ch of chs) for (let i = 0; i < n; i++) m[i] += ch[i] / C; return m; };
+    if (c.polish) {
+      const {out, report} = polishAudio(downmix(src), rate, {...POLISH, preset: style, targetLufs: target});
+      const buffer = new AudioBuffer({length: out.length, numberOfChannels: 1, sampleRate: rate}); buffer.copyToChannel(out, 0);
+      levelCache.set(k, {buffer, inL: report.inLufs, outL: report.outLufs, gainDb: report.gainDb, polished: true});
+      return levelCache.get(k);
+    }
     const inL = lufs(downmix(src), rate);   // the voice is mono played on both sides, so compare like with like
     let out = src, outL = inL, gainDb = 0;
     if (inL > -60) {   // a clip that's silent (or nearly) is left alone
@@ -2959,9 +3003,9 @@ function levelClip(c) {
   return levelCache.get(k);
 }
 // Tighten pauses (Short only): silences longer than maxGap are shortened to keepGap, split evenly either side of the cut,
-// and the silence before the first word and after the last is trimmed. Cuts crossfade over 10 ms. `map` takes a time in the
+// and the silence before the first word and after the last is trimmed (or, before it, padded to TIGHT.lead). Cuts crossfade over 10 ms. `map` takes a time in the
 // voice-over (seconds from the trim start) to the tightened one, so cues on the take's clock follow their words; `inv` goes back.
-const TIGHT = {maxGap: 0.6, keepGap: 0.35, lead: 0.15, tail: 0.1, pad: 0.06, xf: 0.01};
+const TIGHT = {maxGap: 0.6, keepGap: 0.35, lead: 0.4, tail: 0.1, pad: 0.06, xf: 0.01};
 const tightOn = a => a?.tighten !== false;
 const tightCache = new WeakMap();
 function tighten(vt, on) {
@@ -2984,11 +3028,12 @@ function tighten(vt, on) {
     i = j - 1;
   }
   if (len - end > TIGHT.tail + 0.05) cuts.push([end + TIGHT.tail, len]);
-  if (!cuts.length) { tightCache.set(vt.data, none); return none; }
+  const pre = Math.max(0, TIGHT.lead - f * hop);   // a take trimmed tight still gets a breath after the intro
+  if (!cuts.length && pre < 0.02) { tightCache.set(vt.data, none); return none; }
   // kept segments (seconds in the voice-over) and where each starts in the output; each join overlaps by the crossfade
   const X = Math.round(TIGHT.xf * rate), segs = [];
   let s = 0; for (const [a, z] of cuts) { if (a > s) segs.push({s, e: a}); s = z; } if (s < len) segs.push({s, e: len});
-  let total = 0; segs.forEach((g, k) => { g.a = Math.round(g.s * rate); g.b = Math.round(g.e * rate); g.o = k ? total - X : 0; total = g.o + (g.b - g.a); });
+  let total = Math.round(pre * rate); segs.forEach((g, k) => { g.a = Math.round(g.s * rate); g.b = Math.round(g.e * rate); g.o = k ? total - X : total; total = g.o + (g.b - g.a); });
   const out = new Float32Array(total), d = vt.data;
   segs.forEach((g, k) => {
     for (let i = g.a; i < g.b; i++) {
@@ -2996,10 +3041,10 @@ function tighten(vt, on) {
       if (k && j < X) { const w = (j + 0.5) / X; out[p] = out[p] * (1 - w) + d[i] * w; } else out[p] = d[i];
     }
   });
-  for (let i = 0; i < X && i < total; i++) { const w = (i + 0.5) / X; out[i] *= w; out[total - 1 - i] *= w; }   // no click at either end
+  for (let i = 0; i < X && i < total; i++) { const w = (i + 0.5) / X; out[segs[0].o + i] *= w; out[total - 1 - i] *= w; }   // no click at either end
   segs.forEach(g => { g.os = g.o / rate; g.oe = (g.o + g.b - g.a) / rate; });
   const map = t => { for (const g of segs) { if (t < g.s) return g.os; if (t < g.e) return g.os + t - g.s; } return total / rate; };
-  const inv = u => { for (const g of segs) if (u < g.oe) return g.s + Math.max(0, u - g.os); return len; };
+  const inv = u => { for (const g of segs) if (u < g.oe) return g.s + Math.max(0, u - g.os); return len; };   // the added lead maps to the start
   const r = {data: out, cuts, map, inv, len: total / rate, saved: len - total / rate};
   tightCache.set(vt.data, r);
   return r;
@@ -3072,7 +3117,7 @@ async function pickConfigs() {
 // Lengths of the three parts and the overall plan for a brew; shared by the review window, the Export panel and the render.
 async function shortParts(b) {
   const vt = await voiceTrack(b), introM = shortClip(b.year, 'intro'), outroM = shortClip(b.year, 'outro');
-  const [intro, outro] = await Promise.all([introM && loadClip(introM), outroM && loadClip(outroM)]);
+  const [intro, outro] = (await Promise.all([introM && loadClip(introM), outroM && loadClip(outroM)])).map((c, i) => c && {...c, polish: !![introM, outroM][i].polish});
   const tp = tighten(vt, tightOn(b.audio));
   const I = intro?.duration || 0, D = tp.len + SHORT.tail, O = outro?.duration || 0;
   return {vt, tp, intro, outro, I, D, O, total: I + D + O};
@@ -3169,7 +3214,7 @@ function previewClip(m) {
 
 /* The review window: a 9:16 preview, the voice-over with a marker per frame (drag to move; double-click to put back),
    and the same cues as a list with editable times for the keyboard. Adjusted cues are saved in brew.audio.cues. */
-function shortModal(b) {
+function shortModal(b, onClosed) {
   const bp = pathFor(b.year, b.day), plan = framePlan(b);
   let auto = null, cues = [], vt = null, tp = null, stills = null, parts = null, play = null, head = 0, raf = 0, busy = false, closed = false, drag = null, hoverT = null;
   const ts = () => vt.start, te = () => vt.start + vt.data.length / vt.rate;
@@ -3195,7 +3240,7 @@ function shortModal(b) {
         h('div', {class: 'shwbox', style: 'margin-top:10px'}, wave, tip),
         h('div', {class: 'shbar'}, playBtn, timeEl, h('div', {class: 'spacer'}), isReadOnly(b.year) ? null : tightBox(b, () => { stopPlay(); updParts(); }), resetBtn, listenBtn),
         list)),
-    h('div', {class: 'shfoot'}, dlBtn, status)), true, () => { closed = true; stopPlay(); cancelAnimationFrame(raf); stills?.forEach(s => s.close()); });
+    h('div', {class: 'shfoot'}, dlBtn, status)), true, () => { closed = true; stopPlay(); cancelAnimationFrame(raf); stills?.forEach(s => s.close()); onClosed?.(); });
   const pctx = preview.getContext('2d');
 
   function refresh() {
@@ -3211,8 +3256,9 @@ function shortModal(b) {
       h('button', {class: 'lbl', title: 'Show this frame', onclick: () => seek(c.t + 0.01)}, h('small', {}, c.beat), c.label),
       h('input', {type: 'number', step: '0.05', min: '0', value: (c.t - ts()).toFixed(2), 'aria-label': `${c.label}: seconds into the voice-over`,
         onchange: e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) setCue(i, ts() + v); }}),
-      h('span', {class: 'how ' + c.how, title: {heard: 'Placed where the name was heard', script: 'Estimated from the script (not heard)', guess: 'Not found — placed between its neighbours', moved: 'Adjusted by you'}[c.how] || ''},
-        {heard: 'heard', script: 'estimate', guess: 'guess', moved: 'moved', fixed: ''}[c.how]),
+      h('span', {class: 'how ' + c.how + (c.check ? ' check' : ''), title: c.check ? `Check this one: ${c.check}` : {heard: 'Placed where the name was heard', moved: 'Adjusted by you'}[c.how] || ''},
+        c.check ? h('span', {class: 'sr'}, 'Check: ') : null,
+        c.check ? {guess: 'guess', script: 'estimate'}[c.how] || (c.score < CHECK.score ? 'weak' : c.pushed ? 'pushed' : 'brief') : {heard: 'heard', moved: 'moved', fixed: ''}[c.how]),
       c.how === 'moved' ? h('button', {class: 'icon', title: `Put ${c.label} back where it was placed automatically`, onclick: () => resetCue(i)}, icon('undo')) : h('span'))));
   }
   function setCue(i, t, commit = true) {
@@ -3253,7 +3299,7 @@ function shortModal(b) {
       const cx = x(c.t), on = i === ci || drag?.i === i, row = cx - tw / 2 > rowEnd[0] + dpr || cx - tw / 2 <= rowEnd[1] + dpr ? 0 : 1;   // close cues stack in two rows
       rowEnd[row] = cx + tw / 2;
       const ty = 2 * dpr + row * (th + 2 * dpr);
-      g.fillStyle = c.how === 'moved' ? '#d9a441' : on ? '#f2ce7e' : 'rgba(217,164,65,.6)';
+      g.fillStyle = c.check ? (on ? '#f7a3a5' : '#f2777a') : c.how === 'moved' ? '#d9a441' : on ? '#f2ce7e' : 'rgba(217,164,65,.6)';
       g.fillRect(cx - dpr / 2, ty + th, Math.max(1, dpr), Hd - ty - th);
       g.beginPath(); if (g.roundRect) g.roundRect(cx - tw / 2, ty, tw, th, 3 * dpr); else g.rect(cx - tw / 2, ty, tw, th); g.fill();
       g.fillStyle = '#1c1405'; g.font = `600 ${9.5 * dpr}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pad2(i), cx, ty + th / 2 + 0.5 * dpr);
@@ -3311,8 +3357,7 @@ function shortModal(b) {
     const r = await ensureCues(b, t => !closed && setStatus(t), force);
     if (closed) return;
     auto = r.auto; refresh(); busy = false; listenBtn.disabled = dlBtn.disabled = false;
-    const n = cues.filter(c => c.how === 'heard').length, all = cues.filter(c => c.kind !== 'bg').length;
-    setStatus(r.note || `${n} of ${all} frames placed where they were heard${n < all ? ' — check the others' : ''}.`, !!r.note);
+    setStatus(r.note || checkSummary(cues), !!r.note || toCheck(cues).length > 0);
   }
   async function updParts() {
     tp = tighten(vt, tightOn(b.audio));
@@ -3334,7 +3379,7 @@ function shortModal(b) {
       stills = await frameStills(b, plan, 1 / 3);
       auto = await autoCues(b); refresh();
       new ResizeObserver(() => paint()).observe(wave);
-      if (wordsFor(b)) setStatus(`${cues.filter(c => c.how === 'heard').length} of ${cues.length - 1} frames placed where they were heard.`);
+      if (wordsFor(b)) setStatus(checkSummary(cues), toCheck(cues).length > 0);
       else await listen(false);
     } catch (e) { setStatus('Couldn’t load: ' + e.message, true); }
   })();
