@@ -1163,11 +1163,12 @@ function encodeWav(pcm, rate) {
   for (let i = 0, o = 44; i < pcm.length; i++, o += 2) { const x = Math.max(-1, Math.min(1, pcm[i])); v.setInt16(o, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
   return new Uint8Array(buf);
 }
-// Silence each key press: from just before key-down to a little after key-up (mic latency), with short fades.
+// Silence each key press: from just before key-down to after the key-up click has reached the recording.
+// (Measured on a real take: the release click lands ~100 ms after key-up and rings ~50 ms, so allow 200 ms.)
 function cleanClicks(pcm, rate, clicks) {
   const out = pcm.slice(), f = Math.round(rate * 0.008);
   for (const [a, b] of clicks || []) {
-    const s = Math.max(0, Math.round((a - 0.02) * rate)), e = Math.min(out.length, Math.round((b + 0.12) * rate));
+    const s = Math.max(0, Math.round((a - 0.02) * rate)), e = Math.min(out.length, Math.round((b + 0.2) * rate));
     for (let i = s; i < e; i++) out[i] *= i - s < f ? 1 - (i - s) / f : e - i < f ? 1 - (e - i) / f : 0;
   }
   return out;
