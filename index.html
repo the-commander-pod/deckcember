@@ -133,8 +133,13 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .tile.drop-before::before{content:"";position:absolute;left:-8px;top:0;height:calc(var(--tile)*1.393);width:3px;border-radius:2px;background:var(--accent)}
 .tiles.drop-end::after{content:"";width:3px;height:calc(var(--tile)*1.393);border-radius:2px;background:var(--accent)}
 .tile.dragging{opacity:.35}
-.adder{width:220px;align-self:center}
-.tiles .adder.alone{width:min(360px,100%)}
+.slot{position:relative;width:var(--tile);aspect-ratio:488/680;flex:none;border-radius:4.8%/3.45%;border:1.5px dashed var(--line);color:var(--faint);cursor:pointer;outline:none;transition:border-color .15s,color .15s,background .15s}
+.slot:hover,.slot:focus-visible,.slot.open,.tiles.over .slot{border-color:var(--accent);color:var(--accent-hi);background:rgba(217,164,65,.05)}
+.slot-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:500;text-align:center;padding:8px}
+.slot-in svg.i{width:22px;height:22px}
+.slot-pop{position:absolute;top:calc(100% + 8px);left:0;width:300px;z-index:30;background:var(--raised);border:1px solid var(--line);border-radius:10px;padding:8px;box-shadow:0 18px 40px -10px rgba(0,0,0,.75);cursor:default;color:var(--text);font-weight:400}
+.slot-pop .search input{background:var(--surface)}
+.slot.drop-before::before{content:"";position:absolute;left:-8px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--accent)}
 .search{position:relative}
 .search input{width:100%;padding-left:32px}
 .search .si{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
@@ -687,7 +692,7 @@ function buildView(b, ro) {
   out.append(h('section', {class: 'beat'},
     beatHead(2, h('span', {class: 't'}, b.commanders.length > 1 ? 'Commanders' : 'Commander')),
     h('div', {class: 'beat-body'},
-      zone(b, 'cmd', b.commanders, idx, ro, b.commanders.length < 2 ? (b.commanders.length ? 'Add a partner…' : 'Search or drop a commander…') : null),
+      zone(b, 'cmd', b.commanders, idx, ro, b.commanders.length < 2 ? (b.commanders.length ? 'Add partner' : 'Add commander') : null),
       text(b.commanderScript, v => b.commanderScript = v, {class: 'say', rows: 3, placeholder: 'What you say while the commander is on screen…'}))));
 
   b.groups.forEach((g, gi) => {
@@ -700,7 +705,7 @@ function buildView(b, ro) {
           h('button', {class: 'icon', title: 'Move down', disabled: gi === b.groups.length - 1, onclick: () => moveGroup(b, gi, 1)}, icon('down')),
           h('button', {class: 'icon', title: 'Delete category', onclick: () => deleteGroup(b, gi)}, icon('x')))),
       h('div', {class: 'beat-body'},
-        zone(b, gi, g.cards, idx, ro, 'Search or drop a card…'),
+        zone(b, gi, g.cards, idx, ro, 'Add card'),
         text(g.script, v => g.script = v, {class: 'say', rows: 3, placeholder: 'What you say while these cards are on screen…'}))));
   });
   if (!ro) out.append(h('button', {class: 'addcat', onclick: () => { b.groups.push({id: gid(), label: '', script: '', cards: []}); touch(); renderMain(); setTimeout(() => { const ins = document.querySelectorAll('.glabel'); ins[ins.length - 1]?.focus(); }); }}, icon('plus'), 'Add category'));
@@ -730,7 +735,7 @@ function zone(b, z, cards, idx, ro, addPlaceholder) {
   const el = h('div', {class: 'tiles'});
   cards.forEach((c, ci) => el.append(tile(b, z, c, ci, idx, ro)));
   if (ro) { if (!cards.length) el.append(h('div', {class: 'meta'}, 'No cards')); return el; }
-  if (addPlaceholder) el.append(h('div', {class: 'adder' + (cards.length ? '' : ' alone')}, searchBox(addPlaceholder, c => addCard(b, z, c))));
+  if (addPlaceholder) el.append(addSlot(addPlaceholder, c => addCard(b, z, c)));
   const clear = () => { el.classList.remove('over', 'drop-end'); el.querySelectorAll('.drop-before').forEach(t => t.classList.remove('drop-before')); };
   const indexAt = e => {
     const ts = [...el.querySelectorAll('.tile')];
@@ -739,8 +744,8 @@ function zone(b, z, cards, idx, ro, addPlaceholder) {
   };
   el.addEventListener('dragover', e => {
     e.preventDefault(); clear(); el.classList.add('over');
-    const i = indexAt(e), ts = el.querySelectorAll('.tile');
-    if (i < ts.length) ts[i].classList.add('drop-before'); else if (ts.length) el.classList.add('drop-end');
+    const i = indexAt(e), ts = el.querySelectorAll('.tile'), slot = el.querySelector('.slot');
+    if (i < ts.length) ts[i].classList.add('drop-before'); else if (slot) slot.classList.add('drop-before'); else if (ts.length) el.classList.add('drop-end');
   });
   el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) clear(); });
   el.addEventListener('drop', async e => {
@@ -759,6 +764,26 @@ function zone(b, z, cards, idx, ro, addPlaceholder) {
     catch (err) { toast('Scryfall lookup failed: ' + err.message); }
   });
   return el;
+}
+
+// The last spot in every row: an empty card outline. Click it (or press Enter) to search; drop a card on it to add.
+function addSlot(label, onPick) {
+  const slot = h('div', {class: 'slot', tabindex: '0', role: 'button', title: `${label} — search, or drop a card from Scryfall`},
+    h('div', {class: 'slot-in'}, icon('plus'), h('span', {}, label)));
+  let pop = null;
+  const outside = e => { if (pop && !slot.contains(e.target)) close(); };
+  const close = () => { pop?.remove(); pop = null; slot.classList.remove('open'); document.removeEventListener('mousedown', outside); };
+  const open = () => {
+    if (pop) return;
+    pop = h('div', {class: 'slot-pop'}, searchBox('Search for a card…', c => { close(); onPick(c); }));
+    pop.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); slot.focus(); } });
+    slot.append(pop); slot.classList.add('open');
+    pop.querySelector('input').focus();
+    document.addEventListener('mousedown', outside);
+  };
+  slot.addEventListener('click', e => { if (!pop?.contains(e.target)) open(); });
+  slot.addEventListener('keydown', e => { if (e.target === slot && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } });
+  return slot;
 }
 
 // Card tile: the card itself, actions in a bar over the bottom on hover, and any repeat note underneath (never on the card).
@@ -784,9 +809,10 @@ function searchBox(placeholder, onPick, initial) {
   const wrap = h('div', {class: 'search'});
   const input = h('input', {placeholder, value: initial || ''});
   let dd = null, items = [], on = -1, timer, seq = 0;
-  const close = () => { dd?.remove(); dd = null; on = -1; };
+  const hide = () => { dd?.remove(); dd = null; };
+  const close = () => { hide(); on = -1; };
   const draw = () => {
-    close(); if (!items.length) return;
+    hide(); if (!items.length) return;
     dd = h('div', {class: 'dd'}, ...items.map((n, i) => h('div', {class: i === on ? 'on' : '', onmousedown: e => { e.preventDefault(); pick(n); }}, n)));
     wrap.append(dd);
   };
