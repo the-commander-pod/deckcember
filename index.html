@@ -1401,7 +1401,7 @@ function recordView(b) {
   let pcm = null, rate = 0, buffer = null;               // recorded take (pcm) or uploaded file (buffer)
   let markers = clone(b.audio?.markers || []), clicks = clone(b.audio?.clicks || []);
   let cursor = 0, base = null, recStart = 0, peaks = null, saving = false, keyDownAt = null, countTimer = null, raf = 0;
-  let centerSig = '', takeVer = 0, pressAt = null;
+  let centerSig = '', takeVer = 0, pressAt = null, loading = !!b.audio?.path;
   let undo = null, hoverT = null, dragging = false, peakHold = 0, peakHoldAt = 0, clipped = false, quietSince = 0, loudest = 0, quietWarned = false, saveFailed = false;
   const LIVE_WINDOW = 20;                                 // seconds visible while recording; the view scrolls instead of rescaling
   const uploaded = () => !!b.audio?.uploaded;
@@ -1561,7 +1561,8 @@ function recordView(b) {
     g.clearRect(0, 0, W, H);
     if (!dur && mode !== 'rec') {
       g.fillStyle = 'rgba(164,156,140,.55)'; g.font = `${12 * dpr}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(ro ? 'No recording' : mode === 'armed' ? 'Ready — press Enter to start recording' : 'No recording yet — Arm to get ready, then Enter to record', W / 2, mid); return;
+      // centred in the whole bar (there's no beat lane to make room for yet)
+      g.fillText(loading ? 'Loading recording…' : ro ? 'No recording' : mode === 'armed' ? 'Ready — press Enter to start recording' : 'No recording yet — Arm to get ready, then Enter to record', W / 2, H / 2); return;
     }
     const x = t => xOf(t, W), head = headTime(), [v0, v1] = view();
     // beat regions: alternating bands, the current beat a little brighter, names in the lane above
@@ -1650,7 +1651,7 @@ function recordView(b) {
     if (mode === 'read') {
       if (hasTake()) kids.push(btn([icon('back')], 'icon', () => { setCursor(0); go(beatAt(0)); }, 'Cursor to start (Home)'),
         btn([icon('play'), 'Play'], 'primary', togglePlay, 'Play from the cursor (P)'));
-      if (!ro) kids.push(btn([h('span', {class: 'ring'}), hasTake() ? 'Arm' : 'Arm to record'], hasTake() ? 'armbtn' : 'armbtn solo', arm, 'Open the mic and get ready (Enter)'));
+      if (!ro && !loading) kids.push(btn([h('span', {class: 'ring'}), hasTake() ? 'Arm' : 'Arm to record'], hasTake() ? 'armbtn' : 'armbtn solo', arm, 'Open the mic and get ready (Enter)'));   // not until an existing take has loaded
       if (saveFailed && pcm) kids.push(btn(['Retry save'], 'recbtn', saveTake, 'The last save didn’t reach the repo — try again'));
       if (undo && !ro) kids.push(btn([icon('undo'), 'Undo'], 'ghost', doUndo, 'Undo the last recording (⌘Z)'));
     } else if (mode === 'armed') {
@@ -1702,7 +1703,7 @@ function recordView(b) {
   // ---------- arming, recording, saving
   let arming = false;
   async function arm() {
-    if (ro || mode !== 'read' || arming) return;
+    if (ro || mode !== 'read' || arming || loading) return;   // never record over a take that hasn't finished loading
     arming = true;
     try { await micOpen(); fillDevices(); }
     catch (e) { arming = false; setStatus(e.name === 'NotAllowedError' ? 'Microphone blocked — allow it in the browser’s site settings' : 'No microphone available', true); return; }
@@ -1803,6 +1804,7 @@ function recordView(b) {
       cursor = duration();   // parked at the end: Arm continues the take, Play starts from the top
       setStatus(b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`);
     } catch (e) { setStatus('Couldn’t load the recording: ' + e.message, true); }
+    loading = false;
     paint();
   }
   async function fillDevices() {
