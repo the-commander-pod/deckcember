@@ -2563,7 +2563,7 @@ function exportView(b) {
     shortBox.replaceChildren(
       h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Short'),
       h('div', {class: 'meta'}, `${clipTxt(intro, 'Intro')} · frames on the voice-over · ${clipTxt(outro, 'Outro')} · ${heard}`),
-      ...(shortSupported() ? [dl, h('button', {class: 'dl second', onclick: () => shortModal(b)}, 'Review timing…')]
+      ...(shortSupported() ? [isReadOnly(b.year) ? null : h('div', {}, tightBox(b)), dl,h('button', {class: 'dl second', onclick: () => shortModal(b)}, 'Review timing…')]
         : [h('p', {class: 'hint'}, 'Making the video needs WebCodecs: use a recent Chrome, Edge or Safari.')]));
   };
   drawShortBox();
@@ -2932,6 +2932,78 @@ async function resample(mono, rate, to) {
   buf.copyToChannel(mono, 0); const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.start();
   return (await ctx.startRendering()).getChannelData(0);
 }
+// Intro/outro sound at the voice-over's loudness: gain to the same LUFS target, then the same true-peak limiter.
+// Only a level match — the voice chain (EQ, compression, de-essing) would spoil music. The uploaded clip is never changed.
+const levelCache = new Map();
+function levelClip(c) {
+  if (!c?.audio) return null;
+  const target = loudnessTarget(), ceil = POLISH.ceilingDbTP, k = `${c.path}@${c.at}|${target}`;
+  if (!levelCache.has(k)) {
+    if (levelCache.size > 4) levelCache.delete(levelCache.keys().next().value);
+    const a = c.audio, rate = a.sampleRate, n = a.length, C = a.numberOfChannels, src = [...Array(C)].map((_, i) => a.getChannelData(i));
+    const downmix = chs => { const m = new Float32Array(n); for (const ch of chs) for (let i = 0; i < n; i++) m[i] += ch[i] / C; return m; };
+    const inL = lufs(downmix(src), rate);   // the voice is mono played on both sides, so compare like with like
+    let out = src, outL = inL, gainDb = 0;
+    if (inL > -60) {   // a clip that's silent (or nearly) is left alone
+      gainDb = Math.max(-30, Math.min(24, target - inL));
+      for (let pass = 0; pass < 3; pass++) {   // later passes make up what the limiter took off
+        const g = fromDb(gainDb); out = src.map(ch => { const x = new Float32Array(n); for (let i = 0; i < n; i++) x[i] = ch[i] * g; tpLimit(x, rate, ceil); return x; });
+        outL = lufs(downmix(out), rate);
+        if (Math.abs(target - outL) < 0.5 || gainDb >= 24) break;
+        gainDb = Math.min(24, gainDb + target - outL);
+      }
+    }
+    const buffer = new AudioBuffer({length: n, numberOfChannels: C, sampleRate: rate}); out.forEach((x, i) => buffer.copyToChannel(x, i));
+    levelCache.set(k, {buffer, inL, outL, gainDb});
+  }
+  return levelCache.get(k);
+}
+// Tighten pauses (Short only): silences longer than maxGap are shortened to keepGap, split evenly either side of the cut,
+// and the silence before the first word and after the last is trimmed. Cuts crossfade over 10 ms. `map` takes a time in the
+// voice-over (seconds from the trim start) to the tightened one, so cues on the take's clock follow their words; `inv` goes back.
+const TIGHT = {maxGap: 0.6, keepGap: 0.35, lead: 0.15, tail: 0.1, pad: 0.06, xf: 0.01};
+const tightOn = a => a?.tighten !== false;
+const tightCache = new WeakMap();
+function tighten(vt, on) {
+  const rate = vt.rate, len = vt.data.length / rate;
+  const none = {data: vt.data, cuts: [], map: t => t, inv: t => t, len, saved: 0};
+  if (!on) return none;
+  if (tightCache.has(vt.data)) return tightCache.get(vt.data);
+  const {db, hop, thr} = speechEnv(vt.data, rate), n = db.length, padF = Math.round(TIGHT.pad / hop);
+  const voiced = new Uint8Array(n);   // widened a little, so word onsets and soft endings are never cut
+  for (let i = 0; i < n; i++) if (db[i] > thr) for (let j = Math.max(0, i - padF), z = Math.min(n - 1, i + padF); j <= z; j++) voiced[j] = 1;
+  const f = voiced.indexOf(1), l = voiced.lastIndexOf(1);
+  if (f < 0) { tightCache.set(vt.data, none); return none; }
+  const cuts = [], end = (l + 1) * hop;
+  if (f * hop > TIGHT.lead + 0.05) cuts.push([0, f * hop - TIGHT.lead]);
+  for (let i = f; i <= l; i++) {
+    if (voiced[i]) continue;
+    let j = i; while (j <= l && !voiced[j]) j++;
+    const a = i * hop, z = j * hop;
+    if (z - a > TIGHT.maxGap) cuts.push([a + TIGHT.keepGap / 2, z - TIGHT.keepGap / 2]);
+    i = j - 1;
+  }
+  if (len - end > TIGHT.tail + 0.05) cuts.push([end + TIGHT.tail, len]);
+  if (!cuts.length) { tightCache.set(vt.data, none); return none; }
+  // kept segments (seconds in the voice-over) and where each starts in the output; each join overlaps by the crossfade
+  const X = Math.round(TIGHT.xf * rate), segs = [];
+  let s = 0; for (const [a, z] of cuts) { if (a > s) segs.push({s, e: a}); s = z; } if (s < len) segs.push({s, e: len});
+  let total = 0; segs.forEach((g, k) => { g.a = Math.round(g.s * rate); g.b = Math.round(g.e * rate); g.o = k ? total - X : 0; total = g.o + (g.b - g.a); });
+  const out = new Float32Array(total), d = vt.data;
+  segs.forEach((g, k) => {
+    for (let i = g.a; i < g.b; i++) {
+      const p = g.o + i - g.a, j = i - g.a;
+      if (k && j < X) { const w = (j + 0.5) / X; out[p] = out[p] * (1 - w) + d[i] * w; } else out[p] = d[i];
+    }
+  });
+  for (let i = 0; i < X && i < total; i++) { const w = (i + 0.5) / X; out[i] *= w; out[total - 1 - i] *= w; }   // no click at either end
+  segs.forEach(g => { g.os = g.o / rate; g.oe = (g.o + g.b - g.a) / rate; });
+  const map = t => { for (const g of segs) { if (t < g.s) return g.os; if (t < g.e) return g.os + t - g.s; } return total / rate; };
+  const inv = u => { for (const g of segs) if (u < g.oe) return g.s + Math.max(0, u - g.os); return len; };
+  const r = {data: out, cuts, map, inv, len: total / rate, saved: len - total / rate};
+  tightCache.set(vt.data, r);
+  return r;
+}
 // Whisper in the browser (transformers.js, ONNX on WebAssembly). The ~77 MB model downloads once and stays in the browser cache.
 async function hearWords(b, onStatus) {
   ASR.status = onStatus;
@@ -3001,21 +3073,24 @@ async function pickConfigs() {
 async function shortParts(b) {
   const vt = await voiceTrack(b), introM = shortClip(b.year, 'intro'), outroM = shortClip(b.year, 'outro');
   const [intro, outro] = await Promise.all([introM && loadClip(introM), outroM && loadClip(outroM)]);
-  const I = intro?.duration || 0, D = vt.data.length / vt.rate + SHORT.tail, O = outro?.duration || 0;
-  return {vt, intro, outro, I, D, O, total: I + D + O};
+  const tp = tighten(vt, tightOn(b.audio));
+  const I = intro?.duration || 0, D = tp.len + SHORT.tail, O = outro?.duration || 0;
+  return {vt, tp, intro, outro, I, D, O, total: I + D + O};
 }
 async function renderShort(b, {cues, onProgress, cancelled = () => false}) {
-  const t0 = performance.now(), {vc, ac} = await pickConfigs(), parts = await shortParts(b), {vt, intro, outro, I, D, O, total} = parts;
+  const t0 = performance.now(), {vc, ac} = await pickConfigs(), parts = await shortParts(b), {vt, tp, intro, outro, I, D, O, total} = parts;
   const plan = framePlan(b);
+  cues = cues.map(c => ({...c, t: vt.start + tp.map(c.t - vt.start)}));   // onto the tightened clock
   onProgress?.('Drawing the frames…');
   const stills = await frameStills(b, plan);
   // ---- audio: intro sound, the voice-over, outro sound, mixed to 48 kHz stereo
   onProgress?.('Mixing the audio…');
   const mix = new OfflineAudioContext(2, Math.ceil(total * SHORT.rate), SHORT.rate);
   const add = (buf, at, len) => { const s = mix.createBufferSource(); s.buffer = buf; s.connect(mix.destination); s.start(at, 0, len); };
-  if (intro?.audio) add(intro.audio, 0, I);
-  const vb = mix.createBuffer(1, vt.data.length, vt.rate); vb.copyToChannel(vt.data, 0); add(vb, I);
-  if (outro?.audio) add(outro.audio, I + D, O);
+  const ia = levelClip(intro), oa = levelClip(outro);
+  if (ia) add(ia.buffer, 0, I);
+  const vb = mix.createBuffer(1, tp.data.length, vt.rate); vb.copyToChannel(tp.data, 0); add(vb, I);
+  if (oa) add(oa.buffer, I + D, O);
   const pcm = await mix.startRendering();
   // ---- encoders
   const vSamples = [], aSamples = []; let vDesc = null, aDesc = null, err = null;
@@ -3059,7 +3134,16 @@ async function renderShort(b, {cues, onProgress, cancelled = () => false}) {
 }
 const shortName = b => `Deckcember-${b.year}-D${pad2(b.day)}-${slug(b.prompt) || 'brew'}-short.mp4`;
 const fmtSec = s => `${s.toFixed(1)} s`;
-function shortSummary(p) { return `${p.I ? `Intro ${fmtSec(p.I)} + ` : ''}voice ${fmtSec(p.D)}${p.O ? ` + outro ${fmtSec(p.O)}` : ''} = ${fmtSec(p.total)}`; }
+function shortSummary(p) {
+  const cut = p.tp?.saved > 0.05 ? ` (${fmtSec(p.tp.saved)} of pauses cut)` : '';
+  return `${p.I ? `Intro ${fmtSec(p.I)} + ` : ''}voice ${fmtSec(p.D)}${cut}${p.O ? ` + outro ${fmtSec(p.O)}` : ''} = ${fmtSec(p.total)}`;
+}
+// The "Tighten pauses" switch (Export and the review window), saved per brew as audio.tighten.
+function tightBox(b, onChange) {
+  return h('label', {class: 'chk', style: 'margin-top:8px', title: `Shortens pauses over ${TIGHT.maxGap} s to ${TIGHT.keepGap} s and trims silence before and after the voice-over — in the Short only`},
+    h('input', {type: 'checkbox', checked: tightOn(b.audio), onchange: e => { b.audio.tighten = e.target.checked; touch(pathFor(b.year, b.day)); onChange?.(); }}),
+    'Tighten pauses');
+}
 // Hear the words if this take hasn't been heard yet (saved in the brew), then place the cues. Falls back to estimates.
 async function ensureCues(b, setStatus, force) {
   let note = '';
@@ -3087,7 +3171,7 @@ function previewClip(m) {
    and the same cues as a list with editable times for the keyboard. Adjusted cues are saved in brew.audio.cues. */
 function shortModal(b) {
   const bp = pathFor(b.year, b.day), plan = framePlan(b);
-  let auto = null, cues = [], vt = null, stills = null, parts = null, play = null, head = 0, raf = 0, busy = false, closed = false, drag = null, hoverT = null;
+  let auto = null, cues = [], vt = null, tp = null, stills = null, parts = null, play = null, head = 0, raf = 0, busy = false, closed = false, drag = null, hoverT = null;
   const ts = () => vt.start, te = () => vt.start + vt.data.length / vt.rate;
   const preview = h('canvas', {class: 'shprev', width: 360, height: 640, role: 'img', 'aria-label': 'Preview of the Short at the playhead'});
   const wave = h('canvas', {class: 'shwave', role: 'img', 'aria-label': 'Voice-over with a marker for each frame. Drag a marker to move it; the list below has the same times.'});
@@ -3103,13 +3187,13 @@ function shortModal(b) {
   const setStatus = (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; };
   const md = modal(h('div', {},
     h('div', {class: 'mh'}, h('h2', {}, 'Final Short'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
-    h('div', {class: 'meta'}, `Day ${b.day} · ${b.prompt || 'Untitled'} · each frame cuts in as its card is named. Drag a marker, or type a time, to adjust.`),
+    h('div', {class: 'meta'}, `Day ${b.day} · ${b.prompt || 'Untitled'} · each frame cuts in as its card is named. Drag a marker, or type a time, to adjust.`, tightOn(b.audio) ? ' Hatched pauses are shortened in the Short.' : ''),
     h('div', {class: 'short'},
       h('div', {}, preview),
       h('div', {style: 'min-width:0'},
         summary,
         h('div', {class: 'shwbox', style: 'margin-top:10px'}, wave, tip),
-        h('div', {class: 'shbar'}, playBtn, timeEl, h('div', {class: 'spacer'}), resetBtn, listenBtn),
+        h('div', {class: 'shbar'}, playBtn, timeEl, h('div', {class: 'spacer'}), isReadOnly(b.year) ? null : tightBox(b, () => { stopPlay(); updParts(); }), resetBtn, listenBtn),
         list)),
     h('div', {class: 'shfoot'}, dlBtn, status)), true, () => { closed = true; stopPlay(); cancelAnimationFrame(raf); stills?.forEach(s => s.close()); });
   const pctx = preview.getContext('2d');
@@ -3157,6 +3241,12 @@ function shortModal(b) {
       g.fillStyle = 'rgba(164,156,140,.55)'; g.font = `500 ${9.5 * dpr}px "JetBrains Mono", monospace`; g.textBaseline = 'bottom'; g.textAlign = 'left'; g.fillText(bs[m.beat]?.label || '', Math.max(0, a) + 4 * dpr, Hd - 3 * dpr); });
     if (!peaks) peaks = peaksOf(vt.data, 2400);
     for (let px = 0; px < Wd; px++) { const p = peaks[Math.min(peaks.length - 1, Math.floor(px / Wd * peaks.length))] || 0, a2 = Math.max(dpr, p * amp); g.fillStyle = tOf(px, Wd) <= head && play ? '#cfc6b6' : '#6a6377'; g.fillRect(px, mid - a2, 1, a2 * 2); }
+    for (const [c0, c1] of tp?.cuts || []) {   // pauses the Short leaves out: dimmed and hatched, and playback skips them
+      const a = x(ts() + c0), z = x(ts() + c1); g.fillStyle = 'rgba(14,12,20,.6)'; g.fillRect(a, lane, z - a, Hd - lane);
+      g.save(); g.beginPath(); g.rect(a, lane, z - a, Hd - lane); g.clip(); g.strokeStyle = 'rgba(207,198,182,.5)'; g.lineWidth = dpr;
+      for (let q = a - (Hd - lane); q < z; q += 6 * dpr) { g.beginPath(); g.moveTo(q, Hd); g.lineTo(q + (Hd - lane), lane); g.stroke(); }
+      g.restore();
+    }
     const ci = curIdx(), rowEnd = [-1e9, -1e9], th = 14 * dpr, tw = 18 * dpr;
     cues.forEach((c, i) => {
       if (c.kind === 'bg') return;
@@ -3206,12 +3296,12 @@ function shortModal(b) {
     if (play) return stopPlay();
     if (!vt) return;
     const ctx = actx(); ctx.resume();
-    if (head >= te() - 0.05) head = ts();
-    const buf = ctx.createBuffer(1, vt.data.length, vt.rate); buf.copyToChannel(vt.data, 0);
-    const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0, head - ts());
-    play = {src, t0: ctx.currentTime - (head - ts())};
+    if (head >= te() - 0.05 || tp.map(head - ts()) >= tp.len - 0.05) head = ts();
+    const buf = ctx.createBuffer(1, tp.data.length, vt.rate); buf.copyToChannel(tp.data, 0);   // as the Short will sound: pauses tightened
+    const from = tp.map(head - ts()), src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start(0, from);
+    play = {src, t0: ctx.currentTime - from};
     src.onended = () => { if (play?.src === src) { play = null; paint(); } };
-    const tick = () => { if (!play || closed) return; head = ts() + actx().currentTime - play.t0; paint(); raf = requestAnimationFrame(tick); };
+    const tick = () => { if (!play || closed) return; head = ts() + tp.inv(actx().currentTime - play.t0); paint(); raf = requestAnimationFrame(tick); };
     raf = requestAnimationFrame(tick);
   }
   md.box.addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'p' || e.key === 'P') && !/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)) { e.preventDefault(); togglePlay(); } });
@@ -3224,6 +3314,12 @@ function shortModal(b) {
     const n = cues.filter(c => c.how === 'heard').length, all = cues.filter(c => c.kind !== 'bg').length;
     setStatus(r.note || `${n} of ${all} frames placed where they were heard${n < all ? ' — check the others' : ''}.`, !!r.note);
   }
+  async function updParts() {
+    tp = tighten(vt, tightOn(b.audio));
+    try { parts = await shortParts(b); summary.textContent = shortSummary(parts) + (parts.total > SHORT.maxLen ? ` — over the ${SHORT.maxLen} s target` : '') + (parts.I || parts.O ? '' : ' · no intro or outro yet (Admin)'); summary.classList.toggle('over', parts.total > SHORT.maxLen); }
+    catch (e) { summary.textContent = 'Couldn’t load the intro/outro: ' + e.message; }
+    paint();
+  }
   async function download() {
     busy = true; dlBtn.disabled = listenBtn.disabled = true; stopPlay();
     try { await downloadShort(b, setStatus, cues, () => closed); } catch (e) { if (!closed) setStatus('Couldn’t make the Short: ' + e.message, true); }
@@ -3234,8 +3330,7 @@ function shortModal(b) {
       if (!shortSupported()) { dlBtn.hidden = true; setStatus('This browser can’t encode video (WebCodecs). Use a recent Chrome, Edge or Safari to download the Short.', true); }
       setStatus('Loading the voice-over…');
       vt = await voiceTrack(b); head = ts();
-      try { parts = await shortParts(b); summary.textContent = shortSummary(parts) + (parts.total > SHORT.maxLen ? ` — over the ${SHORT.maxLen} s target` : '') + (parts.I || parts.O ? '' : ' · no intro or outro yet (Admin)'); summary.classList.toggle('over', parts.total > SHORT.maxLen); }
-      catch (e) { summary.textContent = 'Couldn’t load the intro/outro: ' + e.message; }
+      await updParts();
       stills = await frameStills(b, plan, 1 / 3);
       auto = await autoCues(b); refresh();
       new ResizeObserver(() => paint()).observe(wave);

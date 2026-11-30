@@ -45,7 +45,7 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
     - Modes: `read → armed → count → rec → (read) / play`.
     - The transport is rebuilt **only when its signature changes** (`centerSig`). Rebuilding every frame swallowed mouse clicks.
     - `stage.busy()` stops the shell from re-rendering mid-take, and `stage.leave()` releases the mic and listeners.
-    - A brew's `audio` object holds: `path`, `rate`, `duration`, `markers` [{beat, t}], `clicks` [[down, up, atEnd?]], `cleanClicks`, `polish`, `trim` {start, end|null}, `by`, `at`, and for the Final Short `words` {at, model, list: [[word, start, end]]} (heard words; valid only while `words.at === audio.at`) and `cues` {frameKey: t} (the owner's adjustments only). All times are on the take's own clock, like `markers`, so trim can change freely.
+    - A brew's `audio` object holds: `path`, `rate`, `duration`, `markers` [{beat, t}], `clicks` [[down, up, atEnd?]], `cleanClicks`, `polish`, `trim` {start, end|null}, `by`, `at`, and for the Final Short `words` {at, model, list: [[word, start, end]]} (heard words; valid only while `words.at === audio.at`) and `cues` {frameKey: t} (the owner's adjustments only), and `tighten` (false turns off pause tightening for the Short). All times are on the take's own clock, like `markers`, so trim can change freely.
 11. **Short cues** (`findCues`, pure, no DOM):
     - Script tokens (`toks`: normalized, numbers spelled out) are aligned to the heard words with Needleman–Wunsch (`alignWords`; fuzzy `wsim` = edit distance plus a consonant-skeleton match for names like "Bolas"/"Bullis"; a word far outside its beat-marker window is penalized).
     - Each frame's cue is where its name (`nameVariants`: full, face, before-comma, first word) sits in its beat's script, at the aligned word's start minus `CUE_LEAD`. A name not in the script is searched for among the heard words (`searchHeard`, joined words so "stinger quilt" ≈ "stingerquill"). The title cue is the prompt after the word "prompt".
@@ -53,9 +53,11 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
     - `resolveCues()` applies the saved adjustments, keeps cues in order (≥ `CUE_GAP` apart) and inside the trim.
 12. **Speech recognition** (`hearWords`): transformers.js (`ASR.lib`, pinned, loaded with `import()` only when needed) running `onnx-community/whisper-base.en_timestamped` (q8, WebAssembly, in a worker via `wasm.proxy`), word timestamps. Input is the whole take with key clicks silenced, resampled to 16 kHz. About 20 s for a 50 s take; the model (~77 MB) is cached by the browser.
 13. **Final Short** (`renderShort`, `shortModal`, `mp4Mux`):
-    - `shortParts()`: intro clip, voice (`voiceTrack()` = the same `processTake()` path as playback/export) + `SHORT.tail`, outro clip.
+    - `shortParts()`: intro clip, voice (`voiceTrack()` = the same `processTake()` path as playback/export, then `tighten()`) + `SHORT.tail`, outro clip.
+    - `tighten(vt, on)` (Short only, `audio.tighten !== false`): finds silences with `speechEnv` on the processed voice (voiced frames widened by `TIGHT.pad`), shortens gaps over `TIGHT.maxGap` to `TIGHT.keepGap` (split either side of the cut), trims to `TIGHT.lead` before the first word and `TIGHT.tail` after the last, and joins with 10 ms crossfades. It returns `map`/`inv` between voice-over time and tightened time. Cues stay on the take's clock everywhere; `renderShort` maps them, and the review window plays the tightened audio and maps the playhead back with `inv`.
+    - `levelClip(clip)`: the intro/outro sound gets gain to `loudnessTarget()` (measured on the downmix, like the mono voice), then `tpLimit` at the Polish ceiling, with up to two make-up passes. No other processing. Cached per clip and target.
     - Video: each distinct still is drawn once (`frameStills()` → `drawFrame`); per output frame, `paintStill()` picks the still for that moment (`stillAt`, with the title fading in over `SHORT.fade`). Intro/outro frames come from a `<video>` element seeked frame by frame and drawn cover-fit. `VideoEncoder` H.264 (`pickConfigs()` tries High/Main/Baseline 4.0, then 5.0), keyframes at every cut and every 2 s.
-    - Audio: an `OfflineAudioContext` mixes the clips' sound (`decodeAudioData` on the clip file) and the voice at 48 kHz stereo; `AudioEncoder` AAC 192 kbps (Opus if AAC isn't available).
+    - Audio: an `OfflineAudioContext` mixes the clips' sound (`decodeAudioData` on the clip file, then `levelClip`) and the tightened voice at 48 kHz stereo; `AudioEncoder` AAC 192 kbps (Opus if AAC isn't available).
     - `mp4Mux()` is a small in-file muxer: ftyp + moov (first, for fast start) + mdat, one chunk per track, ctts/edit list only if the encoder reorders frames.
     - Owners only (Export tab): **Download Short (.mp4)** in the side panel renders straight away (hearing the words first if needed); **Review timing…** opens `shortModal()`.
 
@@ -92,6 +94,7 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
   - Intro/outro without real clips: render a short test MP4 in the page with `pickConfigs()` + `VideoEncoder`/`AudioEncoder` + `mp4Mux()`, then `uploadClip(2026, 'intro', new File([blob], 'intro.mp4', {type: 'video/mp4'}), console.log)`.
   - Cue logic in Node: extract `beats`, the frame plan and the `short cues` block from `index.html` and call `findCues(brew, {words, env: null, dur})`. On D01 every card lands on its spoken word; without words the estimate is within ~0.3 s on average.
   - Check a rendered file: replace `save` to keep the blob, then load it in a `<video>` and compare frames at each cue ± 0.12 s with `frameStills()`; on disk, `afinfo` shows the AAC track and AVFoundation (`AVURLAsset`) the H.264 track. D01 (56 s with test clips) renders in ~10 s.
+  - Tightening and levels: decode the rendered file with `decodeAudioData`, cross-correlate snippets of `tp.data` at heard word times against it (each should sit at `I + tp.map(t)`, plus the constant ~44 ms AAC priming), check that each join is quiet with no sample jumps, and measure `lufs()` of the intro, voice and outro sections (D01: −16.0 / −16.0 / −16.1, with 2.9 s of pauses cut).
 - **Polish in Node:** extract the `polish 2` block from `index.html` and run `new Function(src + 'return {polishAudio}')()`. See `research/polish/tools`.
 - **Gotchas:**
   - `[hidden]` needs `display:none !important`, because the button styles override it.
@@ -100,5 +103,5 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
 
 ## Open ideas
 - **Record, Phase 2:** a 2–3 s lead-in before re-records, retaking a single beat while keeping the rest, moving a beat marker to the nearest pause, and key-click cleanup that leaves speech untouched.
-- **Final Short, next steps:** preview the intro/outro inside the review window; optional loudness matching of the clips to the voice-over (they're used as-is today); WebGPU for faster recognition where available.
+- **Final Short, next steps:** preview the intro/outro inside the review window; WebGPU for faster recognition where available.
 - **Known limits of the Final Short:** clips must be in a format the browser can play (H.264 MP4 is safest; ProRes MOV won't decode in Chrome). Clip frames are taken by seeking a `<video>` element, which is exact for normal H.264 but slower than a WebCodecs decoder. AAC priming (~44 ms) isn't trimmed with an edit list.
