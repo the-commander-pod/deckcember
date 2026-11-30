@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Deckcember</title>
+<style>
+:root{
+  --bg:#141518; --panel:#1c1d21; --panel2:#24262b; --line:#33363d; --text:#e8e8ea; --dim:#9a9ca3; --faint:#6c6f77;
+  --accent:#e0a23a; --accent-ink:#1a1206; --blue:#7fa7d9; --red:#e06c6c; --green:#78c28a;
+  --r:10px; --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 var(--font)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+button:hover{border-color:#4a4e57}
+button.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+button.ghost{background:transparent;border-color:transparent;color:var(--dim)}
+button.ghost:hover{color:var(--text);border-color:var(--line)}
+button:disabled{opacity:.5;cursor:default}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{width:100%;resize:vertical;min-height:64px;line-height:1.5}
+label.f{display:block;font-size:12px;color:var(--dim);margin:0 0 4px}
+
+#app{display:grid;grid-template-columns:290px 1fr;grid-template-rows:52px 1fr;height:100vh}
+header.top{grid-column:1/3;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{font-weight:700;font-size:17px;letter-spacing:.2px}
+.brand span{color:var(--accent)}
+.spacer{flex:1}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);white-space:nowrap}
+.pill.ok{color:var(--green)} .pill.busy{color:var(--accent)} .pill.err{color:var(--red);border-color:#5a2f2f}
+
+aside{border-right:1px solid var(--line);overflow:auto;background:var(--panel)}
+.filters{display:flex;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap;position:sticky;top:0;background:var(--panel);z-index:1}
+.chip{font-size:12px;padding:3px 10px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--dim)}
+.chip.on{background:var(--text);color:var(--bg);border-color:var(--text)}
+.day{display:grid;grid-template-columns:34px 1fr auto;gap:2px 10px;align-items:center;padding:8px 12px;border-bottom:1px solid #222429;cursor:pointer}
+.day:hover{background:#202227}
+.day.sel{background:#2a2c32}
+.day .n{font-weight:700;font-size:16px;color:var(--dim);text-align:right;grid-column:1;grid-row:1/3}
+.day .p{font-weight:600;grid-column:2;grid-row:1}
+.day .c{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:2;grid-row:2;min-width:0}
+.day .h{font-size:11px;color:var(--faint);grid-column:3;grid-row:1/3;text-align:right}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--faint)}
+.st-drafting{background:var(--accent)} .st-ready{background:var(--blue)} .st-recorded{background:var(--green)} .st-published{background:#b48ee0}
+
+main{overflow:auto}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 28px 80px}
+.bhead{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+.bhead .dn{font-size:13px;color:var(--dim);font-weight:600;text-transform:uppercase;letter-spacing:.8px}
+.bhead input.prompt{font-size:26px;font-weight:700;background:transparent;border-color:transparent;padding:2px 6px;margin-left:-6px;width:280px}
+.bhead input.prompt:hover{border-color:var(--line)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 20px}
+.tabs button{border:none;background:none;border-bottom:2px solid transparent;border-radius:0;padding:8px 14px;color:var(--dim);font-weight:600}
+.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+
+section.beat{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:14px}
+.beat-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.beat-h .t{font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim)}
+.beat-h input.glabel{font-weight:700;font-size:15px;background:transparent;border-color:transparent;padding:3px 6px;margin-left:-6px;min-width:0;flex:1}
+.beat-h input.glabel:hover{border-color:var(--line)}
+.beat-body{display:grid;grid-template-columns:minmax(260px,1fr) 1.4fr;gap:16px;align-items:start}
+@media (max-width:1100px){.beat-body{grid-template-columns:1fr}}
+
+.tiles{display:flex;flex-wrap:wrap;gap:10px;min-height:120px;padding:8px;border:1px dashed var(--line);border-radius:var(--r);align-content:flex-start;position:relative}
+.tiles.over{border-color:var(--accent);background:rgba(224,162,58,.06)}
+.tiles .empty{color:var(--faint);font-size:13px;margin:auto;text-align:center;padding:10px}
+.tile{width:128px;position:relative;cursor:grab;flex:none}
+.tile img{width:128px;height:178px;border-radius:6px;display:block;background:#2a2c31;object-fit:cover}
+.tile .txt{width:128px;height:178px;border-radius:6px;background:#2a2c31;border:1px solid #444;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;font-size:13px;color:var(--dim)}
+.tile .acts{position:absolute;top:4px;right:4px;display:none;gap:3px}
+.tile:hover .acts{display:flex}
+.tile .acts button{padding:1px 6px;font-size:11px;background:rgba(20,21,24,.88);border-color:#555}
+.tile .rep{position:absolute;left:4px;right:4px;bottom:4px;font-size:10.5px;line-height:1.25;padding:3px 5px;border-radius:5px;background:rgba(20,30,48,.94);color:#bcd3f2;border:1px solid #3a5478;cursor:help}
+.tile .rep.cmd{background:rgba(48,34,10,.94);color:#f0c777;border-color:#7a5a20}
+.tile.drop-before::before{content:"";position:absolute;left:-7px;top:0;bottom:0;width:3px;border-radius:2px;background:var(--accent)}
+.tiles.drop-end::after{content:"";width:3px;height:178px;border-radius:2px;background:var(--accent)}
+.tile.dragging{opacity:.35}
+
+.search{position:relative;margin-top:8px}
+.search input{width:100%}
+.dd{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;z-index:20;max-height:280px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.dd div{padding:6px 10px;cursor:pointer}
+.dd div.on,.dd div:hover{background:#33363d}
+.hint{font-size:12px;color:var(--faint);margin-top:6px}
+.meta{font-size:12px;color:var(--dim)}
+.warn{color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* record */
+.rec{max-width:980px;margin:0 auto}
+.rec .tools{display:flex;gap:8px;align-items:center;margin-bottom:14px;color:var(--dim);font-size:13px}
+.rbeat{display:grid;grid-template-columns:1fr 300px;gap:24px;padding:22px 24px;border-radius:14px;border:1px solid transparent;margin-bottom:10px;opacity:.45;cursor:pointer;transition:opacity .15s}
+.rbeat.on{opacity:1;background:var(--panel);border-color:var(--line)}
+.rbeat .lbl{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--accent);margin-bottom:6px}
+.rbeat .say{white-space:pre-wrap;line-height:1.55}
+.rbeat .say mark{background:none;color:var(--accent);font-weight:700}
+.rbeat .say.emptysay{color:var(--faint);font-style:italic}
+.rbeat .cards{display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start;justify-content:flex-end}
+.rbeat .cards img{width:92px;border-radius:5px}
+.rbeat .cards .txt{width:92px;height:128px;font-size:11px;border-radius:5px;background:#2a2c31;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px;color:var(--dim)}
+.rtitle{font-size:44px;font-weight:800;letter-spacing:-.5px}
+
+/* export */
+.frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.frames figure{margin:0}
+.frames canvas{width:100%;aspect-ratio:9/16;border-radius:8px;display:block;background:#222}
+.frames figcaption{font-size:11.5px;color:var(--dim);margin-top:5px;word-break:break-all}
+
+.bgwrap{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.bgprev{width:216px;aspect-ratio:9/16;border-radius:8px;background:#000;cursor:grab;touch-action:none;flex:none}
+.bgprev:active{cursor:grabbing}
+.bgctl{flex:1;min-width:260px;max-width:440px;display:grid;gap:12px}
+.bgctl input[type=range]{width:100%;padding:0;accent-color:var(--accent)}
+.bgctl .f .meta{float:right}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:none;border-radius:0;background:transparent;color:var(--dim);display:flex;align-items:center;gap:7px;padding:6px 14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--panel2);color:var(--text)}
+.seg .sw{width:12px;height:12px;border-radius:3px;border:1px solid #666}
+
+/* modal */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px;width:min(560px,100%);max-height:90vh;overflow:auto}
+.modal.wide{width:min(1100px,100%)}
+.modal h2{margin:0 0 4px;font-size:18px}
+.modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal .fld{margin-top:12px}
+.modal .fld input,.modal .fld select{width:100%}
+.prints{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.prints figure{margin:0;cursor:pointer;border-radius:8px;padding:4px;border:2px solid transparent}
+.prints figure:hover{border-color:var(--line)}
+.prints figure.cur{border-color:var(--accent)}
+.prints img{width:100%;border-radius:6px;display:block}
+.prints figcaption{font-size:11.5px;color:var(--dim);margin-top:4px}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2c2e34;border:1px solid var(--line);padding:9px 16px;border-radius:10px;z-index:60;display:none;max-width:80vw}
+.welcome{max-width:560px;margin:12vh auto;text-align:center;color:var(--dim)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="brand">Deck<span>cember</span></div>
+    <select id="year"></select>
+    <div class="spacer"></div>
+    <span id="sync" class="pill">…</span>
+    <button class="ghost" id="refreshBtn" title="Fetch the latest brews">Refresh</button>
+    <button class="ghost" id="settingsBtn">Settings</button>
+  </header>
+  <aside><div class="filters" id="filters"></div><div id="days"></div></aside>
+  <main id="main"></main>
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================================
+   Constants: frame layout (1080x1920 Shorts frames, Scryfall PNGs at native size)
+   ========================================================================= */
+const W = 1080, H = 1920, CW = 745, CH = 1040;
+const PEEK = 180, MIN_PEEK = 120, SAFE_TOP = 170, SAFE_BOTTOM = 1750;
+const STATUSES = ['idea', 'drafting', 'ready', 'recorded', 'published'];
+const STATUS_LABEL = {idea: 'Idea', drafting: 'Drafting', ready: 'Ready to record', recorded: 'Recorded', published: 'Published'};
+
+/* ========================================================================= helpers */
+const $ = (s, el = document) => el.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pad2 = n => String(n).padStart(2, '0');
+const clone = o => JSON.parse(JSON.stringify(o));
+const slug = s => (s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'value') el.value = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (v === true) el.setAttribute(k, '');
+    else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat(9)) if (k != null && k !== false) el.append(k instanceof Node ? k : document.createTextNode(k));
+  return el;
+}
+let toastT;
+function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms); }
+function img(src, cls) { return h('img', {src, class: cls, crossorigin: 'anonymous', loading: 'lazy', draggable: 'false'}); }
+
+/* ========================================================================= Scryfall */
+let sfNext = 0;
+async function sf(path, opts) {
+  const now = Date.now(), wait = Math.max(0, sfNext - now);
+  sfNext = Math.max(now, sfNext) + 110;               // stay under ~10 requests/second
+  if (wait) await sleep(wait);
+  const r = await fetch(path.startsWith('http') ? path : 'https://api.scryfall.com' + path, {headers: {Accept: 'application/json'}, ...opts});
+  if (r.status === 429) { await sleep(1200); return sf(path, opts); }
+  return r.json();
+}
+function toCard(c, face) {
+  let iu = c.image_uris, f = null, faceName = null;
+  if (!iu && c.card_faces) { f = face ? 1 : 0; iu = c.card_faces[f].image_uris; faceName = c.card_faces[f].name; }
+  return {
+    id: c.id, oracle_id: c.oracle_id || c.card_faces?.[0]?.oracle_id, name: c.name, faceName, face: f,
+    set: c.set, cn: c.collector_number, img: iu.normal, png: iu.png, art: iu.art_crop,
+  };
+}
+const dfc = card => card.face != null;
+async function cardByName(name) {
+  let c = await sf('/cards/named?exact=' + encodeURIComponent(name));
+  if (c.object !== 'card') c = await sf('/cards/named?fuzzy=' + encodeURIComponent(name));   // forgives typos
+  return c.object === 'card' ? toCard(c) : null;
+}
+// Accepts anything dragged/pasted from Scryfall: an image URL, a card page URL, or a bare id.
+async function cardFromText(text) {
+  if (!text) return null;
+  let m = text.match(/cards\.scryfall\.io\/[a-z_]+\/(front|back)\/[0-9a-f]\/[0-9a-f]\/([0-9a-f-]{36})/i);
+  if (m) { const c = await sf('/cards/' + m[2]); return c.object === 'card' ? toCard(c, m[1] === 'back' ? 1 : 0) : null; }
+  m = text.match(/scryfall\.com\/card\/([^/\s]+)\/([^/\s?#]+)/i);
+  if (m) { const c = await sf(`/cards/${m[1]}/${encodeURIComponent(decodeURIComponent(m[2]))}`); return c.object === 'card' ? toCard(c) : null; }
+  m = text.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  if (m) { const c = await sf('/cards/' + m[0]); return c.object === 'card' ? toCard(c) : null; }
+  return null;
+}
+function droppedText(dt) {
+  const uri = dt.getData('text/uri-list'), plain = dt.getData('text/plain'), html = dt.getData('text/html');
+  const src = html && (html.match(/src="([^"]+)"/) || [])[1];
+  return [src, uri, plain].filter(Boolean).join('\n');
+}
+
+/* ========================================================================= storage */
+const CFG_KEY = 'dk:cfg';
+let cfg = JSON.parse(localStorage.getItem(CFG_KEY) || 'null');
+const saveCfg = () => localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+const b64enc = s => { const b = new TextEncoder().encode(s); let bin = ''; for (let i = 0; i < b.length; i += 0x8000) bin += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(bin); };
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const PATH_RE = /^brews\/(\d{4})\/D(\d{2})\.json$/;
+const pathFor = (y, d) => `brews/${y}/D${pad2(d)}.json`;
+
+const LocalStore = {
+  kind: 'local',
+  _all() { return JSON.parse(localStorage.getItem('dk:local') || '{}'); },
+  async loadAll() { const a = this._all(), out = {}; for (const p in a) out[p] = {data: a[p], sha: 'local'}; return out; },
+  async save(p, data) { const a = this._all(); a[p] = data; localStorage.setItem('dk:local', JSON.stringify(a)); return 'local'; },
+};
+
+const GitHubStore = {
+  kind: 'github',
+  get repo() { return cfg.repo.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, ''); },
+  get branch() { return cfg.branch || 'main'; },
+  async api(method, url, body) {
+    const r = await fetch('https://api.github.com' + url, {
+      method, cache: 'no-store',
+      headers: {Authorization: 'Bearer ' + cfg.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(body ? {'Content-Type': 'application/json'} : {})},
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
+    if (!r.ok) { const e = new Error(`GitHub ${r.status}: ${j.message || r.statusText}`); e.status = r.status; throw e; }
+    return j;
+  },
+  async loadAll() {
+    let tree;
+    try { tree = await this.api('GET', `/repos/${this.repo}/git/trees/${encodeURIComponent(this.branch)}?recursive=1`); }
+    catch (e) { if (e.status === 409) return {}; throw e; }     // brand-new empty repo
+    const ck = 'dk:ghcache:' + this.repo, cache = JSON.parse(localStorage.getItem(ck) || '{}'), out = {};
+    const files = tree.tree.filter(t => t.type === 'blob' && PATH_RE.test(t.path));
+    const need = files.filter(f => cache[f.path]?.sha !== f.sha);
+    let i = 0;
+    await Promise.all(Array.from({length: 6}, async () => {
+      while (i < need.length) {
+        const f = need[i++];
+        const b = await this.api('GET', `/repos/${this.repo}/git/blobs/${f.sha}`);
+        cache[f.path] = {sha: f.sha, data: JSON.parse(b64dec(b.content))};
+      }
+    }));
+    for (const f of files) out[f.path] = cache[f.path];
+    for (const p in cache) if (!out[p]) delete cache[p];
+    try { localStorage.setItem(ck, JSON.stringify(cache)); } catch {}
+    return out;
+  },
+  async remote(p) {
+    try { const j = await this.api('GET', `/repos/${this.repo}/contents/${p}?ref=${encodeURIComponent(this.branch)}`); return {sha: j.sha, data: JSON.parse(b64dec(j.content))}; }
+    catch (e) { if (e.status === 404) return null; throw e; }
+  },
+  async save(p, data, sha) {
+    const b = data;
+    const body = {message: `D${pad2(b.day)} ${b.prompt || ''} (${b.year}) — ${cfg.me || 'edit'}`.trim(), content: b64enc(JSON.stringify(data, null, 1) + '\n'), branch: this.branch};
+    if (sha && sha !== 'local') body.sha = sha;
+    try { return (await this.api('PUT', `/repos/${this.repo}/contents/${p}`, body)).content.sha; }
+    catch (e) {
+      if (e.status !== 409 && e.status !== 422) throw e;
+      const remote = await this.remote(p);
+      if (remote && JSON.stringify(remote.data) === JSON.stringify(data)) return remote.sha;
+      const err = new Error('conflict'); err.conflict = true; err.remote = remote; throw err;
+    }
+  },
+};
+const store = () => cfg?.mode === 'github' ? GitHubStore : LocalStore;
+
+/* ========================================================================= app state */
+const st = {brews: {}, shas: {}, year: null, path: null, tab: 'build', filter: 'all', dirty: new Set(), saving: new Set(), err: null, loading: false, recBeat: 0};
+const cur = () => st.brews[st.path];
+const PENDING_KEY = 'dk:pending';
+const pending = () => JSON.parse(localStorage.getItem(PENDING_KEY) || '{}');
+function setPending(p, data) { const a = pending(); if (data) a[p] = data; else delete a[p]; try { localStorage.setItem(PENDING_KEY, JSON.stringify(a)); } catch {} }
+
+function newBrew(year, day) {
+  return {version: 1, year, day, prompt: '', host: '', status: 'idea', commanders: [], bg: null, notes: '',
+    intro: '', commanderScript: '', groups: [{id: gid(), label: 'Key cards', script: '', cards: []}], updated: null, updatedBy: null};
+}
+function gid() { return 'g' + Math.random().toString(36).slice(2, 8); }
+function ensureBrew(p) {
+  if (!st.brews[p]) { const [, y, d] = p.match(PATH_RE); st.brews[p] = newBrew(+y, +d); }
+  const b = st.brews[p];
+  b.commanders ||= []; b.groups ||= [];
+  if (!b.groups.length) b.groups.push({id: gid(), label: 'Key cards', script: '', cards: []});
+  return b;
+}
+
+async function loadAll(quiet) {
+  if (!cfg) return;
+  st.loading = true; renderSync();
+  try {
+    const all = await store().loadAll();
+    for (const [p, v] of Object.entries(all)) {
+      if (st.dirty.has(p) || st.saving.has(p)) continue;           // never clobber unsaved local edits
+      const changed = st.shas[p] !== v.sha;
+      st.brews[p] = v.data; st.shas[p] = v.sha;
+      if (changed && quiet && p === st.path) renderMain();
+    }
+    for (const [p, data] of Object.entries(pending())) {           // edits that never reached the store
+      if (!st.dirty.has(p) && (!all[p] || (data.updated || '') > (all[p].data.updated || ''))) { st.brews[p] = data; st.dirty.add(p); scheduleSave(p); }
+      else if (!st.dirty.has(p)) setPending(p, null);
+    }
+    st.err = null;
+  } catch (e) { st.err = e.message; if (!quiet) toast(e.message, 6000); }
+  st.loading = false;
+  const years = yearsList();
+  if (!st.year || !years.includes(st.year)) st.year = years[years.length - 1];
+  renderAll();
+}
+
+function touch() {
+  const b = cur(); b.updated = new Date().toISOString(); b.updatedBy = cfg?.me || null;
+  st.dirty.add(st.path); setPending(st.path, b); scheduleSave(st.path); renderSync();
+}
+const timers = {};
+function scheduleSave(p, ms = 1800) { clearTimeout(timers[p]); timers[p] = setTimeout(() => flush(p), ms); }
+async function flush(p) {
+  if (st.saving.has(p)) return scheduleSave(p, 800);
+  if (!st.dirty.has(p)) return;
+  st.dirty.delete(p); st.saving.add(p); renderSync();
+  const data = clone(st.brews[p]);
+  try {
+    st.shas[p] = await store().save(p, data, st.shas[p]);
+    if (!st.dirty.has(p)) setPending(p, null);
+    st.err = null;
+  } catch (e) {
+    if (e.conflict) conflictModal(p, e.remote);
+    else { st.dirty.add(p); st.err = e.message; scheduleSave(p, 15000); }
+  }
+  st.saving.delete(p); renderSync(); renderDays();
+}
+async function flushAll() { await Promise.all([...st.dirty].map(p => { clearTimeout(timers[p]); return flush(p); })); }
+window.addEventListener('beforeunload', e => { if (st.dirty.size || st.saving.size) { flushAll(); e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('focus', () => { if (cfg?.mode === 'github' && !st.loading) loadAll(true); });
+
+function yearsList() {
+  const ys = new Set(Object.keys(st.brews).map(p => +p.match(PATH_RE)[1]));
+  ys.add(new Date().getFullYear());
+  return [...ys].sort();
+}
+function hosts() { return [...new Set(Object.values(st.brews).map(b => b.host).filter(Boolean))].sort(); }
+
+/* ========================================================================= repeats */
+function usageIndex() {
+  const idx = {};
+  for (const [p, b] of Object.entries(st.brews)) {
+    if (p === st.path) continue;
+    const add = (c, role) => { if (!c?.oracle_id) return; (idx[c.oracle_id] ||= []).push({year: b.year, day: b.day, host: b.host, prompt: b.prompt, role}); };
+    (b.commanders || []).forEach(c => add(c, 'commander'));
+    (b.groups || []).forEach(g => g.cards.forEach(c => add(c, 'card')));
+  }
+  for (const k in idx) idx[k].sort((a, b) => b.year - a.year || a.day - b.day);
+  return idx;
+}
+function repBadge(card, idx, asCommander) {
+  const uses = card.oracle_id && idx[card.oracle_id];
+  if (!uses?.length) return null;
+  const cmdUse = uses.filter(u => u.role === 'commander');
+  const first = (asCommander && cmdUse[0]) || uses[0];
+  const label = `${first.role === 'commander' ? 'Cmdr ' : ''}${first.year} D${first.day}${first.host ? ' · ' + first.host : ''}${uses.length > 1 ? ` +${uses.length - 1}` : ''}`;
+  const tip = 'Used before:\n' + uses.map(u => `${u.year} Day ${u.day} (${u.prompt || '?'}) — ${u.host || '?'}${u.role === 'commander' ? ' — as commander' : ''}`).join('\n');
+  return h('div', {class: 'rep' + (asCommander && cmdUse.length ? ' cmd' : ''), title: tip}, label);
+}
+
+/* ========================================================================= rendering: shell */
+function renderAll() { renderYear(); renderFilters(); renderDays(); renderMain(); renderSync(); }
+function renderSync() {
+  const el = $('#sync');
+  if (!cfg) { el.className = 'pill'; el.textContent = 'Not set up'; return; }
+  const local = cfg.mode !== 'github';
+  if (st.err) { el.className = 'pill err'; el.textContent = 'Not saved — retrying'; el.title = st.err; return; }
+  el.title = local ? 'Brews are stored in this browser only' : `Saving to ${GitHubStore.repo}`;
+  if (st.loading) { el.className = 'pill busy'; el.textContent = 'Loading…'; }
+  else if (st.saving.size || st.dirty.size) { el.className = 'pill busy'; el.textContent = 'Saving…'; }
+  else { el.className = 'pill ok'; el.textContent = local ? 'Saved in this browser' : 'Saved to GitHub'; }
+}
+function renderYear() {
+  const sel = $('#year'); sel.replaceChildren(...yearsList().map(y => h('option', {value: y, selected: y === st.year}, y)));
+}
+function renderFilters() {
+  const f = $('#filters');
+  const opts = ['all', ...hosts()];
+  f.replaceChildren(...opts.map(o => h('button', {class: 'chip' + (st.filter === o ? ' on' : ''), onclick: () => { st.filter = o; renderFilters(); renderDays(); }}, o === 'all' ? 'Everyone' : o)));
+}
+function renderDays() {
+  const list = $('#days'); list.replaceChildren();
+  for (let d = 1; d <= 31; d++) {
+    const p = pathFor(st.year, d), b = st.brews[p];
+    if (st.filter !== 'all' && b?.host !== st.filter) continue;
+    const cmd = (b?.commanders || []).map(c => c.faceName || c.name).join(' + ');
+    list.append(h('div', {class: 'day' + (p === st.path ? ' sel' : ''), onclick: () => select(p)},
+      h('div', {class: 'n'}, d),
+      h('div', {class: 'p'}, h('span', {class: 'dot st-' + (b?.status || 'idea'), title: STATUS_LABEL[b?.status || 'idea']}), b?.prompt || h('span', {style: 'color:var(--faint)'}, '—')),
+      h('div', {class: 'h'}, b?.host || ''),
+      h('div', {class: 'c'}, cmd || ' ')));
+  }
+}
+function select(p) { st.path = p; st.recBeat = 0; renderDays(); renderMain(); $('main').scrollTop = 0; }
+
+function renderMain() {
+  const m = $('#main');
+  if (!cfg) { m.replaceChildren(h('div', {class: 'welcome'}, h('h2', {style: 'color:var(--text)'}, 'Welcome to Deckcember'), h('p', {}, 'Connect the shared GitHub repo to get started.'), h('button', {class: 'primary', onclick: settingsModal}, 'Set up'))); return; }
+  if (!st.path) { m.replaceChildren(h('div', {class: 'welcome'}, h('p', {}, 'Pick a day on the left.'))); return; }
+  const b = ensureBrew(st.path);
+  const hostList = h('datalist', {id: 'hostlist'}, ...[...new Set([...hosts(), cfg.me].filter(Boolean))].map(x => h('option', {value: x})));
+  const head = h('div', {class: 'bhead'},
+    h('div', {}, h('div', {class: 'dn'}, `${b.year} · Day ${b.day}`),
+      h('input', {class: 'prompt', value: b.prompt, placeholder: 'Prompt', oninput: e => { b.prompt = e.target.value; touch(); renderDays(); }})),
+    h('div', {}, h('label', {class: 'f'}, 'Host'), h('input', {value: b.host, list: 'hostlist', style: 'width:130px', onchange: e => { b.host = e.target.value.trim(); touch(); renderDays(); renderFilters(); }}), hostList),
+    h('div', {}, h('label', {class: 'f'}, 'Status'), h('select', {onchange: e => { b.status = e.target.value; touch(); renderDays(); }}, ...STATUSES.map(s => h('option', {value: s, selected: b.status === s}, STATUS_LABEL[s])))),
+    h('div', {class: 'spacer'}),
+    b.updated ? h('div', {class: 'meta'}, `Edited ${new Date(b.updated).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${b.updatedBy ? ' by ' + b.updatedBy : ''}`) : null);
+  const tabs = h('div', {class: 'tabs'}, ...[['build', 'Build'], ['record', 'Record'], ['export', 'Export frames']].map(([k, l]) =>
+    h('button', {class: st.tab === k ? 'on' : '', onclick: () => { st.tab = k; renderMain(); }}, l)));
+  const body = st.tab === 'build' ? buildView(b) : st.tab === 'record' ? recordView(b) : exportView(b);
+  m.replaceChildren(h('div', {class: 'wrap'}, head, tabs, body));
+}
+
+/* ========================================================================= build view */
+function keyCount(b) { return b.groups.reduce((n, g) => n + g.cards.length, 0); }
+function buildView(b) {
+  const idx = usageIndex();
+  const n = keyCount(b);
+  const out = h('div', {});
+  out.append(h('section', {class: 'beat'},
+    h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Title')),
+    h('label', {class: 'f'}, 'What you say over the prompt title'),
+    h('textarea', {value: b.intro, placeholder: `Today is Day ${b.day} and the prompt is ${b.prompt || '…'}.`, oninput: e => { b.intro = e.target.value; touch(); }})));
+
+  out.append(h('section', {class: 'beat'},
+    h('div', {class: 'beat-h'}, h('span', {class: 't'}, b.commanders.length > 1 ? 'Commanders (partners)' : 'Commander')),
+    h('div', {class: 'beat-body'},
+      h('div', {}, zone(b, 'cmd', b.commanders, idx), b.commanders.length < 2 ? searchBox(b.commanders.length ? 'Add a partner…' : 'Search for a commander…', c => addCard(b, 'cmd', c)) : null),
+      h('div', {}, h('label', {class: 'f'}, 'Script'), h('textarea', {value: b.commanderScript, rows: 5, placeholder: 'Introduce the commander…', oninput: e => { b.commanderScript = e.target.value; touch(); }})))));
+
+  b.groups.forEach((g, gi) => {
+    out.append(h('section', {class: 'beat'},
+      h('div', {class: 'beat-h'},
+        h('input', {class: 'glabel', value: g.label, placeholder: 'Category name', oninput: e => { g.label = e.target.value; touch(); }}),
+        h('span', {class: 'meta'}, g.cards.length === 1 ? '1 card' : `${g.cards.length} cards`),
+        h('button', {class: 'ghost', title: 'Move up', disabled: gi === 0, onclick: () => { moveGroup(b, gi, -1); }}, '↑'),
+        h('button', {class: 'ghost', title: 'Move down', disabled: gi === b.groups.length - 1, onclick: () => { moveGroup(b, gi, 1); }}, '↓'),
+        h('button', {class: 'ghost', title: 'Delete category', onclick: () => deleteGroup(b, gi)}, '✕')),
+      h('div', {class: 'beat-body'},
+        h('div', {}, zone(b, gi, g.cards, idx), searchBox('Add a card…', c => addCard(b, gi, c))),
+        h('div', {}, h('label', {class: 'f'}, 'Script'), h('textarea', {value: g.script, rows: 5, placeholder: 'What you say while these cards are on screen…', oninput: e => { g.script = e.target.value; touch(); }})))));
+  });
+  out.append(h('div', {class: 'row', style: 'margin:4px 0 22px'},
+    h('button', {onclick: () => { b.groups.push({id: gid(), label: '', script: '', cards: []}); touch(); renderMain(); setTimeout(() => { const ins = document.querySelectorAll('.glabel'); ins[ins.length - 1]?.focus(); }); }}, '+ Add category'),
+    h('span', {class: 'meta' + (n !== 10 ? ' warn' : '')}, `${n} / 10 key cards`),
+    h('span', {class: 'hint'}, 'Tip: drag card images or links straight from Scryfall into any box. Drag cards between boxes to regroup.')));
+  out.append(h('section', {class: 'beat'}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Notes')),
+    h('textarea', {value: b.notes, rows: 4, placeholder: 'Anything else — ideas, alternates, reminders…', oninput: e => { b.notes = e.target.value; touch(); }})));
+  return out;
+}
+function moveGroup(b, gi, d) { const [g] = b.groups.splice(gi, 1); b.groups.splice(gi + d, 0, g); touch(); renderMain(); }
+function deleteGroup(b, gi) {
+  const g = b.groups[gi];
+  if (g.cards.length && !confirm(`Delete “${g.label || 'this category'}” and its ${g.cards.length} card(s)?`)) return;
+  b.groups.splice(gi, 1); if (!b.groups.length) b.groups.push({id: gid(), label: 'Key cards', script: '', cards: []});
+  touch(); renderMain();
+}
+const listOf = (b, z) => z === 'cmd' ? b.commanders : b.groups[z].cards;
+function addCard(b, z, card, at) {
+  const list = listOf(b, z);
+  if (z === 'cmd' && list.length >= 2) { toast('A brew can have at most two commanders.'); return false; }
+  list.splice(at ?? list.length, 0, card); touch(); renderMain(); renderDays(); return true;
+}
+
+function zone(b, z, cards, idx) {
+  const el = h('div', {class: 'tiles'});
+  cards.forEach((c, ci) => el.append(tile(b, z, c, ci, idx)));
+  if (!cards.length) el.append(h('div', {class: 'empty'}, z === 'cmd' ? 'Drop or search for a commander' : 'Drop or search for cards'));
+  const clear = () => { el.classList.remove('over', 'drop-end'); el.querySelectorAll('.drop-before').forEach(t => t.classList.remove('drop-before')); };
+  const indexAt = e => {
+    const ts = [...el.querySelectorAll('.tile')];
+    for (let i = 0; i < ts.length; i++) { const r = ts[i].getBoundingClientRect(); if (e.clientY < r.top || (e.clientY <= r.bottom && e.clientX < r.left + r.width / 2)) return i; }
+    return ts.length;
+  };
+  el.addEventListener('dragover', e => {
+    e.preventDefault(); clear(); el.classList.add('over');
+    const i = indexAt(e), ts = el.querySelectorAll('.tile');
+    if (i < ts.length) ts[i].classList.add('drop-before'); else if (ts.length) el.classList.add('drop-end');
+  });
+  el.addEventListener('dragleave', e => { if (!el.contains(e.relatedTarget)) clear(); });
+  el.addEventListener('drop', async e => {
+    e.preventDefault(); const at = indexAt(e); clear();
+    const internal = e.dataTransfer.getData('application/x-deckcember');
+    if (internal) {
+      const {z: fz, ci} = JSON.parse(internal), from = listOf(b, fz);
+      if (z === 'cmd' && fz !== 'cmd' && b.commanders.length >= 2) return toast('A brew can have at most two commanders.');
+      const [c] = from.splice(ci, 1);
+      listOf(b, z).splice(fz === z && ci < at ? at - 1 : at, 0, c);
+      touch(); renderMain(); renderDays(); return;
+    }
+    const text = droppedText(e.dataTransfer);
+    toast('Looking up card…', 1500);
+    try { const c = await cardFromText(text); if (c) addCard(b, z, c, at); else toast('That doesn’t look like a Scryfall card. Try dragging the card image or its link.'); }
+    catch (err) { toast('Scryfall lookup failed: ' + err.message); }
+  });
+  return el;
+}
+
+function tile(b, z, c, ci, idx) {
+  const t = h('div', {class: 'tile', draggable: 'true', title: c.faceName || c.name});
+  t.addEventListener('dragstart', e => { e.dataTransfer.setData('application/x-deckcember', JSON.stringify({z, ci})); e.dataTransfer.effectAllowed = 'move'; t.classList.add('dragging'); });
+  t.addEventListener('dragend', () => t.classList.remove('dragging'));
+  if (c.unresolved) {
+    t.append(h('div', {class: 'txt'}, c.name));
+    t.append(h('div', {class: 'acts'},
+      h('button', {title: 'Find this card on Scryfall', onclick: () => findCardModal(c.name, nc => { listOf(b, z)[ci] = nc; touch(); renderMain(); })}, 'Find'),
+      h('button', {title: 'Remove', onclick: () => { listOf(b, z).splice(ci, 1); touch(); renderMain(); }}, '✕')));
+    return t;
+  }
+  t.append(img(c.img));
+  t.append(h('div', {class: 'acts'},
+    h('button', {title: 'Choose a different printing / art', onclick: () => printingsModal(c, nc => { listOf(b, z)[ci] = nc; touch(); renderMain(); })}, 'Art'),
+    dfc(c) ? h('button', {title: 'Show the other face', onclick: async () => { const full = await sf('/cards/' + c.id); listOf(b, z)[ci] = toCard(full, c.face ? 0 : 1); touch(); renderMain(); }}, 'Flip') : null,
+    h('button', {title: 'Remove', onclick: () => { listOf(b, z).splice(ci, 1); if (b.bg === c.id) b.bg = null; touch(); renderMain(); renderDays(); }}, '✕')));
+  const badge = repBadge(c, idx, z === 'cmd'); if (badge) t.append(badge);
+  return t;
+}
+
+function searchBox(placeholder, onPick, initial) {
+  const wrap = h('div', {class: 'search'});
+  const input = h('input', {placeholder, value: initial || ''});
+  let dd = null, items = [], on = -1, timer, seq = 0;
+  const close = () => { dd?.remove(); dd = null; on = -1; };
+  const draw = () => {
+    close(); if (!items.length) return;
+    dd = h('div', {class: 'dd'}, ...items.map((n, i) => h('div', {class: i === on ? 'on' : '', onmousedown: e => { e.preventDefault(); pick(n); }}, n)));
+    wrap.append(dd);
+  };
+  const pick = async name => {
+    close(); input.disabled = true;
+    try { const c = (await cardFromText(name)) || (await cardByName(name)); if (c) { input.value = ''; onPick(c); } else toast('No card named “' + name + '”'); }
+    catch (e) { toast('Scryfall lookup failed: ' + e.message); }
+    input.disabled = false;
+  };
+  input.addEventListener('input', () => {
+    clearTimeout(timer); const q = input.value.trim();
+    if (/scryfall/.test(q)) { items = []; close(); return; }
+    if (q.length < 2) { items = []; close(); return; }
+    timer = setTimeout(async () => { const my = ++seq; const r = await sf('/cards/autocomplete?q=' + encodeURIComponent(q)); if (my !== seq) return; items = (r.data || []).slice(0, 12); on = items.length ? 0 : -1; draw(); }, 180);
+  });
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' && items.length) { on = (on + 1) % items.length; draw(); e.preventDefault(); }
+    else if (e.key === 'ArrowUp' && items.length) { on = (on - 1 + items.length) % items.length; draw(); e.preventDefault(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const q = input.value.trim(); if (items.length && on >= 0) pick(items[on]); else if (q) pick(q); }
+    else if (e.key === 'Escape') close();
+  });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  wrap.append(input);
+  return wrap;
+}
+
+/* ========================================================================= modals */
+function modal(content, wide) {
+  const scrim = h('div', {class: 'scrim', onmousedown: e => { if (e.target === scrim) close(); }});
+  const box = h('div', {class: 'modal' + (wide ? ' wide' : '')}, content);
+  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  scrim.append(box); document.body.append(scrim);
+  return {close, box};
+}
+async function printingsModal(card, onPick) {
+  const grid = h('div', {class: 'prints'}, h('div', {class: 'meta'}, 'Loading printings…'));
+  const m = modal(h('div', {}, h('div', {class: 'row'}, h('h2', {}, card.name), h('div', {class: 'spacer'}), h('button', {class: 'ghost', onclick: () => m.close()}, 'Close')),
+    h('div', {class: 'meta'}, 'Pick the art you want. Newest first.'), grid), true);
+  let url = `/cards/search?q=${encodeURIComponent('oracleid:' + card.oracle_id)}&unique=prints&order=released&dir=desc&include_extras=true`;
+  const all = [];
+  for (let page = 0; url && page < 4; page++) { const r = await sf(url); if (r.object !== 'list') break; all.push(...r.data); url = r.has_more ? r.next_page : null; }
+  grid.replaceChildren(...all.filter(c => c.image_uris || c.card_faces?.[0]?.image_uris).map(c => {
+    const nc = toCard(c, card.face || 0);
+    return h('figure', {class: c.id === card.id ? 'cur' : '', onclick: () => { onPick(nc); m.close(); }},
+      img(nc.img), h('figcaption', {}, `${c.set_name} · ${(c.released_at || '').slice(0, 4)}${c.frame_effects?.length || c.full_art || c.border_color === 'borderless' ? ' · ' + [c.full_art && 'full art', c.border_color === 'borderless' && 'borderless', ...(c.frame_effects || [])].filter(Boolean).join(', ') : ''}`));
+  }));
+}
+function findCardModal(name, onPick) {
+  const m = modal(h('div', {}, h('h2', {}, 'Find card'), h('p', {class: 'meta'}, `“${name}” didn’t match a card. Search for the one you meant:`),
+    searchBox('Card name…', c => { onPick(c); m.close(); }, name)));
+  setTimeout(() => m.box.querySelector('input')?.focus());
+}
+function conflictModal(p, remote) {
+  const mine = st.brews[p];
+  const who = remote?.data?.updatedBy ? ` by ${remote.data.updatedBy}` : '';
+  const m = modal(h('div', {}, h('h2', {}, 'This brew changed somewhere else'),
+    h('p', {class: 'meta'}, `Day ${mine.day} (${mine.prompt}) was saved${who} while you were editing it. Which version should be kept?`),
+    h('div', {class: 'row', style: 'margin-top:14px'},
+      h('button', {class: 'primary', onclick: () => { st.shas[p] = remote?.sha; st.dirty.add(p); scheduleSave(p, 10); m.close(); }}, 'Keep mine'),
+      h('button', {onclick: () => { if (remote) { st.brews[p] = remote.data; st.shas[p] = remote.sha; } setPending(p, null); m.close(); renderAll(); }}, 'Use theirs'))));
+}
+
+function settingsModal() {
+  const c = cfg ? clone(cfg) : {mode: 'github', me: '', repo: '', branch: 'main', token: ''};
+  const repoF = h('div', {});
+  const res = h('div', {class: 'meta', style: 'margin-top:10px;min-height:20px'});
+  const drawRepo = () => repoF.replaceChildren(...(c.mode === 'github' ? [
+    h('div', {class: 'fld'}, h('label', {class: 'f'}, 'Brews repo (owner/name)'), h('input', {value: c.repo, placeholder: 'your-org/deckcember-data', oninput: e => c.repo = e.target.value})),
+    h('div', {class: 'grid2'},
+      h('div', {class: 'fld'}, h('label', {class: 'f'}, 'Branch'), h('input', {value: c.branch, oninput: e => c.branch = e.target.value})),
+      h('div', {class: 'fld'}, h('label', {class: 'f'}, 'Access token'), h('input', {type: 'password', value: c.token, placeholder: 'github_pat_…', autocomplete: 'off', oninput: e => c.token = e.target.value}))),
+    h('p', {class: 'hint'}, 'The token is kept in this browser only and is sent only to api.github.com.'),
+  ] : [h('p', {class: 'hint'}, 'Brews stay in this browser. Good for trying things out; switch to GitHub to share with your co-host.')]));
+  drawRepo();
+  const m = modal(h('div', {},
+    h('h2', {}, 'Settings'),
+    h('div', {class: 'grid2'},
+      h('div', {class: 'fld'}, h('label', {class: 'f'}, 'Your name'), h('input', {value: c.me, placeholder: 'Keltson', oninput: e => c.me = e.target.value})),
+      h('div', {class: 'fld'}, h('label', {class: 'f'}, 'Save brews to'), h('select', {onchange: e => { c.mode = e.target.value; drawRepo(); }},
+        h('option', {value: 'github', selected: c.mode === 'github'}, 'GitHub repo (shared)'), h('option', {value: 'local', selected: c.mode === 'local'}, 'This browser only')))),
+    repoF, res,
+    h('div', {class: 'row', style: 'margin-top:16px'},
+      h('button', {class: 'primary', onclick: async () => {
+        const prev = cfg;
+        if (c.mode === 'github') {
+          cfg = c; res.textContent = 'Checking repo…'; res.style.color = '';
+          try { const r = await GitHubStore.api('GET', `/repos/${GitHubStore.repo}`); if (!r.permissions?.push) throw new Error('This token can read the repo but not write to it.'); }
+          catch (e) { cfg = prev; res.textContent = '✕ ' + (e.status === 404 ? 'Repo not found — check the name, and that the token has access to it.' : e.status === 401 ? 'GitHub didn’t accept that token.' : e.message); res.style.color = 'var(--red)'; return; }
+        }
+        const switched = !prev || prev.mode !== c.mode || (c.mode === 'github' && (prev.repo !== c.repo || prev.branch !== c.branch));
+        cfg = prev;                                              // finish saving to the old place first
+        if (switched && prev && (st.dirty.size || st.saving.size)) await flushAll();
+        cfg = c; saveCfg(); m.close();
+        if (switched) { st.brews = {}; st.shas = {}; st.dirty.clear(); localStorage.removeItem(PENDING_KEY); }
+        await loadAll();
+      }}, 'Save & connect'),
+      h('button', {class: 'ghost', onclick: () => m.close()}, 'Cancel'),
+      h('div', {class: 'spacer'}),
+      h('label', {class: 'ghost', style: 'cursor:pointer;font-size:13px;color:var(--dim)'}, 'Import brew files…',
+        h('input', {type: 'file', accept: '.json,application/json', multiple: true, style: 'display:none', onchange: e => importFiles(e.target.files)})),
+      h('button', {class: 'ghost', onclick: downloadBackup}, 'Download backup'))));
+}
+async function importFiles(files) {
+  let n = 0;
+  for (const f of files) {
+    try {
+      const j = JSON.parse(await f.text());
+      for (const b of Array.isArray(j) ? j : [j]) {
+        if (!b.year || !b.day) continue;
+        const p = pathFor(b.year, b.day); st.brews[p] = b; st.dirty.add(p); setPending(p, b); scheduleSave(p, 200 + n * 50); n++;
+      }
+    } catch { toast('Couldn’t read ' + f.name); }
+  }
+  toast(`Imported ${n} brew${n === 1 ? '' : 's'}`); renderAll();
+}
+function downloadBackup() {
+  const blob = new Blob([JSON.stringify(Object.values(st.brews), null, 1)], {type: 'application/json'});
+  save(blob, `deckcember-backup-${new Date().toISOString().slice(0, 10)}.json`);
+}
+function save(blob, name) { const a = h('a', {href: URL.createObjectURL(blob), download: name}); document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000); }
+
+/* ========================================================================= record view */
+function beats(b) {
+  const out = [{label: 'Title', title: b.prompt, say: b.intro || `Today is Day ${b.day} and the prompt is ${b.prompt}.`, cards: []},
+    {label: b.commanders.length > 1 ? 'Commanders' : 'Commander', say: b.commanderScript, cards: b.commanders}];
+  b.groups.forEach(g => out.push({label: g.label || 'Cards', say: g.script, cards: g.cards}));
+  return out;
+}
+function highlight(text, cards) {
+  let html = esc(text);
+  const names = new Set();
+  for (const c of cards) for (const n of [c.name, c.faceName, ...c.name.split(' // ')]) if (n) { names.add(n); if (n.includes(',')) names.add(n.split(',')[0]); }
+  const list = [...names].filter(n => n.length > 2).sort((a, b) => b.length - a.length).map(n => esc(n).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (list.length) html = html.replace(new RegExp('(' + list.join('|') + ')', 'gi'), '<mark>$1</mark>');
+  return html;
+}
+let recKeys;
+function recordView(b) {
+  const bs = beats(b);
+  const size = +(localStorage.getItem('dk:recsize') || 22);
+  const wrap = h('div', {class: 'rec'});
+  const list = h('div', {style: `font-size:${size}px`});
+  const setSize = d => { const s = Math.min(40, Math.max(14, size + d)); localStorage.setItem('dk:recsize', s); renderMain(); };
+  wrap.append(h('div', {class: 'tools'}, '↑ ↓ to move between beats · click a beat to jump', h('div', {class: 'spacer'}),
+    h('button', {class: 'ghost', onclick: () => setSize(-2)}, 'A−'), h('button', {class: 'ghost', onclick: () => setSize(2)}, 'A+')));
+  bs.forEach((bt, i) => {
+    const say = h('div', {class: 'say' + (bt.say ? '' : ' emptysay')}); say.innerHTML = bt.say ? highlight(bt.say, [...bt.cards, ...b.commanders]) : 'No script yet.';
+    list.append(h('div', {class: 'rbeat' + (i === st.recBeat ? ' on' : ''), onclick: () => { st.recBeat = i; mark(); }},
+      h('div', {}, h('div', {class: 'lbl'}, bt.label), bt.title ? h('div', {class: 'rtitle'}, bt.title) : null, say),
+      h('div', {class: 'cards'}, ...bt.cards.map(c => c.unresolved ? h('div', {class: 'txt'}, c.name) : img(c.img)))));
+  });
+  const mark = () => { [...list.children].forEach((el, i) => el.classList.toggle('on', i === st.recBeat)); list.children[st.recBeat]?.scrollIntoView({block: 'center', behavior: 'smooth'}); };
+  document.removeEventListener('keydown', recKeys);
+  recKeys = e => {
+    if (st.tab !== 'record' || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector('.scrim')) return;
+    if (['ArrowDown', 'j', ' ', 'PageDown'].includes(e.key)) { st.recBeat = Math.min(bs.length - 1, st.recBeat + 1); mark(); e.preventDefault(); }
+    if (['ArrowUp', 'k', 'PageUp'].includes(e.key)) { st.recBeat = Math.max(0, st.recBeat - 1); mark(); e.preventDefault(); }
+  };
+  document.addEventListener('keydown', recKeys);
+  wrap.append(list);
+  return wrap;
+}
+
+/* ========================================================================= frames */
+const imgCache = new Map();
+function loadImg(src) {
+  if (!imgCache.has(src)) imgCache.set(src, new Promise((res, rej) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => { imgCache.delete(src); rej(new Error('Could not load ' + src)); }; i.src = src; }));
+  return imgCache.get(src);
+}
+function stackLayout(n) {
+  const maxH = SAFE_BOTTOM - SAFE_TOP;
+  let peek = PEEK;
+  if (n > 1 && CH + peek * (n - 1) > maxH) peek = Math.max(MIN_PEEK, (maxH - CH) / (n - 1));
+  const total = CH + peek * (n - 1), scale = total > maxH ? maxH / total : 1;
+  const top = (H - total * scale) / 2, x = (W - CW * scale) / 2;
+  return Array.from({length: n}, (_, i) => ({x, y: top + i * peek * scale, w: CW * scale, h: CH * scale}));
+}
+function bgCard(b) {
+  const all = [...b.commanders, ...b.groups.flatMap(g => g.cards)].filter(c => !c.unresolved);
+  return all.find(c => c.id === b.bg) || all[0] || null;
+}
+// Frame plan: background, title, commander(s) as a stack, then each category as a growing stack.
+function framePlan(b) {
+  const real = list => list.filter(c => !c.unresolved);
+  const f = [{name: 'background', kind: 'bg'}, {name: 'title', kind: 'title'}];
+  const cmds = real(b.commanders);
+  cmds.forEach((c, i) => f.push({name: slug(c.faceName || c.name), kind: 'stack', cards: cmds.slice(0, i + 1), total: cmds.length}));
+  b.groups.forEach(g => { const cs = real(g.cards); cs.forEach((c, i) => f.push({name: slug(c.faceName || c.name), kind: 'stack', cards: cs.slice(0, i + 1), total: cs.length})); });
+  return f.map((x, i) => ({...x, file: `D${pad2(b.day)}_${pad2(i)}_${x.name}.png`}));
+}
+// Background look, saved per brew. x/y run -1..1 across however much the zoomed art overflows the frame.
+const BG_DEFAULT = {zoom: 115, x: 0, y: 0, blur: 60, opacity: 72, backdrop: 'black'};
+const bgOpts = b => ({...BG_DEFAULT, ...(b.bgOpts || {})});
+const bgGeom = {};   // last overflow per art url, used to turn preview drags into x/y
+// scale < 1 renders a smaller copy (previews); exports always use scale 1.
+async function drawFrame(canvas, b, fr, scale = 1) {
+  canvas.width = Math.round(W * scale); canvas.height = Math.round(H * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  const bgc = bgCard(b), o = bgOpts(b);
+  ctx.fillStyle = o.backdrop === 'white' ? '#fff' : '#000'; ctx.fillRect(0, 0, W, H);
+  if (bgc) {
+    const art = await loadImg(bgc.art);
+    const s = Math.max(W / art.width, H / art.height) * (o.zoom / 100), w = art.width * s, hh = art.height * s;
+    const ox = (w - W) / 2, oy = (hh - H) / 2;
+    bgGeom[bgc.art] = {ox, oy};
+    ctx.filter = o.blur ? `blur(${o.blur * scale}px)` : 'none';
+    ctx.globalAlpha = o.opacity / 100;
+    ctx.drawImage(art, (W - w) / 2 - o.x * ox, (H - hh) / 2 - o.y * oy, w, hh);
+    ctx.filter = 'none'; ctx.globalAlpha = 1;
+  }
+  if (fr.kind === 'title') {
+    let size = 150; const text = b.prompt || '';
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    do { ctx.font = `700 ${size}px "Helvetica Neue",Helvetica,Arial,sans-serif`; size -= 6; } while (ctx.measureText(text).width > W - 140 && size > 40);
+    ctx.fillText(text, W / 2, H / 2);
+  }
+  if (fr.kind === 'stack') {
+    const L = stackLayout(fr.total);
+    const imgs = await Promise.all(fr.cards.map(c => loadImg(c.png)));
+    imgs.forEach((im, i) => ctx.drawImage(im, L[i].x, L[i].y, L[i].w, L[i].h));
+  }
+}
+function exportView(b) {
+  const plan = framePlan(b);
+  const skipped = [...b.commanders, ...b.groups.flatMap(g => g.cards)].filter(c => c.unresolved);
+  const candidates = [...b.commanders, ...b.groups.flatMap(g => g.cards)].filter(c => !c.unresolved);
+  const status = h('span', {class: 'meta'});
+  const grid = h('div', {class: 'frames'});
+  const btn = h('button', {class: 'primary', onclick: async () => {
+    btn.disabled = true;
+    try {
+      const files = [];
+      const cv = document.createElement('canvas');
+      for (let i = 0; i < plan.length; i++) {
+        status.textContent = `Rendering ${i + 1} / ${plan.length}…`;
+        await drawFrame(cv, b, plan[i]);
+        const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+        files.push({name: plan[i].file, data: new Uint8Array(await blob.arrayBuffer())});
+      }
+      status.textContent = 'Adding card images…';
+      for (const c of candidates) {
+        const r = await fetch(c.png); files.push({name: `cards/${slug(c.faceName || c.name)}.png`, data: new Uint8Array(await r.arrayBuffer())});
+      }
+      save(zip(files), `Deckcember-${b.year}-D${pad2(b.day)}-${slug(b.prompt) || 'brew'}.zip`);
+      status.textContent = `Done — ${plan.length} frames.`;
+    } catch (e) { status.textContent = 'Export failed: ' + e.message; }
+    btn.disabled = false;
+  }}, 'Download frames (.zip)');
+  const wrap = h('div', {},
+    h('div', {class: 'row', style: 'margin-bottom:16px'}, btn, status),
+    skipped.length ? h('p', {class: 'warn meta'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
+    bgPanel(b, candidates, () => drawGrid()),
+    h('p', {class: 'hint'}, '1080×1920 PNGs, numbered in script order. The zip also has a cards/ folder with each card’s transparent PNG.'),
+    grid);
+  let gridRun = 0;
+  const drawGrid = async () => {
+    const my = ++gridRun;
+    if (!grid.children.length) plan.forEach(fr => grid.append(h('figure', {}, h('canvas'), h('figcaption', {}, fr.file))));
+    const cvs = grid.querySelectorAll('canvas');
+    for (let i = 0; i < plan.length; i++) {
+      if (my !== gridRun || !document.body.contains(grid)) return;   // superseded, or user navigated away
+      try { await drawFrame(cvs[i], b, plan[i], 0.3); } catch (e) { status.textContent = e.message; }
+    }
+  };
+  drawGrid();
+  return wrap;
+}
+
+function bgPanel(b, candidates, onSettled) {
+  const preview = h('canvas', {class: 'bgprev', title: 'Drag to reposition the background'});
+  let busy = false, again = false, settleT;
+  const redraw = async () => {
+    if (busy) { again = true; return; }
+    busy = true;
+    try { await drawFrame(preview, b, {kind: 'title'}, 0.4); } catch {}
+    busy = false; if (again) { again = false; redraw(); }
+  };
+  const changed = () => { touch(); redraw(); clearTimeout(settleT); settleT = setTimeout(onSettled, 350); };
+  const setOpt = (k, v) => { b.bgOpts = {...bgOpts(b), [k]: v}; changed(); };
+  const sliders = {};
+  const slider = (k, label, min, max, step, fmt) => {
+    const out = h('span', {class: 'meta'}, fmt(bgOpts(b)[k]));
+    const inp = h('input', {type: 'range', min, max, step, value: bgOpts(b)[k], oninput: e => { setOpt(k, +e.target.value); out.textContent = fmt(+e.target.value); }});
+    sliders[k] = {inp, out, fmt};
+    return h('div', {class: 'sl'}, h('label', {class: 'f'}, label, ' ', out), inp);
+  };
+  const backdrop = h('div', {class: 'seg'});
+  const drawBackdrop = () => backdrop.replaceChildren(...[['black', 'Black'], ['white', 'White']].map(([v, l]) =>
+    h('button', {class: bgOpts(b).backdrop === v ? 'on' : '', onclick: () => { setOpt('backdrop', v); drawBackdrop(); }}, h('span', {class: 'sw', style: `background:${v}`}), l)));
+  drawBackdrop();
+  const sync = () => { for (const [k, s] of Object.entries(sliders)) { s.inp.value = bgOpts(b)[k]; s.out.textContent = s.fmt(bgOpts(b)[k]); } drawBackdrop(); };
+  // Drag the preview to pan: the art follows the pointer.
+  preview.addEventListener('pointerdown', e => {
+    const bgc = bgCard(b); if (!bgc) return;
+    preview.setPointerCapture(e.pointerId);
+    const start = {px: e.clientX, py: e.clientY, ...bgOpts(b)}, k = W / preview.getBoundingClientRect().width;
+    const move = ev => {
+      const g = bgGeom[bgc.art] || {ox: 0, oy: 0}, clamp = v => Math.max(-1, Math.min(1, v));
+      b.bgOpts = {...bgOpts(b), x: g.ox ? clamp(start.x - (ev.clientX - start.px) * k / g.ox) : 0, y: g.oy ? clamp(start.y - (ev.clientY - start.py) * k / g.oy) : 0};
+      sync(); changed();
+    };
+    const up = () => { preview.removeEventListener('pointermove', move); preview.removeEventListener('pointerup', up); };
+    preview.addEventListener('pointermove', move); preview.addEventListener('pointerup', up);
+  });
+  const pct = v => Math.round(v) + '%', pos = v => (v === 0 ? 'center' : (v > 0 ? '+' : '') + Math.round(v * 100));
+  redraw();
+  return h('section', {class: 'beat bgpanel'},
+    h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Background')),
+    h('div', {class: 'bgwrap'}, preview,
+      h('div', {class: 'bgctl'},
+        h('div', {}, h('label', {class: 'f'}, 'Art from'),
+          h('select', {style: 'width:100%', onchange: e => { b.bg = e.target.value || null; changed(); }},
+            ...candidates.map(c => h('option', {value: c.id, selected: bgCard(b)?.id === c.id}, c.faceName || c.name)))),
+        slider('zoom', 'Zoom', 100, 300, 1, pct),
+        slider('x', 'Horizontal', -1, 1, 0.01, pos),
+        slider('y', 'Vertical', -1, 1, 0.01, pos),
+        slider('blur', 'Blur', 0, 120, 1, v => Math.round(v) + 'px'),
+        slider('opacity', 'Opacity', 0, 100, 1, pct),
+        h('div', {}, h('label', {class: 'f'}, 'Behind the image'), backdrop),
+        h('div', {class: 'row'}, h('button', {class: 'ghost', onclick: () => { b.bgOpts = null; sync(); changed(); }}, 'Reset'),
+          h('span', {class: 'hint', style: 'margin:0'}, 'Drag the preview to reposition. Lower opacity fades the art toward the backdrop color.')))));
+}
+
+/* ========================================================================= zip (store-only; PNGs are already compressed) */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(d) { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zip(files) {
+  const parts = [], central = []; let offset = 0;
+  const now = new Date(), time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1), date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  for (const f of files) {
+    const name = new TextEncoder().encode(f.name), crc = crc32(f.data), size = f.data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, time, 2], [12, date, 2], [14, crc, 4], [18, size, 4], [22, size, 4], [26, name.length, 2], [28, 0, 2]]
+      .forEach(([o, v, n]) => n === 4 ? lh.setUint32(o, v, true) : lh.setUint16(o, v, true));
+    parts.push(lh, name, f.data);
+    const ch = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, time, 2], [14, date, 2], [16, crc, 4], [20, size, 4], [24, size, 4], [28, name.length, 2], [30, 0, 2], [32, 0, 2], [34, 0, 2], [36, 0, 2], [38, 0, 4], [42, offset, 4]]
+      .forEach(([o, v, n]) => n === 4 ? ch.setUint32(o, v, true) : ch.setUint16(o, v, true));
+    central.push(ch, name);
+    offset += 30 + name.length + size;
+  }
+  const cdSize = central.reduce((n, p) => n + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [4, 0, 2], [6, 0, 2], [8, files.length, 2], [10, files.length, 2], [12, cdSize, 4], [16, offset, 4], [20, 0, 2]]
+    .forEach(([o, v, n]) => n === 4 ? end.setUint32(o, v, true) : end.setUint16(o, v, true));
+  return new Blob([...parts, ...central, end], {type: 'application/zip'});
+}
+
+/* ========================================================================= boot */
+$('#year').addEventListener('change', e => { st.year = +e.target.value; st.path = null; renderAll(); });
+$('#settingsBtn').addEventListener('click', settingsModal);
+$('#refreshBtn').addEventListener('click', () => loadAll());
+renderAll();
+if (cfg) loadAll(); else settingsModal();
+</script>
+</body>
+</html>
