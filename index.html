@@ -627,7 +627,8 @@ function conflictModal(p, remote) {
 }
 
 function settingsModal() {
-  const c = cfg ? clone(cfg) : {mode: 'github', me: '', repo: '', branch: 'main', token: ''};
+  const c = cfg ? clone(cfg) : {mode: 'github', me: '', repo: 'the-commander-pod/deckcember-data', branch: 'main', token: ''};
+  if (c.mode === 'local' && !c.repo) c.repo = 'the-commander-pod/deckcember-data';
   const repoF = h('div', {});
   const res = h('div', {class: 'meta', style: 'margin-top:10px;min-height:20px'});
   const drawRepo = () => repoF.replaceChildren(...(c.mode === 'github' ? [
