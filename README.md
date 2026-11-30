@@ -40,13 +40,13 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
 - **Record:** your script in large print, beat by beat, with card names highlighted. Use ↑/↓ or click to move through it, and A−/A+ to change the text size.
 - **Admin (owners only):** the year's schedule (prompt and host for each day), **Quick fill** (paste a column of prompts, alternate hosts on odd/even days), **Start Deckcember <next year>**, and **Import / Download backup**. Prompts and hosts are edited only here, and each brew shows them as plain text.
 - **Who can do what:** org owners (repo admins) see Admin and Export frames, and can edit any year. Everyone else can build and record in the current year; past years are a read-only archive for them. This prevents accidents, but isn't a hard lock: anyone with write access to the repo could still change files directly.
-- **Recording a voice-over (Record tab):** one continuous take per brew, saved to the repo as a WAV (48 kHz, 16-bit mono, about 6 MB per minute).
-  - **Enter** counts down 3-2-1 and starts recording. **Space** marks the start of each beat as you read. **Enter** again pauses and saves; press it once more to continue from the end.
-  - **P** plays back from the cursor, and the teleprompter follows along. Click the waveform, or use ↑/↓ to jump to a beat, to move the cursor.
-  - **Re-record from…** keeps everything before the cursor and records from there.
-  - **Mic:** pick your microphone from the list. The browser's noise suppression and auto-gain are switched off, since they hurt voice-over quality.
-  - **Key clicks:** "Remove key clicks" silences the moment of each key press. The saved file is never altered; the cleanup applies on playback and export. Press keys in the pauses between beats. A presentation clicker or page-turner pedal (Page Down / arrow keys) avoids the noise entirely.
-  - **Upload…** stores a recording made elsewhere (WAV, MP3, M4A…, up to 95 MB) as-is. It's also available on the Export tab.
+- **Recording a voice-over (Record tab):** one continuous take per brew, saved to the repo as a WAV (48 kHz, 16-bit mono, about 6 MB per minute). The stage is calm by default; recording is something you switch on.
+  - **Read:** rehearse and review. Space / arrows move the teleprompter. With a take, **Play** (P) plays from the cursor and the teleprompter follows.
+  - **Arm** (Enter): opens the mic so you can check your level on the meter (it latches red if you clip and warns if you're too quiet). A thin red line marks the stage. The button tells you exactly what Enter will do: *Record*, *Continue from 0:17*, or *Punch in at beat 3 · 0:08*.
+  - **Recording** (Enter again, after a 3-2-1 on the reading line): the stage edge glows red and only **Pause** remains. Space marks each beat. Tapping the script on a trackpad also advances, silently.
+  - **Pause** (Enter) saves to the repo and closes the mic. **⌘Z / Undo** reverts the last recording.
+  - **Waveform:** click to place the cursor (snaps to beat markers; hold ⌥ to place freely), drag to scrub, hover for the time and beat. Beat names run along the top. **, .** nudge the cursor by 1 s (⇧ for 0.1 s). **Home** goes to the start.
+  - **⚙** holds the microphone choice, "Remove key clicks on playback & export", **Upload a recording instead…** (backup), and **Remove recording**. **?** lists every shortcut.
 - **Export frames (owners only):** previews every frame and has background controls (art, drag to position, zoom, blur, opacity, black/white backdrop). **Download frames (.zip)** saves 1080×1920 PNGs numbered in script order, plus a `cards/` folder of transparent card PNGs.
   - Each category becomes a stack: 180px of each card shows, the whole stack is centered, and each card appears where it'll end up so nothing jumps. Groups of 4+ tighten to keep clear of the Shorts UI. Partners stack the same way.
   - The title uses Helvetica Neue Bold at 150px, from the fonts on the computer doing the export.
