@@ -75,6 +75,8 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
 
 16. **Design tokens** (top of the CSS): six type sizes (40 display, 20 title, 15 section, 14 body, 13 small, 12 mono and labels), radii `--r-ctl` 6, `--r-panel` 12, `--r-modal` 16, and spacing on 4/8/12/16/24/32/48. The uppercase mono `.eyebrow` is only for the page kicker ("Day 01 · December 2026"); a group's name inside a section uses `.label`. `button` and `label.btnlike` share one secondary style. Motion: 120 ms for presses and toggles, 160–180 ms for windows, popovers and toasts opening; all off under reduced motion.
 
+17. **Status and archives:** a day's status is worked out by `statusOf(b)` from what it holds (published with a YouTube link or an old manual "published"; recorded with a voice-over; ready with a commander, 10 cards and every beat scripted; drafting once anything is in, ignoring the stock "Today is Day N…" title line; else idea). There is no status control any more; the pill's tooltip lists `progressText(b)`. `readOnly(b)` makes an archived year read-only for owners too until they press Edit anyway (`st.editArchive`, per visit). The sidebar marks today in December and scrolls to it once.
+
 ## Principles that have held up
 - **Audio is never destroyed.** Trim, key-click cleanup and Polish are applied on playback and export only. Re-records keep history in git, and Undo covers one level in-session.
 - **Read is calm, recording is deliberate.** Arming opens the mic and nothing records until Enter. Arm is disabled while a take is loading, so a new take can't overwrite one that hasn't loaded.
