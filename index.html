@@ -291,6 +291,9 @@ details.notes[open] summary{margin-bottom:10px}
 .frames figure{margin:0;min-width:0;cursor:zoom-in;border-radius:9px}
 .frames figure:hover canvas{outline:2px solid var(--line)} .frames figure:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 .fstage{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px}
+.fnav{width:40px;height:40px;border-radius:50%;padding:0;justify-content:center;flex:none;background:var(--raised);border-color:var(--line);color:var(--text)}
+.fnav:disabled{opacity:.3}
+.fcount{margin-left:10px;font-family:var(--font-mono)}
 .fview{height:min(72vh,1920px);aspect-ratio:9/16;max-width:calc(100% - 100px);border-radius:10px;background:var(--raised);display:block}
 .frames canvas{width:100%;aspect-ratio:9/16;border-radius:7px;display:block;background:var(--raised)}
 .frames figcaption{font-size:12px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -301,8 +304,11 @@ details.notes[open] summary{margin-bottom:10px}
 .short{display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px;margin-top:14px}
 .shprev{width:240px;aspect-ratio:9/16;border-radius:10px;background:#000;display:block}
 .shwbox{position:relative}
-.shwave{width:100%;height:116px;display:block;border-radius:8px;background:var(--ink);cursor:pointer;touch-action:none}
+.shwave{width:100%;height:132px;display:block;border-radius:8px;background:var(--ink);cursor:pointer;touch-action:none}
 .shbar{display:flex;align-items:center;gap:10px;margin:10px 0 8px}
+.xmenu{position:relative} .xmenu > summary{list-style:none;cursor:pointer;padding:3px 10px;border-radius:var(--r-ctl);color:var(--dim);font-size:16px;line-height:1.2}
+.xmenu > summary::-webkit-details-marker{display:none} .xmenu > summary:hover,.xmenu[open] > summary{background:var(--hover);color:var(--text)}
+.xmenu-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:5;min-width:200px;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 12px 30px rgba(0,0,0,.5);display:flex;flex-direction:column}
 .shbar .ttime{min-width:0;text-align:left;font-size:13px}
 .shcues{max-height:290px;overflow:auto;border-top:1px solid var(--line)}
 .shrow{display:grid;grid-template-columns:26px minmax(0,1fr) 84px 74px 30px;align-items:center;gap:8px;padding:3px 2px;border-bottom:1px solid var(--raised);font-size:13px}
@@ -320,11 +326,41 @@ details.notes[open] summary{margin-bottom:10px}
 .shsum.over{color:var(--accent)}
 .cliprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--raised)}
 .cliprow .t{font-weight:600;width:56px}
+/* Export: the Short first, then Publish, then collapsed sections */
+.xwrap{max-width:1040px}
+.xcard{background:var(--surface);border-radius:var(--r-panel);padding:20px 22px;margin-bottom:16px}
+.xh{display:flex;align-items:baseline;gap:12px}
+.xh h2{margin:0;font:600 20px/1.3 var(--font-display)}
+.xshort{display:grid;grid-template-columns:120px minmax(0,1fr);gap:24px;align-items:start}
+.xprev{width:120px}
+.xprev.empty{aspect-ratio:9/16;border-radius:8px;border:1.5px dashed var(--line-strong)}
+.xprevcv{width:120px;aspect-ratio:9/16;border-radius:8px;background:#000;display:block;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.xprevcv:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.4)}
+.xmain{min-width:0;display:flex;flex-direction:column;gap:6px}
+.xtotal{font:600 20px/1 var(--font-mono);color:var(--text)} .xtotal small{font-size:12px;color:var(--faint);font-weight:500} .xtotal.over{color:var(--accent)}
+.xcheck{margin:2px 0 0}
+.xacts{gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
+.xstatus{min-height:17px}
+.xdesc{margin-top:5px;color:var(--text);font-size:13.5px;line-height:1.5} .xdesc .faintx{color:var(--faint)}
+.postpre .miss{color:var(--accent)}
+.xsecs{display:flex;flex-direction:column;gap:8px} .xsecs > .meta:empty{display:none}
+.xsec{background:var(--surface);border-radius:var(--r-panel)}
+.xsec > summary{display:flex;align-items:center;gap:10px;padding:13px 18px;cursor:pointer;list-style:none;border-radius:var(--r-panel)}
+.xsec > summary::-webkit-details-marker{display:none}
+.xsec > summary:hover{background:var(--hover)}
+.xsec .xchev{display:inline-flex;color:var(--faint);transition:transform .15s} .xsec .xchev .i{width:14px;height:14px}
+.xsec[open] .xchev{transform:rotate(90deg)}
+.xsec .xt{font-weight:600;font-size:14px}
+.xsec .xsum{font-size:12.5px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.xsec .xbody{padding:4px 18px 18px}
+.xbg{max-width:300px}
+@media (max-width:700px){.xshort{grid-template-columns:1fr}.xprev{width:96px}}
 .post{background:var(--surface);border-radius:var(--r-panel);padding:16px 18px;margin-bottom:22px}
 .postgrid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,1.3fr);gap:18px;align-items:start}
 @media (max-width:1200px){.postgrid{grid-template-columns:1fr}}
-.post .fl{display:block;font-size:12.5px;color:var(--dim);margin-bottom:10px}
-.post .fl input,.post .fl textarea{display:block;width:100%;margin-top:5px}
+.post .fl,.xcard .fl{display:block;font-size:12.5px;color:var(--dim);margin-bottom:14px}
+.post .fl input,.post .fl textarea,.xcard .fl input{display:block;width:100%;margin-top:5px}
+.xcard .postgrid{margin-top:14px}
 .postpre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.5 var(--font-ui);color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px 14px;max-height:360px;overflow:auto}
 .exp .dl.second{background:var(--raised);color:var(--text);border:1px solid var(--line);font-weight:500}
 .exp .dl.second:hover{background:var(--hover)}
@@ -2777,145 +2813,183 @@ const THUMB_MAX = 2e6;
 function frameViewer(b, plan, start) {
   let i = start, run = 0;
   const cv = h('canvas', {class: 'fview', role: 'img'});
-  const cap = h('div', {class: 'meta'}), note = h('span', {class: 'meta', role: 'status'});
-  const prev = h('button', {class: 'icon', title: 'Previous frame (←)', 'aria-label': 'Previous frame', onclick: () => go(-1)}, icon('left'));
-  const next = h('button', {class: 'icon', title: 'Next frame (→)', 'aria-label': 'Next frame', onclick: () => go(1)}, icon('right'));
+  const cap = h('div', {class: 'meta'}), note = h('span', {class: 'meta', role: 'status'}), title = h('h2', {}), count = h('span', {class: 'meta fcount'});
+  const prev = h('button', {class: 'fnav', title: 'Previous frame (←)', 'aria-label': 'Previous frame', onclick: () => go(-1)}, icon('left'));
+  const next = h('button', {class: 'fnav', title: 'Next frame (→)', 'aria-label': 'Next frame', onclick: () => go(1)}, icon('right'));
   const base = () => plan[i].file.replace(/\.png$/, '');
   const jpg = h('button', {class: 'primary', onclick: async () => {
     let q = 0.92, blob; do { blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); q -= 0.06; } while (blob.size > THUMB_MAX && q > 0.5);
-    save(blob, base() + '.jpg'); note.textContent = `Saved ${base()}.jpg · ${(blob.size / 1e6).toFixed(1)} MB`;
+    save(blob, base() + '.jpg'); say(note, `Saved ${base()}.jpg · ${(blob.size / 1e6).toFixed(1)} MB`, 'success');
   }}, icon('download'), 'Download JPG');
-  const png = h('button', {class: 'ghost', onclick: async () => { const blob = await new Promise(r => cv.toBlob(r, 'image/png')); save(blob, plan[i].file); note.textContent = `Saved ${plan[i].file} · ${(blob.size / 1e6).toFixed(1)} MB`; }}, 'PNG');
+  const png = h('button', {onclick: async () => { const blob = await new Promise(r => cv.toBlob(r, 'image/png')); save(blob, plan[i].file); say(note, `Saved ${plan[i].file} · ${(blob.size / 1e6).toFixed(1)} MB`, 'success'); }}, icon('download'), 'Download PNG');
   const md = modal(h('div', {class: 'fviewer'},
-    h('div', {class: 'mh'}, h('h2', {}, 'Frame'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
+    h('div', {class: 'mh'}, title, count, h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
     h('div', {class: 'fstage'}, prev, cv, next),
     h('div', {class: 'row', style: 'margin-top:12px;align-items:center;gap:10px'}, cap, h('div', {class: 'spacer'}), note, png, jpg)), true, () => document.removeEventListener('keydown', onKey));
   const onKey = e => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } };
   document.addEventListener('keydown', onKey);
   async function show() {
     const my = ++run, fr = plan[i];
-    cap.textContent = `${pad2(fr.i)} · ${fr.beat} · ${fr.label} · 1080×1920`; cv.setAttribute('aria-label', `Frame ${fr.i}: ${fr.label}, full size`);
-    prev.disabled = i === 0; next.disabled = i === plan.length - 1; jpg.disabled = png.disabled = true; note.textContent = 'Drawing…';
+    title.textContent = fr.label; count.textContent = `${pad2(fr.i)} / ${pad2(plan.length - 1)}`;   // numbered like the files (00 = background)
+    cap.textContent = `${fr.beat} · 1080×1920${fr.beat.startsWith('Commander') && fr.cards?.length === 1 ? ' · Use the JPG as the Short’s thumbnail (under 2 MB)' : ''}`;
+    cv.setAttribute('aria-label', `Frame ${fr.i}: ${fr.label}, full size`);
+    prev.disabled = i === 0; next.disabled = i === plan.length - 1; jpg.disabled = png.disabled = true; say(note, 'Drawing…');
     const off = document.createElement('canvas'); await drawFrame(off, b, fr, 1);
     if (my !== run) return;
     cv.width = off.width; cv.height = off.height; cv.getContext('2d').drawImage(off, 0, 0);
-    jpg.disabled = png.disabled = false; note.textContent = '';
+    jpg.disabled = png.disabled = false; say(note, '');
   }
   const go = d => { const j = Math.max(0, Math.min(plan.length - 1, i + d)); if (j !== i) { i = j; show(); } };
   show();
 }
 function exportView(b) {
-  const plan = framePlan(b);
+  const plan = framePlan(b), bp = pathFor(b.year, b.day), ro = isReadOnly(b.year);
   const skipped = [...b.commanders, ...b.groups.flatMap(g => g.cards)].filter(c => c.unresolved);
   const candidates = [...b.commanders, ...b.groups.flatMap(g => g.cards)].filter(c => !c.unresolved);
-  const status = h('div', {class: 'meta', style: 'margin-top:8px;text-align:center;min-height:17px'});
-  const btn = h('button', {class: 'dl second', onclick: async () => {
-    btn.disabled = true;
-    try {
-      const files = [];
-      const cv = document.createElement('canvas');
-      for (let i = 0; i < plan.length; i++) {
-        status.textContent = `Rendering ${i + 1} of ${plan.length}…`;
-        await drawFrame(cv, b, plan[i]);
-        const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-        files.push({name: plan[i].file, data: new Uint8Array(await blob.arrayBuffer())});
-      }
-      if (b.audio?.path) { status.textContent = 'Adding the voice-over…'; files.push(...await voiceoverFiles(b)); }
-      status.textContent = 'Adding card images…';
-      for (const c of candidates) {
-        const r = await fetch(c.png); files.push({name: `cards/${slug(c.faceName || c.name)}.png`, data: new Uint8Array(await r.arrayBuffer())});
-      }
-      save(zip(files), `Deckcember-${b.year}-D${pad2(b.day)}-${slug(b.prompt) || 'brew'}.zip`);
-      say(status, 'Saved to your downloads.', 'success');
-    } catch (e) { say(status, 'Export failed: ' + e.message, 'error'); }
-    btn.disabled = false;
-  }}, icon('download'), 'Download frames (.zip)');
-  // Frames grouped under the beat they belong to.
-  const grid = h('div', {});
-  const canvases = [];
-  let curBeat = null, row = null;
-  plan.forEach(fr => {
-    if (fr.beat !== curBeat) { curBeat = fr.beat; row = h('div', {class: 'frames'}); grid.append(h('div', {class: 'fgroup'}, h('span', {class: 'eyebrow'}, fr.beat), row)); }
-    const cv = h('canvas'); canvases.push(cv);
-    const open = () => frameViewer(b, plan, fr.i);
-    row.append(h('figure', {title: `${fr.label}: view full size`, role: 'button', tabindex: '0', 'aria-label': `${fr.label}: view full size`, onclick: open, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }},
-      cv, h('figcaption', {}, h('b', {}, pad2(fr.i)), fr.label)));
-  });
-  let gridRun = 0;
-  const drawGrid = async () => {
-    const my = ++gridRun;
-    for (let i = 0; i < plan.length; i++) {
-      if (my !== gridRun || !document.body.contains(grid)) return;   // superseded, or user navigated away
-      try { await drawFrame(canvases[i], b, plan[i], 0.3); } catch (e) { say(status, e.message, 'error'); }
-    }
+
+  // A collapsed section: title, a one-line summary, an optional action on the row; the body is built when first opened.
+  const section = (title, summary, body, action) => {
+    const sum = h('span', {class: 'xsum'}, summary), built = {done: false};
+    const d = h('details', {class: 'xsec', ontoggle: () => { if (d.open && !built.done) { built.done = true; inner.replaceChildren(...[].concat(body())); } }},
+      h('summary', {}, h('span', {class: 'xchev'}, icon('right')), h('span', {class: 'xt'}, title), sum, h('span', {class: 'spacer'}), action || null));
+    const inner = h('div', {class: 'xbody'});
+    d.append(inner); d.setSummary = t => sum.textContent = t;
+    return d;
   };
-  setTimeout(drawGrid);   // after the view is on the page; drawGrid stops if the grid isn't attached
-  const vo = h('div', {class: 'vo'});
-  const drawVo = () => vo.replaceChildren(
-    h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Voice-over'),
-    b.audio?.path
-      ? h('div', {class: 'meta'}, b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`,
-          b.audio.duration ? ` · ${fmtTime(b.audio.duration)}` : '', polishOn(b.audio) ? ' · Polished (raw copy included)' : '', ' · Included in the zip')
-      : h('div', {class: 'meta'}, 'None yet — record it in the Record tab, or upload a file.'),
-    isReadOnly(b.year) ? null : h('label', {class: 'btnlike sm', style: 'margin-top:8px'}, b.audio?.path ? 'Replace with a file…' : 'Upload a recording…',
-      h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
-        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-        if (b.audio?.path && !await askConfirm({title: 'Replace the recording?', body: 'The file you picked replaces the current take. Earlier versions stay in the repo history.', ok: 'Replace', danger: true})) return;
-        await uploadVoiceover(b, f, (t, bad) => say(status, t, bad)); drawVo();
-      }})));
-  drawVo();
-  // The finished Short: hidden until there's a voice-over to time it to.
-  const shortBox = h('div', {class: 'vo'});
+  const stop = fn => e => { e.preventDefault(); e.stopPropagation(); fn(e); };   // a button on a summary row mustn't toggle it
+
+  // ---------- 1. The Short: the reason this tab exists
+  const shortCard = h('section', {class: 'xcard xshort'});
+  const status = h('div', {class: 'meta xstatus'});
   const sStatus = (t, level) => say(status, t, level);
-  const drawShortBox = () => {
-    if (!b.audio?.path) return shortBox.replaceChildren();
-    const intro = shortClip(b.year, 'intro'), outro = shortClip(b.year, 'outro');
-    const clipTxt = (m, k) => m ? `${k} ${fmtSec(m.duration)}` : `No ${k.toLowerCase()}`;
-    const heard = wordsFor(b) ? 'Cues heard' : 'Cues found on first use';
-    // Timing check: once the words are heard, say whether any frame deserves a look before downloading.
-    const check = h('p', {class: 'shcheck meta'});
-    const showCheck = cues => { const f = toCheck(cues); say(check, f.length ? `${checkSummary(cues)} Review timing before downloading.` : checkSummary(cues), f.length ? 'warn' : 'success'); };
-    if (wordsFor(b)) autoCues(b).then(a => showCheck(resolveCues(b, a))).catch(() => {});
+  const drawShort = () => {
+    if (!b.audio?.path) return shortCard.replaceChildren(
+      h('div', {class: 'xprev empty'}),
+      h('div', {class: 'xmain'}, h('div', {class: 'xh'}, h('h2', {}, 'Final Short')),
+        h('p', {class: 'meta', style: 'margin:4px 0 14px'}, 'Record a voice-over to make the Short. The frames are timed to it.'),
+        h('button', {onclick: () => { st.prevTab = 'export'; st.tab = 'record'; renderMain(); }}, 'Go to Record')));
+    const prev = h('canvas', {class: 'xprevcv', title: 'Review timing', role: 'button', tabindex: '0', 'aria-label': 'Preview and review timing', onclick: () => shortModal(b, drawShort), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shortModal(b, drawShort); } }});
+    const titleFr = plan.find(f => f.kind === 'title');
+    if (titleFr) drawFrame(prev, b, titleFr, 0.14).catch(() => {});
+    const total = h('span', {class: 'xtotal'}), parts = h('div', {class: 'meta'}, 'Measuring…');
+    shortParts(b).then(p => {
+      total.replaceChildren(fmtSec(p.total), h('small', {}, ` / ${SHORT.maxLen} s`)); total.classList.toggle('over', p.total > SHORT.maxLen);
+      parts.textContent = [p.I ? `Intro ${fmtSec(p.I)}` : 'No intro', `Voice ${fmtSec(p.D)}`, p.O ? `Outro ${fmtSec(p.O)}` : 'No outro', p.tp?.saved > 0.05 ? `${fmtSec(p.tp.saved)} of pauses cut` : ''].filter(Boolean).join(' · ')
+        + (p.I || p.O ? '' : ' · Add them in Admin');
+    }).catch(e => { parts.textContent = 'Couldn’t measure: ' + e.message; });
+    const check = h('p', {class: 'meta xcheck'});
+    if (wordsFor(b)) autoCues(b).then(a => { const cues = resolveCues(b, a), f = toCheck(cues); say(check, f.length ? `${checkSummary(cues)} Review timing before downloading.` : checkSummary(cues), f.length ? 'warn' : 'success'); }).catch(() => {});
     else say(check, 'Timing is checked the first time you download or review.');
-    const dl = h('button', {class: 'primary dl', onclick: async () => {
+    const dl = h('button', {class: 'primary', onclick: async () => {
       dl.disabled = true;
       try {
         const {auto, note} = await ensureCues(b, sStatus), cues = resolveCues(b, auto), n = toCheck(cues).length;
         if (note) toast(note, {level: 'warn'});
-        await downloadShort(b, sStatus, cues); drawShortBox();
+        await downloadShort(b, sStatus, cues); const keep = status.textContent; drawShort(); sStatus(keep, 'success');
         if (n) sStatus(`Saved ${shortName(b)} · ${n} frame${n > 1 ? 's' : ''} may be off. Check them in Review timing.`, 'warn');
-      }
-      catch (e) { sStatus('Couldn’t make the Short: ' + e.message, true); }
+      } catch (e) { sStatus('Couldn’t make the Short: ' + e.message, true); }
       dl.disabled = false;
     }}, icon('download'), 'Download Short (.mp4)');
-    shortBox.replaceChildren(
-      h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Short'),
-      h('div', {class: 'meta'}, `${clipTxt(intro, 'Intro')} · Frames on the voice-over · ${clipTxt(outro, 'Outro')} · ${heard}`),
-      ...(shortSupported() ? [isReadOnly(b.year) ? null : h('div', {}, tightBox(b)), check, dl, h('button', {class: 'dl second', onclick: () => shortModal(b, drawShortBox)}, 'Review timing…')]
-        : [h('p', {class: 'hint'}, 'Making the video needs WebCodecs: use a recent Chrome, Edge or Safari.')]));
+    shortCard.replaceChildren(
+      h('div', {class: 'xprev'}, prev),
+      h('div', {class: 'xmain'},
+        h('div', {class: 'xh'}, h('h2', {}, 'Final Short'), h('span', {class: 'spacer'}), total),
+        parts, check,
+        shortSupported()
+          ? h('div', {class: 'row xacts'}, dl, h('button', {onclick: () => shortModal(b, drawShort)}, 'Review timing…'), h('span', {class: 'spacer'}), ro ? null : tightBox(b, drawShort))
+          : h('p', {class: 'hint'}, 'Making the video needs WebCodecs: use a recent Chrome, Edge or Safari.'),
+        status));
   };
-  drawShortBox();
-  // The Discord post: YouTube link (here) + description (Build tab, editable here too) + everything else from the brew.
-  const bp = pathFor(b.year, b.day), preview = h('pre', {class: 'postpre', 'aria-label': 'Discord post preview'}), postNote = h('span', {class: 'meta', role: 'status'});
-  const drawPost = () => { const p = discordPost(b); preview.textContent = p.text; say(postNote, p.missing.length ? `Still to add: ${p.missing.join(', ')}` : '', 'warn'); };
+  drawShort();
+
+  // ---------- 2. Publish: the YouTube link and the Discord post (the description is written on Build)
+  const preview = h('div', {class: 'postpre', 'aria-label': 'Discord post preview'}), postNote = h('span', {class: 'meta'});
+  const linkIn = h('input', {type: 'url', value: b.youtube || '', placeholder: 'https://youtu.be/…', 'aria-label': 'YouTube link', oninput: e => { b.youtube = e.target.value.trim(); touch(bp); drawPost(); }});
+  const descView = h('div', {class: 'xdesc'});
+  const toBuild = () => { st.tab = 'build'; renderMain(); setTimeout(() => { const t = document.querySelector('textarea.desc'); t?.scrollIntoView({block: 'center'}); t?.focus(); }, 50); };
+  const fixers = {'YouTube link': () => linkIn.focus(), description: toBuild};
+  const drawPost = () => {
+    const p = discordPost(b);
+    // shown as Discord shows it (bold rendered); Copy takes the raw text with its ** markers
+    const esc = t => t.replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c]));
+    preview.innerHTML = esc(p.text).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\[(YouTube link|description|commander|cards|prompt)\]/g, '<span class="miss">[$1]</span>');
+    descView.replaceChildren(b.description ? h('span', {}, b.description) : h('span', {class: 'faintx'}, 'No description yet'), ' ', h('button', {class: 'linkbtn', onclick: toBuild}, 'Edit on Build'));
+    if (p.missing.length) { say(postNote, '', 'warn'); postNote.append('Still to add: ', ...p.missing.flatMap((m, i) => [i ? ', ' : '', fixers[m] ? h('button', {class: 'linkbtn', onclick: fixers[m]}, m) : m])); }
+    else say(postNote, '');
+  };
   const copyBtn = h('button', {onclick: async () => { const ok = await copyText(discordPost(b).text); say(postNote, ok ? 'Copied. Paste it into Discord.' : 'Couldn’t copy. Select the text and copy it.', ok ? 'success' : 'error'); }}, icon('copy'), 'Copy post');
-  const postBox = h('section', {class: 'post'},
-    h('div', {class: 'eyebrow', style: 'margin-bottom:10px'}, 'Discord post'),
+  const publish = h('section', {class: 'xcard'},
+    h('div', {class: 'xh'}, h('h2', {}, 'Publish')),
     h('div', {class: 'postgrid'},
       h('div', {},
-        h('label', {class: 'fl'}, 'YouTube link', h('input', {type: 'url', value: b.youtube || '', placeholder: 'https://youtu.be/…', oninput: e => { b.youtube = e.target.value.trim(); touch(bp); drawPost(); }})),
-        h('label', {class: 'fl'}, 'Description', h('textarea', {rows: 4, value: b.description || '', placeholder: 'Written on the Build tab — or here.', oninput: e => { b.description = e.target.value; touch(bp); drawPost(); }})),
-        h('div', {class: 'row', style: 'gap:10px;align-items:center;margin-top:10px'}, copyBtn, postNote)),
-      preview));
+        h('label', {class: 'fl'}, 'YouTube link', linkIn),
+        h('div', {class: 'fl'}, 'Description', descView)),
+      h('div', {}, preview, h('div', {class: 'row', style: 'gap:10px;align-items:center;margin-top:10px'}, copyBtn, postNote))));
   drawPost();
-  return h('div', {class: 'exp'},
-    h('div', {class: 'side'}, shortBox, vo, h('div', {class: 'vo'}, bgPanel(b, candidates, () => drawGrid())), h('div', {class: 'vo'}, h('div', {class: 'eyebrow', style: 'margin-bottom:0'}, 'Frames for an editor')), btn, status,
-      h('p', {class: 'hint', style: 'margin:10px 0 0'}, '1080×1920 PNGs in script order, a cards/ folder of transparent card PNGs, and the voice-over (WAV with beat timestamps) when there is one.')),
-    h('div', {}, postBox,
-      skipped.length ? h('p', {class: 'warn meta', style: 'margin-top:0'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
-      grid));
-}
 
+  // ---------- 3. Set-once and editor things, collapsed
+  const bgSummary = () => { const o = bgOpts(b), c = bgCard(b); return [c ? `${c.faceName || c.name} art` : 'No art yet', `${Math.round(o.zoom)}%`, `Blur ${Math.round(o.blur)}`, `${Math.round(o.opacity)}%`].join(' · '); };
+  let gridRun = 0, canvases = [], grid = null;
+  const drawGrid = async () => {
+    if (!grid) return;
+    const my = ++gridRun;
+    for (let i = 0; i < plan.length; i++) {
+      if (my !== gridRun || !document.body.contains(grid)) return;   // superseded, or user navigated away
+      try { await drawFrame(canvases[i], b, plan[i], 0.3); } catch (e) { say(zipStatus, e.message, 'error'); }
+    }
+  };
+  const bgSec = section('Background', bgSummary(), () => h('div', {class: 'xbg'}, bgPanel(b, candidates, () => { bgSec.setSummary(bgSummary()); drawGrid(); drawShort(); })));
+  const zipStatus = h('div', {class: 'meta', style: 'margin-top:8px'});
+  const zipBtn = h('button', {class: 'sm', onclick: stop(async () => {
+    zipBtn.disabled = true;
+    try {
+      const files = [], cv = document.createElement('canvas');
+      for (let i = 0; i < plan.length; i++) {
+        say(zipStatus, `Rendering ${i + 1} of ${plan.length}…`);
+        await drawFrame(cv, b, plan[i]);
+        const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
+        files.push({name: plan[i].file, data: new Uint8Array(await blob.arrayBuffer())});
+      }
+      if (b.audio?.path) { say(zipStatus, 'Adding the voice-over…'); files.push(...await voiceoverFiles(b)); }
+      say(zipStatus, 'Adding card images…');
+      for (const c of candidates) { const r = await fetch(c.png); files.push({name: `cards/${slug(c.faceName || c.name)}.png`, data: new Uint8Array(await r.arrayBuffer())}); }
+      save(zip(files), `Deckcember-${b.year}-D${pad2(b.day)}-${slug(b.prompt) || 'brew'}.zip`);
+      say(zipStatus, 'Saved to your downloads.', 'success');
+    } catch (e) { say(zipStatus, 'Export failed: ' + e.message, 'error'); }
+    zipBtn.disabled = false;
+  })}, icon('download'), 'Download .zip');
+  const framesSec = section(`Frames (${plan.length})`, 'Click one to see it full size', () => {
+    grid = h('div', {}); canvases = [];
+    let curBeat = null, row = null;
+    plan.forEach(fr => {
+      if (fr.beat !== curBeat) { curBeat = fr.beat; row = h('div', {class: 'frames'}); grid.append(h('div', {class: 'fgroup'}, h('span', {class: 'eyebrow'}, fr.beat), row)); }
+      const cv = h('canvas'); canvases.push(cv);
+      const open = () => frameViewer(b, plan, fr.i);
+      row.append(h('figure', {title: `${fr.label}: view full size`, role: 'button', tabindex: '0', 'aria-label': `${fr.label}: view full size`, onclick: open, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }},
+        cv, h('figcaption', {}, h('b', {}, pad2(fr.i)), fr.label)));
+    });
+    setTimeout(drawGrid);
+    return [
+      h('p', {class: 'hint', style: 'margin:0 0 16px'}, 'The .zip has these frames as 1080×1920 PNGs, a cards/ folder of card images, and the voice-over with beat times, for finishing in an editor.'),
+      skipped.length ? h('p', {class: 'meta msg warn', style: 'margin-top:0'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
+      grid];
+  }, zipBtn);
+  const voStatus = h('div', {class: 'meta', style: 'margin-top:8px'});
+  const voSummary = () => b.audio?.path
+    ? [b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`, b.audio.duration ? fmtTime(b.audio.duration) : '', polishOn(b.audio) ? 'Polished' : ''].filter(Boolean).join(' · ')
+    : 'None yet';
+  const voSec = section('Voice-over', voSummary(), () => [
+    h('p', {class: 'meta', style: 'margin:0 0 10px'}, b.audio?.path ? `Included in the .zip${polishOn(b.audio) ? ', polished, with the raw recording too' : ''}.` : 'Record it on the Record tab, or upload a file.'),
+    ro ? null : h('label', {class: 'btnlike sm'}, b.audio?.path ? 'Replace with a file…' : 'Upload a recording…',
+      h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
+        const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+        if (b.audio?.path && !await askConfirm({title: 'Replace the recording?', body: 'The file you picked replaces the current take. Earlier versions stay in the repo history.', ok: 'Replace', danger: true})) return;
+        await uploadVoiceover(b, f, (t, bad) => say(voStatus, t, bad)); voSec.setSummary(voSummary()); drawShort();
+      }})),
+    voStatus]);
+
+  return h('div', {class: 'xwrap'}, shortCard, publish, h('div', {class: 'xsecs'}, bgSec, framesSec, zipStatus, voSec));
+}
 function bgPanel(b, candidates, onSettled) {
   const preview = h('canvas', {class: 'bgprev', title: 'Drag to reposition the background'});
   let busy = false, again = false, settleT;
@@ -3554,9 +3628,11 @@ function shortModal(b, onClosed) {
   const status = h('div', {class: 'meta shstatus', role: 'status', 'aria-live': 'polite'});
   const summary = h('div', {class: 'meta shsum'});
   const list = h('div', {class: 'shcues', role: 'list', 'aria-label': 'Frame cues'});
-  const listenBtn = h('button', {class: 'ghost', title: 'Run speech recognition on this take again', onclick: () => listen(true)}, 'Listen again');
-  const resetBtn = h('button', {class: 'ghost', hidden: true, onclick: () => { const was = b.audio.cues; delete b.audio.cues; touch(bp); refresh(); toast('Every frame is back where it was placed automatically', {action: {label: 'Undo', run: () => { b.audio.cues = was; touch(bp); if (!closed) refresh(); }}}); }}, 'Reset all');
+  // Rarely needed, and Re-detect can move every automatic cue: tucked into a ⋯ menu.
+  const listenBtn = h('button', {class: 'popitem', title: 'Runs speech recognition on this take again. Frames you moved stay where you put them.', onclick: () => { menu.open = false; listen(true); }}, 'Re-detect cues…');
+  const resetBtn = h('button', {class: 'popitem', hidden: true, onclick: () => { menu.open = false; const was = b.audio.cues; delete b.audio.cues; touch(bp); refresh(); toast('Every frame is back where it was placed automatically', {action: {label: 'Undo', run: () => { b.audio.cues = was; touch(bp); if (!closed) refresh(); }}}); }}, 'Reset all');
   const dlBtn = h('button', {class: 'primary', onclick: download}, icon('download'), 'Download Short (.mp4)');
+  const menu = h('details', {class: 'xmenu'}, h('summary', {title: 'More', 'aria-label': 'More'}, '⋯'), h('div', {class: 'xmenu-pop'}, listenBtn, resetBtn));
   const setStatus = (t, level) => say(status, t, level);
   const md = modal(h('div', {},
     h('div', {class: 'mh'}, h('h2', {}, 'Final Short'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
@@ -3566,22 +3642,22 @@ function shortModal(b, onClosed) {
       h('div', {style: 'min-width:0'},
         summary,
         h('div', {class: 'shwbox', style: 'margin-top:10px'}, wave, tip),
-        h('div', {class: 'shbar'}, playBtn, timeEl, h('div', {class: 'spacer'}), isReadOnly(b.year) ? null : tightBox(b, () => { stopPlay(); updParts(); }), resetBtn, listenBtn),
+        h('div', {class: 'shbar'}, playBtn, timeEl, h('div', {class: 'spacer'}), isReadOnly(b.year) ? null : tightBox(b, () => { stopPlay(); updParts(); }), menu),
         list)),
     h('div', {class: 'shfoot'}, dlBtn, status)), true, () => { closed = true; stopPlay(); cancelAnimationFrame(raf); stills?.forEach(s => s.close()); onClosed?.(); });
   const pctx = preview.getContext('2d');
 
   function refresh() {
     cues = resolveCues(b, auto);
-    resetBtn.hidden = !Object.keys(b.audio?.cues || {}).length;
+    resetBtn.hidden = !Object.keys(b.audio?.cues || {}).length; resetBtn.textContent = 'Reset moved frames';
     drawList(); paint();
   }
   const curIdx = () => cues.length ? stillAt(cues, head).i : 0;
   function drawList() {
     const ci = curIdx();
-    list.replaceChildren(...cues.flatMap((c, i) => c.kind === 'bg' ? [] : h('div', {class: 'shrow' + (i === ci ? ' on' : ''), role: 'listitem', 'data-i': i},
+    list.replaceChildren(...cues.flatMap((c, i) => c.kind === 'bg' ? [] : h('div', {class: 'shrow' + (i === ci ? ' on' : ''), role: 'listitem', 'data-i': i, 'aria-label': `Frame ${i}, ${c.beat}: ${c.label}`},
       h('span', {class: 'n'}, pad2(i)),
-      h('button', {class: 'lbl', title: 'Show this frame', onclick: () => seek(c.t + 0.01)}, h('small', {}, c.beat), c.label),
+      h('button', {class: 'lbl', title: 'Show this frame', 'aria-label': `Show frame ${i}, ${c.beat}: ${c.label}`, onclick: () => seek(c.t + 0.01)}, h('small', {}, c.beat), c.label),
       h('input', {type: 'number', step: '0.05', min: '0', value: (c.t - ts()).toFixed(2), 'aria-label': `${c.label}: seconds into the voice-over`,
         onchange: e => { const v = parseFloat(e.target.value); if (Number.isFinite(v)) setCue(i, ts() + v); }}),
       h('span', {class: 'how ' + c.how + (c.check ? ' check' : ''), title: c.check ? `Check this one: ${c.check}` : {heard: 'Placed where the name was heard', moved: 'Adjusted by you'}[c.how] || ''},
@@ -3599,7 +3675,7 @@ function shortModal(b, onClosed) {
   function resetCue(i) { const k = cues[i].key, c = {...(b.audio.cues || {})}; delete c[k]; b.audio.cues = Object.keys(c).length ? c : undefined; touch(bp); refresh(); }
 
   // ---- waveform: beat bands, the processed voice, a marker per frame in the lane on top
-  const LANE = 34;
+  const LANE = 52;   // up to three rows of marker tags
   const view = () => [ts(), Math.max(te(), ts() + 1)];
   const xOf = (t, Wd) => { const [a, z] = view(); return (t - a) / (z - a) * Wd; };
   const tOf = (x, Wd) => { const [a, z] = view(); return a + x / Wd * (z - a); };
@@ -3621,10 +3697,12 @@ function shortModal(b, onClosed) {
       for (let q = a - (Hd - lane); q < z; q += 6 * dpr) { g.beginPath(); g.moveTo(q, Hd); g.lineTo(q + (Hd - lane), lane); g.stroke(); }
       g.restore();
     }
-    const ci = curIdx(), rowEnd = [-1e9, -1e9], th = 14 * dpr, tw = 18 * dpr;
+    const ci = curIdx(), rowEnd = [-1e9, -1e9, -1e9], th = 14 * dpr, tw = 18 * dpr;
     cues.forEach((c, i) => {
       if (c.kind === 'bg') return;
-      const cx = x(c.t), on = i === ci || drag?.i === i, row = cx - tw / 2 > rowEnd[0] + dpr || cx - tw / 2 <= rowEnd[1] + dpr ? 0 : 1;   // close cues stack in two rows
+      // close cues stack: the first row with room, else the row that frees up soonest
+      const cx = x(c.t), on = i === ci || drag?.i === i;
+      let row = rowEnd.findIndex(e => cx - tw / 2 > e + dpr); if (row < 0) row = rowEnd.indexOf(Math.min(...rowEnd));
       rowEnd[row] = cx + tw / 2;
       const ty = 2 * dpr + row * (th + 2 * dpr);
       g.fillStyle = c.check ? (on ? '#ff9a9d' : '#ff6b70') : c.how === 'moved' ? '#d9a441' : on ? '#f2ce7e' : 'rgba(217,164,65,.6)';
@@ -3637,7 +3715,7 @@ function shortModal(b, onClosed) {
     // preview + time
     pctx.fillStyle = '#000'; pctx.fillRect(0, 0, preview.width, preview.height);
     if (stills) paintStill(pctx, stills, cues, head, preview.width, preview.height);
-    timeEl.textContent = `${fmtSec(head - ts())} / ${fmtSec(te() - ts())}`;
+    timeEl.textContent = `Voice-over ${fmtSec(head - ts())} / ${fmtSec(te() - ts())}`;
     playBtn.replaceChildren(icon(play ? 'stop' : 'play'), play ? 'Stop' : 'Play');
     if (+list.querySelector('.shrow.on')?.dataset.i !== ci) [...list.children].forEach(r => r.classList.toggle('on', +r.dataset.i === ci));
   }
