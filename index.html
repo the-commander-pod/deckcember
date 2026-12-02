@@ -250,6 +250,7 @@ details.notes[open] summary{margin-bottom:10px}
 .pop{position:absolute;right:20px;bottom:calc(100% - 4px);width:320px;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:14px 14px 10px;
   box-shadow:0 24px 50px -16px rgba(0,0,0,.8);z-index:40;display:grid;gap:8px}
 .pop select{width:100%}
+.pop .micallow{width:100%;justify-content:center;margin-top:6px;font-size:12.5px}
 .pop .loudsel{width:auto;flex:1;font-size:12.5px;padding:4px 8px}
 .pop .hint{margin:0 0 4px;line-height:1.45}
 .pop .chk{color:var(--text)}
@@ -2121,7 +2122,7 @@ function recordView(b) {
   const meter = h('div', {class: 'meter', title: 'Input level (peak). Turns red if the input clips.'}, h('i'), h('b'));
   const meterDb = h('span', {class: 'meterdb'});
   const meterBox = h('div', {class: 'meterbox'}, meter, meterDb);
-  const gearBtn = h('button', {class: 'icon', title: 'Microphone & recording settings', onclick: e => { e.stopPropagation(); togglePop(gearPop, gearBtn); }}, icon('gear'));
+  const gearBtn = h('button', {class: 'icon', title: 'Microphone & recording settings', onclick: e => { e.stopPropagation(); togglePop(gearPop, gearBtn); if (!gearPop.hidden) fillDevices(); }}, icon('gear'));
   const keysBtn = h('button', {class: 'icon keysbtn', title: 'Keyboard shortcuts (?)', onclick: e => { e.stopPropagation(); togglePop(keysPop, keysBtn); }}, '?');
   const right = h('div', {class: 'tright'}, timeEl, meterBox, ro ? null : gearBtn, keysBtn);
   const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, statusEl), center, right));
@@ -2164,8 +2165,13 @@ function recordView(b) {
     stopPlay();
     if (await uploadVoiceover(b, f, setStatus)) { pcm = null; markers = []; clicks = []; undo = null; await loadTake(); }
   }});
+  // Browsers only reveal microphone names once the page may use the mic, so until then offer to ask (without arming).
+  const micAllow = h('button', {class: 'ghost micallow', hidden: true, onclick: async () => {
+    try { const s = await navigator.mediaDevices.getUserMedia({audio: true}); s.getTracks().forEach(t => t.stop()); } catch (e) { setStatus(micError(e), true); }
+    fillDevices();
+  }}, 'Allow microphone access to list devices');
   const gearPop = h('div', {class: 'pop', hidden: true},
-    h('label', {class: 'f'}, 'Microphone'), micSel,
+    h('label', {class: 'f'}, 'Microphone'), micSel, micAllow,
     h('p', {class: 'hint'}, 'Noise suppression and auto-gain are off for clean voice-over. Set your level with your mic or interface gain.'),
     h('label', {class: 'chk'}, polishBox, 'Polish audio'),
     h('div', {class: 'row', style: 'gap:8px;margin:-2px 0 2px 26px'}, h('span', {class: 'hint', style: 'margin:0;width:62px'}, 'Style'),
@@ -2524,7 +2530,12 @@ function recordView(b) {
   }
   async function fillDevices() {
     const ds = await micDevices();
-    micSel.replaceChildren(h('option', {value: ''}, 'Default microphone'),
+    const named = ds.some(d => d.label);
+    micAllow.hidden = named;   // names show once access is granted
+    const gone = named && audio.deviceId && !ds.some(d => d.deviceId === audio.deviceId);   // the saved mic isn't plugged in
+    micSel.replaceChildren(
+      ...(gone ? [h('option', {value: audio.deviceId, selected: true, disabled: true}, 'Last used microphone (not connected)')] : []),
+      h('option', {value: ''}, 'Default microphone'),
       ...ds.filter(d => d.deviceId && d.deviceId !== 'default').map((d, i) => h('option', {value: d.deviceId, selected: d.deviceId === audio.deviceId}, d.label || `Microphone ${i + 1}`)));
   }
   function setSize(d) { size = Math.min(64, Math.max(20, size + d)); localStorage.setItem('dk:recsize', size); list.style.fontSize = size + 'px'; go(st.recBeat, false); }
@@ -2562,7 +2573,10 @@ function recordView(b) {
   // ---------- leaving: finish a take in progress, release the mic, stop listeners
   stage.path = st.path;
   stage.busy = () => mode === 'rec' || mode === 'count' || saving || mode === 'play' || mode === 'armed';
+  const onDevices = () => fillDevices();   // a mic plugged in or out: refresh the list
+  navigator.mediaDevices?.addEventListener?.('devicechange', onDevices);
   stage.leave = () => {
+    navigator.mediaDevices?.removeEventListener?.('devicechange', onDevices);
     if (countTimer) { clearInterval(countTimer); countTimer = null; }
     if (mode === 'rec') stopRecording();
     stopPlay(); cancelAnimationFrame(raf); micClose();
@@ -2570,7 +2584,7 @@ function recordView(b) {
     stage.leave = null; stage.busy = () => false; stage.path = null;
   };
 
-  setTimeout(() => { go(st.recBeat, false); paint(); loadTake(); new ResizeObserver(() => { drawWave(); paintCards(); }).observe(root); });
+  setTimeout(() => { go(st.recBeat, false); paint(); loadTake(); fillDevices(); new ResizeObserver(() => { drawWave(); paintCards(); }).observe(root); });
   return root;
 }
 
