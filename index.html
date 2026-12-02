@@ -1358,6 +1358,7 @@ async function uploadVoiceover(b, file, status) {
    Chain (every stage is offline, zero-latency in the result, mono Float32Array, 44.1 or 48 kHz):
      1  analysis        speech/pause map, noise floor, spectrum, hum/buzz lines, sibilance & plosive statistics
      2  clean-up        DC + rumble high-pass, notches on detected mains lines (50/60 Hz family, incl. 2×-mains buzz)
+     2b breaths         inhales in the pauses turned down 12 dB (opt.breaths !== false), before anything that would lift them
      3  plosive tamer   dynamic low band (< ~160 Hz) pulled down only on bursts that stand out from the file's own lows
      4  corrective EQ   adaptive and capped: proximity/boom shelf, mud bell, up to 2 persistent narrow resonances
      5  leveler         slow, look-ahead (non-causal) riding of phrase level toward the file's median speech level
@@ -1824,6 +1825,67 @@ function expander(key, x, rate, an, p) {
   return {floorDb: floor, openAboveDb: hi, rangeDb: p.range, closedShare: closed / n};
 }
 
+// Breaths: sounds in the pauses, clear of the last word's decay, well under speech level, not bright (so s/f/sh are speech),
+// 0.12–1.2 s long. Turned down by `db` with 30 ms ramps, never removed: a softened breath sounds natural, a cut one spliced.
+// Runs right after the rumble filter, so the analysis, leveler, compressors and expander all see the softened version.
+const BREATH = {db: 12, floorAbove: 7, belowSpeech: 14, minLen: 0.12, maxLen: 1.2, decay: 0.1, guard: 0.06, minGap: 0.25, bright: 0.35, voiced: 0.6, ramp: 0.03, minRange: 25};
+// Voicing of a stretch: mean over 30 ms windows of the best normalised autocorrelation at 60–400 Hz (vowels ~0.9, breath ~0.35).
+function voicing(x, rate, s, e) {
+  const D = Math.max(1, Math.round(rate / 12000)), r = rate / D, lo = Math.round(r / 400), hi = Math.round(r / 60), m = Math.round(0.03 * r), y = new Float32Array(m);
+  let sum = 0, cnt = 0;
+  for (let t = s; t + 0.03 <= e; t += 0.02) {
+    const a = Math.round(t * rate); for (let i = 0; i < m; i++) { let v = 0; for (let k = 0; k < D; k++) v += x[a + i * D + k] || 0; y[i] = v; }
+    let best = 0;
+    for (let L = lo; L <= hi; L++) { let num = 0, e1 = 0, e2 = 0; for (let i = 0; i + L < m; i++) { num += y[i] * y[i + L]; e1 += y[i] * y[i]; e2 += y[i + L] * y[i + L]; } const c = num / Math.sqrt(e1 * e2 + 1e-20); if (c > best) best = c; }
+    sum += best; cnt++;
+  }
+  return cnt ? sum / cnt : 0;
+}
+function findBreaths(x, rate, o = BREATH) {
+  const hop = Math.round(rate * 0.01), win = Math.round(rate * 0.02), n = Math.max(0, Math.floor((x.length - win) / hop));
+  const db = new Float32Array(n), br = new Float32Array(n);
+  for (let f = 0; f < n; f++) { const a = f * hop; let e = 0, d = 0; for (let i = a; i < a + win; i++) { const v = x[i], dv = v - (i ? x[i - 1] : 0); e += v * v; d += dv * dv; } db[f] = 10 * Math.log10(e / win + 1e-12); br[f] = d / (e + 1e-12); }
+  if (n < 50) return {list: [], skipped: 'too short'};
+  const srt = Float32Array.from(db).sort(), floor = srt[Math.floor(n * 0.05)], top = srt[Math.floor(n * 0.95)];
+  const loud = srt.filter(v => v > top - 25), speech = loud[loud.length >> 1];
+  if (speech - floor < o.minRange) return {list: [], skipped: 'room too noisy to tell breaths from it', floor, speech};
+  const hi = speech - o.belowSpeech, lo = floor + o.floorAbove;
+  const sp = new Uint8Array(n); for (let i = 0; i < n; i++) sp[i] = db[i] > hi || (db[i] > lo && br[i] > o.bright) ? 1 : 0;
+  const list = [], dF = Math.round(o.decay / 0.01), gF = Math.round(o.guard / 0.01);
+  for (let i = 0; i < n;) {
+    if (sp[i]) { i++; continue; }
+    let j = i; while (j < n && !sp[j]) j++;                                  // a pause [i, j)
+    if ((j - i) * 0.01 >= o.minGap) {
+      const a = i === 0 ? 0 : i + dF, z = j === n ? n : j - gF;              // clear of the last word's decay and the next onset
+      for (let k = a; k < z;) {
+        if (db[k] <= lo) { k++; continue; }
+        let e = k; while (e < z && db[e] > lo - 3) e++;
+        const len = (e - k) * 0.01;
+        if (len >= o.minLen && len <= o.maxLen) {
+          let m = -200; for (let q = k; q < e; q++) m = Math.max(m, db[q]);
+          const v = voicing(x, rate, k * 0.01, e * 0.01);   // a pitched sound is a voiced word ending ("l", "m", a vowel), not a breath
+          if (v < o.voiced) list.push({s: k * 0.01, e: Math.min(n, e + 2) * 0.01, peakDb: m, voiced: +v.toFixed(2)});
+        }
+        k = e;
+      }
+    }
+    i = j;
+  }
+  return {list, floor, speech};
+}
+function softenBreaths(x, rate, o = BREATH) {
+  const f = findBreaths(x, rate, o), g = fromDb(-o.db), R = Math.round(o.ramp * rate);
+  for (const b of f.list) {
+    const a = Math.round(b.s * rate), z = Math.min(x.length, Math.round(b.e * rate));
+    for (let i = Math.max(0, a - R); i < Math.min(x.length, z + R); i++) {
+      const w = i < a ? (a - i) / R : i >= z ? (i - z + 1) / R : 0;           // 0 inside, ramping to 1 over 30 ms either side
+      const t = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, w));
+      x[i] *= g + (1 - g) * t;
+    }
+  }
+  return f;
+}
+
 // ------------------------------------------------------------------ the chain
 function polishAudio(input, rate, opt = {}) {
   const t0 = now(), tm = {}; let tl = t0; const lap = k => { const t = now(); tm[k] = Math.round(t - tl); tl = t; };
@@ -1842,6 +1904,11 @@ function polishAudio(input, rate, opt = {}) {
   }
   // 1–2  rumble filter (also removes DC) and mains hum
   x = filtChain(x, hp4(P.hp, rate));
+  if (opt.breaths !== false) {
+    const br = softenBreaths(x, rate);
+    report.breaths = {count: br.list.length, sec: +br.list.reduce((a, b) => a + b.e - b.s, 0).toFixed(2), db: BREATH.db, at: br.list.map(b => [+b.s.toFixed(2), +b.e.toFixed(2)]), skipped: br.skipped || null};
+    lap('breaths');
+  }
   const an = analyzeVoice(x, rate); lap('analysis');
   const mains = detectMains(input, rate, an);
   if (mains.base) { report.humHz = mains.base; report.humLines = mains.lines.map(l => l.f); for (const l of mains.lines) x = filt(x, biquad('notch', l.f, l.f / 6, rate), x); }   // 6 Hz wide notches
@@ -1923,21 +1990,22 @@ const POLISH_STYLES = [['natural', 'Natural — transparent clean-up'], ['broadc
 // Trim (non-destructive) keeps only [start, end) of the take; loudness is measured on what's kept, so a trimmed-off buzz can't skew it.
 const procCache = new Map();
 const loudnessTarget = () => +(localStorage.getItem('dk:loudness2') || POLISH.targetLufs);
+const breathsOn = () => localStorage.getItem('dk:breaths') !== '0';
 const polishStyle = () => { const v = localStorage.getItem('dk:polishstyle'); return PRESETS[v] ? v : POLISH.preset; };
 function processTake(key, mono, rate, clicks, clean, polish, trim) {
   const s = trim?.start || 0, e = trim?.end ?? mono.length / rate, target = loudnessTarget(), style = polishStyle();
-  const k = `${key}|c${clean ? 1 : 0}|p${polish ? target + style : 0}|t${s.toFixed(3)}-${e.toFixed(3)}`;
+  const k = `${key}|c${clean ? 1 : 0}|p${polish ? target + style + (breathsOn() ? 'b' : '') : 0}|t${s.toFixed(3)}-${e.toFixed(3)}`;
   if (!procCache.has(k)) {
     if (procCache.size > 6) procCache.delete(procCache.keys().next().value);
     const region = mono.subarray(Math.round(s * rate), Math.round(e * rate)), shifted = (clicks || []).map(([a, b, f]) => [a - s, b - s, f]);
     let data = clean && shifted.length ? cleanClicks(region, rate, shifted) : region, report = null;
-    if (polish) ({out: data, report} = polishAudio(data, rate, {...POLISH, preset: style, targetLufs: target}));
+    if (polish) ({out: data, report} = polishAudio(data, rate, {...POLISH, preset: style, targetLufs: target, breaths: breathsOn()}));
     procCache.set(k, {data, report});
   }
   return procCache.get(k);
 }
 const polishOn = a => a?.polish !== false;
-function polishSummary(r) { return r ? `${PRESETS[polishStyle()].label}: ${r.inLufs.toFixed(0)} → ${r.outLufs.toFixed(0)} LUFS${r.humHz ? ` · ${r.humHz} Hz hum removed` : ''}` : ''; }
+function polishSummary(r) { return r ? `${PRESETS[polishStyle()].label}: ${r.inLufs.toFixed(0)} → ${r.outLufs.toFixed(0)} LUFS${r.humHz ? ` · ${r.humHz} Hz hum removed` : ''}${r.breaths?.count ? ` · ${r.breaths.count} breath${r.breaths.count > 1 ? 's' : ''} softened` : ''}` : ''; }
 
 let recKeys, recKeysUp;
 function exitStage() { stage.leave?.(); st.tab = 'build'; if (document.fullscreenElement) document.exitFullscreen?.(); renderMain(); }
@@ -2062,7 +2130,10 @@ function recordView(b) {
     h('div', {class: 'row', style: 'gap:8px;margin:-2px 0 2px 26px'}, h('span', {class: 'hint', style: 'margin:0;width:62px'}, 'Loudness'),
       h('select', {class: 'loudsel', onchange: e => { localStorage.setItem('dk:loudness2', e.target.value); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }},
         ...LOUDNESS_TARGETS.map(([v, l]) => h('option', {value: v, selected: v === loudnessTarget()}, `${v} LUFS · ${l}`)))),
-    h('p', {class: 'hint'}, 'EQ, de-essing, popped-p taming, leveling, hum and rumble removal, quieter pauses, and a true-peak limit for YouTube. Applied on playback and export; your recording is never changed, and Export includes the raw version too.'),
+    h('label', {class: 'chk', style: 'margin:2px 0 2px 26px', title: 'Inhales between lines are turned down 12 dB (not cut out), before leveling would bring them up.'},
+      h('input', {type: 'checkbox', checked: breathsOn(), onchange: e => { localStorage.setItem('dk:breaths', e.target.checked ? '1' : '0'); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }}),
+      'Reduce breaths'),
+    h('p', {class: 'hint'}, 'EQ, de-essing, popped-p taming, softer breaths, leveling, hum and rumble removal, quieter pauses, and a true-peak limit for YouTube. Applied on playback and export; your recording is never changed, and Export includes the raw version too.'),
     h('label', {class: 'chk'}, clean, 'Remove key clicks on playback & export'),
     h('p', {class: 'hint'}, 'Silences the moment of each key press. Your saved file is untouched. Quietest of all: a page-turner, or tap the script on your trackpad to advance.'),
     h('div', {class: 'popsep'}),
@@ -3069,7 +3140,7 @@ async function voiceTrack(b) {
   const a = b.audio, v = await loadVoiceover(b), rate = v.buffer.sampleRate, key = a.path + '@' + (a.at || '');
   const mono = a.uploaded ? monoOf(v.buffer) : v.buffer.getChannelData(0);
   const r = processTake(key, mono, rate, a.uploaded ? null : a.clicks, a.uploaded ? false : a.cleanClicks !== false, polishOn(a), a.trim || null);
-  return {data: r.data, rate, start: a.trim?.start || 0, mono, takeDur: v.buffer.duration, key};
+  return {data: r.data, rate, start: a.trim?.start || 0, mono, takeDur: v.buffer.duration, key, breaths: r.report?.breaths?.at || []};
 }
 async function resample(mono, rate, to) {
   const ctx = new OfflineAudioContext(1, Math.ceil(mono.length * to / rate), to), buf = ctx.createBuffer(1, mono.length, rate);
@@ -3082,13 +3153,13 @@ const levelCache = new Map();
 // A clip marked "Polish as voice" (Admin; for spoken clips) instead goes through the voice-over's own Polish style, as mono.
 function levelClip(c) {
   if (!c?.audio) return null;
-  const target = loudnessTarget(), ceil = POLISH.ceilingDbTP, style = polishStyle(), k = `${c.path}@${c.at}|${target}|${c.polish ? style : 'level'}`;
+  const target = loudnessTarget(), ceil = POLISH.ceilingDbTP, style = polishStyle(), k = `${c.path}@${c.at}|${target}|${c.polish ? style + (breathsOn() ? 'b' : '') : 'level'}`;
   if (!levelCache.has(k)) {
     if (levelCache.size > 4) levelCache.delete(levelCache.keys().next().value);
     const a = c.audio, rate = a.sampleRate, n = a.length, C = a.numberOfChannels, src = [...Array(C)].map((_, i) => a.getChannelData(i));
     const downmix = chs => { const m = new Float32Array(n); for (const ch of chs) for (let i = 0; i < n; i++) m[i] += ch[i] / C; return m; };
     if (c.polish) {
-      const {out, report} = polishAudio(downmix(src), rate, {...POLISH, preset: style, targetLufs: target});
+      const {out, report} = polishAudio(downmix(src), rate, {...POLISH, preset: style, targetLufs: target, breaths: breathsOn()});
       const buffer = new AudioBuffer({length: out.length, numberOfChannels: 1, sampleRate: rate}); buffer.copyToChannel(out, 0);
       levelCache.set(k, {buffer, inL: report.inLufs, outL: report.outLufs, gainDb: report.gainDb, polished: true});
       return levelCache.get(k);
@@ -3123,6 +3194,7 @@ function tighten(vt, on) {
   const {db, hop, thr} = speechEnv(vt.data, rate), n = db.length, padF = Math.round(TIGHT.pad / hop);
   const voiced = new Uint8Array(n);   // widened a little, so word onsets and soft endings are never cut
   for (let i = 0; i < n; i++) if (db[i] > thr) for (let j = Math.max(0, i - padF), z = Math.min(n - 1, i + padF); j <= z; j++) voiced[j] = 1;
+  for (const [a, z] of vt.breaths || []) for (let i = Math.floor(a / hop); i < Math.min(n, Math.ceil(z / hop)); i++) voiced[i] = 0;   // softened breaths are pause
   const f = voiced.indexOf(1), l = voiced.lastIndexOf(1);
   if (f < 0) { tightCache.set(vt.data, none); return none; }
   const cuts = [], end = (l + 1) * hop;

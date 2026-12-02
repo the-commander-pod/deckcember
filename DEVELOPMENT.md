@@ -39,7 +39,8 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
    - `voiceoverFiles()` builds the export: the polished WAV, the raw WAV (or the original upload), and `beats.txt`.
 9. **Polish 2:**
    - `polishAudio(input, rate, {preset, targetLufs, ceilingDbTP})`. `PRESETS` holds natural / broadcast / clear.
-   - Defaults: Broadcast at −16 LUFS, −1 dBTP. These are per-user settings in localStorage (`dk:polishstyle`, `dk:loudness2`).
+   - Defaults: Broadcast at −16 LUFS, −1 dBTP. These are per-user settings in localStorage (`dk:polishstyle`, `dk:loudness2`, and `dk:breaths` = '0' to turn breath softening off).
+   - Breaths (stage 2b, `softenBreaths`/`findBreaths`, constants in `BREATH`): 10 ms frames of level and brightness; speech = median of the loudest frames, room = 5th percentile, skipped if they're under 25 dB apart. In pauses ≥ 0.25 s, skipping 100 ms of decay and 60 ms before the next onset, stretches 7+ dB over the room, 14+ dB under speech, not bright, 0.12–1.2 s long and unpitched (`voicing()` < 0.6) are turned down 12 dB with 30 ms raised-cosine ramps. `report.breaths.at` lists them (seconds in the trimmed take); `voiceTrack()` passes them to `tighten()`, which treats them as pause. Tuned on Spencer's D02 (10 found, all unpitched at 0.26–0.41; words unchanged, −16.0 LUFS either way); D01 finds 5–6, D03 1.
    - Measurements and rationale are in `deckcember-data/research/polish/REPORT.md`.
 10. **Record stage** (`recordView`):
     - Modes: `read → armed → count → rec → (read) / play`.
