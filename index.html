@@ -222,7 +222,7 @@ details.notes[open] summary{margin-bottom:10px}
 .tmode.armed,.tmode.count,.tmode.rec{color:var(--red)} .tmode.play{color:var(--accent-hi)}
 .astatus{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;transition:opacity .6s}
 .astatus.fade{opacity:0}
-.astatus.bad{color:var(--red);opacity:1}
+.astatus.bad{color:var(--red);opacity:1;white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .tcenter{display:flex;align-items:center;gap:8px;justify-content:center}
 .tcenter button{height:40px;padding:0 16px;border-radius:99px;font-weight:600;font-size:14px}
 .tcenter button.icon{width:40px;padding:0;justify-content:center;border-radius:50%;color:var(--dim)}
@@ -1259,9 +1259,18 @@ async function micOpen() {
   const ctx = actx(); if (ctx.state === 'suspended') await ctx.resume();
   if (!audio.worklet) { await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([WORKLET], {type: 'text/javascript'}))); audio.worklet = true; }
   if (audio.stream) return;
+  if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('This browser can’t record audio here'), {name: 'NotSupportedError'});
   // Voice-call processing (noise suppression, auto gain, echo cancellation) is off: it degrades voice-over.
-  audio.stream = await navigator.mediaDevices.getUserMedia({audio: {deviceId: audio.deviceId ? {exact: audio.deviceId} : undefined,
+  const open = id => navigator.mediaDevices.getUserMedia({audio: {deviceId: id ? {exact: id} : undefined,
     channelCount: 1, echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+  try { audio.stream = await open(audio.deviceId); }
+  catch (e) {
+    // The microphone chosen in ⚙ is gone (unplugged, or its id changed after a browser update or clearing site data): use the default one.
+    if (!audio.deviceId || !['OverconstrainedError', 'NotFoundError', 'NotReadableError'].includes(e.name)) throw e;
+    audio.stream = await open('');
+    audio.deviceId = ''; localStorage.removeItem('dk:mic');
+    toast('Your chosen microphone wasn’t found, so the default one is used. Pick another in ⚙ if needed.', 6000);
+  }
   audio.src = ctx.createMediaStreamSource(audio.stream);
   audio.node = new AudioWorkletNode(ctx, 'dk-cap');
   audio.sink = ctx.createGain(); audio.sink.gain.value = 0;        // keeps the graph running without playing the mic back
@@ -1277,6 +1286,19 @@ function micClose() {
   audio.stream?.getTracks().forEach(t => t.stop());
   try { audio.src?.disconnect(); audio.node?.disconnect(); audio.sink?.disconnect(); } catch {}
   audio.stream = audio.src = audio.node = audio.sink = null; audio.level = 0;
+}
+// Why the microphone couldn't open, in words that say what to do.
+function micError(e) {
+  const m = {
+    NotAllowedError: /system/i.test(e.message) ? 'Microphone blocked by macOS: allow your browser in System Settings › Privacy & Security › Microphone, then reload'
+      : 'Microphone blocked: allow it in the browser’s site settings (the icon left of the address), then reload',
+    NotFoundError: 'No microphone found: plug one in, or check your input in system sound settings',
+    NotReadableError: 'The microphone couldn’t be opened: another app may be using it, or try unplugging and reconnecting it',
+    OverconstrainedError: 'That microphone isn’t available: pick another in ⚙',
+    NotSupportedError: 'This browser can’t record audio here: use a recent Chrome, Edge or Safari',
+    SecurityError: 'Recording isn’t allowed on this page',
+  }[e.name];
+  return m || `The microphone couldn’t be opened (${e.name || 'error'}${e.message ? ': ' + e.message : ''})`;
 }
 async function micDevices() { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput'); } catch { return []; } }
 
@@ -2105,7 +2127,7 @@ function recordView(b) {
   const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, statusEl), center, right));
 
   // settings popover: set-once things live here, out of the way while performing
-  const micSel = h('select', {onchange: async e => { audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); if (audio.stream) { micClose(); try { await micOpen(); } catch { setStatus('Couldn’t open that microphone', true); } } }},
+  const micSel = h('select', {onchange: async e => { audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); if (audio.stream) { micClose(); try { await micOpen(); } catch (err) { setStatus(micError(err), true); } } }},
     h('option', {value: ''}, 'Default microphone'));
   const clean = h('input', {type: 'checkbox', checked: b.audio?.cleanClicks !== false, onchange: e => { if (b.audio) { b.audio.cleanClicks = e.target.checked; touch(bp); } peaks = null; paint(); }});
   const polishBox = h('input', {type: 'checkbox', checked: polishOn(b.audio), onchange: e => {
@@ -2181,7 +2203,7 @@ function recordView(b) {
   // ---------- status: transient messages fade; errors stay
   let statusT;
   function setStatus(t, bad) {
-    clearTimeout(statusT); statusEl.textContent = t; statusEl.classList.toggle('bad', !!bad); statusEl.classList.remove('fade');
+    clearTimeout(statusT); statusEl.textContent = t; statusEl.title = t || ''; statusEl.classList.toggle('bad', !!bad); statusEl.classList.remove('fade');
     if (!bad && t) statusT = setTimeout(() => statusEl.classList.add('fade'), 4000);
   }
 
@@ -2398,7 +2420,7 @@ function recordView(b) {
     if (ro || mode !== 'read' || arming || loading) return;   // never record over a take that hasn't finished loading
     arming = true;
     try { await micOpen(); fillDevices(); }
-    catch (e) { arming = false; setStatus(e.name === 'NotAllowedError' ? 'Microphone blocked — allow it in the browser’s site settings' : 'No microphone available', true); return; }
+    catch (e) { arming = false; micClose(); console.warn('Microphone', e); setStatus(micError(e), true); return; }
     arming = false;
     clipped = false; peakHold = 0; loudest = 0; quietSince = 0; quietWarned = false;
     if (pcm) go(atEnd() ? beatAt(duration()) : beatAt(cursor));   // show the beat you'll start on
