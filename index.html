@@ -12,9 +12,9 @@
 :root{
   /* Midnight Vault: a warm, late-night studio — candlelit brass on deep ink */
   --ink:#0e0d12; --surface:#16141c; --raised:#1e1b26; --hover:#26222f; --line:#2e2a38;
-  --text:#efe9dd; --dim:#a49c8c; --faint:#8b8495;
+  --text:#efe9dd; --dim:#a49c8c; --faint:#948da0;
   --accent:#d9a441; --accent-hi:#f2ce7e; --accent-ink:#1c1405;
-  --red:#e5484d; --st-idea:#4a4554; --st-drafting:#d9a441; --st-ready:#7fb4d6; --st-recorded:#4fa37a; --st-published:#a98bd9;
+  --red:#e5484d; --red-fill:#c9363b; --red-text:#ff6b70; --line-strong:#5f596d; --st-idea:#4a4554; --st-drafting:#d9a441; --st-ready:#7fb4d6; --st-recorded:#4fa37a; --st-published:#a98bd9;
   --r-panel:14px; --r-ctl:7px;
   --font-ui:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --font-display:Fraunces,Georgia,serif; --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --font-read:"Atkinson Hyperlegible",Inter,sans-serif;
@@ -41,8 +41,8 @@ button.ghost:hover{color:var(--text);background:var(--raised)}
 button.icon{padding:5px;background:transparent;border-color:transparent;color:var(--dim)}
 button.icon:hover{color:var(--text);background:var(--raised)}
 button:disabled{opacity:.4;cursor:default}
-input,select,textarea{background:var(--raised);border:1px solid transparent;border-radius:var(--r-ctl);padding:7px 10px;outline:none}
-input:hover,textarea:hover{border-color:var(--line)}
+input,select,textarea{background:var(--raised);border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:7px 10px;outline:none}
+input:hover,textarea:hover,select:hover{border-color:#7a7389}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{width:100%;resize:vertical;line-height:1.55;display:block}
 ::placeholder{color:var(--faint);opacity:1}
@@ -122,7 +122,7 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .beat-h .ix{font:500 12px/1 var(--font-mono);color:var(--accent);letter-spacing:.06em;width:20px}
 .beat-h .t{font:600 15px/1.2 var(--font-ui)}
 .beat-h input.glabel{font:600 15px/1.2 var(--font-ui);background:transparent;padding:4px 6px;margin-left:-6px;min-width:0;flex:1}
-.beat-h .gacts{display:flex;gap:2px;opacity:0;transition:opacity .12s}
+.beat-h .gacts{display:flex;gap:2px;opacity:.4;transition:opacity .12s}
 .beat:hover .gacts,.beat:focus-within .gacts{opacity:1}
 .beat-body{display:grid;gap:12px}
 .beat textarea.say{min-height:72px;max-width:860px}
@@ -148,7 +148,7 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .cardpreview{position:fixed;z-index:70;pointer-events:none;animation:pv .14s ease-out}
 .cardpreview img{width:100%;display:block;border-radius:4.8%/3.45%;box-shadow:0 24px 60px -14px rgba(0,0,0,.85)}
 @keyframes pv{from{opacity:0;transform:scale(.97)}}
-.slot{position:relative;width:var(--tile);aspect-ratio:488/680;flex:none;border-radius:4.8%/3.45%;border:1.5px dashed var(--line);color:var(--faint);cursor:pointer;outline:none;transition:border-color .15s,color .15s,background .15s}
+.slot{position:relative;width:var(--tile);aspect-ratio:488/680;flex:none;border-radius:4.8%/3.45%;border:1.5px dashed var(--line-strong);color:var(--faint);cursor:pointer;outline:none;transition:border-color .15s,color .15s,background .15s}
 .slot:hover,.slot:focus-visible,.slot.open,.tiles.over .slot{border-color:var(--accent);color:var(--accent-hi);background:rgba(217,164,65,.05)}
 .slot-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:500;text-align:center;padding:8px}
 .slot-in svg.i{width:22px;height:22px}
@@ -185,7 +185,7 @@ details.notes[open] summary{margin-bottom:10px}
 .modetag{font:600 11.5px/1 var(--font-mono);letter-spacing:.08em;padding:5px 9px;border-radius:99px}
 .modetag:empty{display:none}
 .modetag.armed,.modetag.count{color:var(--red);border:1px solid rgba(229,72,77,.5)}
-.modetag.rec{color:#fff;background:var(--red);animation:pulse 1.6s ease-in-out infinite}
+.modetag.rec{color:#fff;background:var(--red-fill);animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.6}}
 
 .stage-body{display:grid;grid-template-columns:1fr minmax(260px,32%);min-height:0}
@@ -194,13 +194,13 @@ details.notes[open] summary{margin-bottom:10px}
   -webkit-mask-image:linear-gradient(transparent 0,#000 18%,#000 72%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 18%,#000 72%,transparent 100%)}
 .readline{position:absolute;left:0;top:38%;width:4px;height:44px;margin-top:-2px;border-radius:0 2px 2px 0;background:var(--accent);opacity:.85;pointer-events:none}
 .cdchip{position:absolute;left:calc(8% - 64px);top:38%;margin-top:-6px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;
-  font:600 24px/1 var(--font-mono);color:#fff;background:var(--red);box-shadow:0 0 0 6px rgba(229,72,77,.2);z-index:3}
+  font:600 24px/1 var(--font-mono);color:#fff;background:var(--red-fill);box-shadow:0 0 0 6px rgba(229,72,77,.2);z-index:3}
 .reel{padding:38vh 8% 70vh 8%;max-width:calc(30ch + 16%);font-family:var(--font-read)}
 .rbeat{padding:0 0 1.1em;cursor:pointer;opacity:.55;transition:opacity .25s}
 .rbeat.past{opacity:.2}
 .rbeat.on{opacity:1}
 .rbeat .lbl{display:flex;gap:12px;align-items:baseline;font:500 12px/1 var(--font-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--accent);margin-bottom:.45em}
-.rbeat .lbl .secs{color:var(--faint);letter-spacing:0}
+.rbeat .lbl .secs{color:var(--faint);letter-spacing:0;text-transform:none}
 .rbeat .say{white-space:pre-wrap;line-height:1.35;max-width:30ch}
 .rbeat .say mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.08em;text-underline-offset:.18em}
 .rbeat .say.emptysay{color:var(--faint);font-style:italic}
@@ -221,13 +221,14 @@ details.notes[open] summary{margin-bottom:10px}
 .tmode{font:600 11.5px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 .tmode.armed,.tmode.count,.tmode.rec{color:var(--red)} .tmode.play{color:var(--accent-hi)}
 .astatus{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;transition:opacity .6s}
-.astatus.fade{opacity:0}
-.astatus.bad{color:var(--red);opacity:1;white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.astatus.fade{opacity:0} .astatus.base{color:var(--faint)}
+.astatus.bad{color:var(--red-text);opacity:1;white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
 .tcenter{display:flex;align-items:center;gap:8px;justify-content:center}
 .tcenter button{height:40px;padding:0 16px;border-radius:99px;font-weight:600;font-size:14px}
-.tcenter button.icon{width:40px;padding:0;justify-content:center;border-radius:50%;color:var(--dim)}
+.tcenter button.icon{width:32px;height:32px;padding:0;justify-content:center;border-radius:50%;color:var(--dim)}
+.tbar button.icon{width:32px;height:32px;padding:0;justify-content:center}
 .tcenter button.primary svg.i{width:15px;height:15px}
-.recbtn{background:var(--red);border-color:transparent;color:#fff}
+.recbtn{background:var(--red-fill);border-color:transparent;color:#fff}
 .recbtn:hover{background:#f05a5f}
 .recbtn .rd{width:10px;height:10px;border-radius:50%;background:#fff}
 .recbtn .sq{width:10px;height:10px;border-radius:2px;background:#fff}
@@ -257,7 +258,7 @@ details.notes[open] summary{margin-bottom:10px}
 .popsep{height:1px;background:var(--line);margin:4px -14px}
 .popitem{display:block;width:100%;text-align:left;background:none;border:none;padding:7px 2px;color:var(--text);cursor:pointer;font-size:13.5px;border-radius:6px}
 .popitem:hover{background:var(--hover)}
-.popitem.danger{color:var(--red)}
+.popitem.danger{color:var(--red-text)}
 .pop.keys{width:300px;gap:6px}
 .krow{display:grid;grid-template-columns:92px 1fr;align-items:center;gap:10px;font-size:13px;color:var(--dim)}
 .krow kbd{font:500 11.5px/1 var(--font-mono);color:var(--text);background:var(--surface);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:4px 6px;justify-self:start}
@@ -269,7 +270,8 @@ details.notes[open] summary{margin-bottom:10px}
 
 /* ---------- export ---------- */
 .exp{display:grid;grid-template-columns:300px 1fr;gap:28px;align-items:start}
-.exp .side{position:sticky;top:16px;background:var(--surface);border-radius:var(--r-panel);padding:16px}
+.exp .side > .vo:first-child{margin-top:0;padding-top:0;border-top:0}
+.exp .side{background:var(--surface);border-radius:var(--r-panel);padding:16px}
 .bgprev{width:100%;aspect-ratio:9/16;border-radius:8px;background:#000;cursor:grab;touch-action:none;display:block}
 .bgprev:active{cursor:grabbing}
 .bgctl{display:grid;gap:12px;margin-top:14px}
@@ -307,7 +309,7 @@ details.notes[open] summary{margin-bottom:10px}
 .shrow .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:none;border:none;padding:4px 0;text-align:left;display:block;border-radius:4px}
 .shrow .lbl small{color:var(--dim);margin-right:6px}
 .shrow input{width:100%;padding:4px 6px;font:500 12.5px var(--font-mono);text-align:right}
-.how{font:500 11px/1 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--dim)}
+.how{font:500 11px/1 var(--font-mono);letter-spacing:.02em;text-transform:capitalize;color:var(--dim)}
 .how.heard{color:var(--st-recorded)} .how.moved{color:var(--accent)} .how.check{color:#f2777a}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .shcheck{margin:8px 0 0;font-size:13px;line-height:1.45} .shcheck.ok{color:var(--st-recorded)} .shcheck.bad{color:#f2777a}
@@ -329,6 +331,7 @@ details.notes[open] summary{margin-bottom:10px}
 
 /* ---------- admin ---------- */
 .admin .ptitle{margin:8px 0 0}
+h1.ptitle{margin:8px 0 10px}
 .admin .ptitle select{font:inherit;background:transparent;padding:0 4px;margin-left:-2px;border-radius:8px}
 .admin .ptitle select:hover{background:var(--raised)}
 .qf{display:grid;grid-template-columns:1.4fr 1fr;gap:24px}
@@ -365,7 +368,10 @@ table.sched .d{display:inline-block;width:7px;height:7px;border-radius:50%;backg
 .prints figure.cur::after{content:"Current";position:absolute;top:12px;left:12px;font:600 12px/1 var(--font-ui);padding:4px 7px;border-radius:99px;background:var(--accent);color:var(--accent-ink)}
 .prints img{width:100%;border-radius:4.8%/3.45%;display:block}
 .prints figcaption{font-size:12.5px;color:var(--dim);margin-top:5px}
-#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--raised);border:1px solid var(--line);padding:9px 16px;border-radius:10px;z-index:60;display:none;max-width:80vw;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+#toast{position:fixed;top:64px;left:50%;transform:translate(-50%,-6px);background:var(--raised);border:1px solid var(--line-strong);padding:7px 8px 7px 16px;border-radius:12px;z-index:60;display:flex;align-items:center;gap:10px;max-width:min(440px,90vw);font-size:13px;box-shadow:0 12px 30px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:opacity .12s ease-in,transform .18s cubic-bezier(.2,.8,.2,1)}
+#toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity .18s cubic-bezier(.2,.8,.2,1),transform .18s cubic-bezier(.2,.8,.2,1)}
+#toast button.icon{flex:none;padding:3px;color:var(--faint)} #toast button.icon:hover{color:var(--text)}
 .welcome{max-width:560px;margin:12vh auto;text-align:center;color:var(--dim)}
 .welcome h2{color:var(--text);font-family:var(--font-display)}
 
@@ -408,7 +414,7 @@ header.top{backdrop-filter:blur(8px)}
   </aside>
   <main id="main"></main>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 'use strict';
@@ -443,7 +449,15 @@ function h(tag, props, ...kids) {
   return el;
 }
 let toastT;
-function toast(msg, ms = 3200) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => t.style.display = 'none', ms); }
+// The one toast: top centre (never over controls), fades in, a ✕ to dismiss, paused while the pointer is on it.
+const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;   // sentence case for a segment after "·"
+const minus = v => String(v).replace(/^-/, '−');                // a true minus sign for display
+function toast(msg, ms = 3200) {
+  const t = $('#toast'), hide = () => t.classList.remove('show');
+  t.replaceChildren(h('span', {}, msg), h('button', {class: 'icon', title: 'Dismiss', 'aria-label': 'Dismiss', onclick: hide}, icon('x')));
+  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hide, ms);
+  t.onmouseenter = () => clearTimeout(toastT); t.onmouseleave = () => { toastT = setTimeout(hide, 1500); };
+}
 function img(src, cls) { return h('img', {src, class: cls, crossorigin: 'anonymous', loading: 'lazy', draggable: 'false'}); }
 // Small line icons (static markup only).
 const ICONS = {
@@ -669,6 +683,10 @@ async function loadAll(quiet) {
   st.loading = false;
   const years = yearsList();
   if (!st.year || !years.includes(st.year)) st.year = years[years.length - 1];
+  if (!st.path && !st.autoOpened) {   // December: open today's brew instead of an empty page (once per visit)
+    st.autoOpened = true; const d = new Date();
+    if (d.getMonth() === 11 && st.year === d.getFullYear() && st.view !== 'admin') { st.path = pathFor(st.year, d.getDate()); changedCur = true; }
+  }
   if (!quiet || changedCur) renderAll(); else { renderSync(); renderDays(); }
 }
 
@@ -741,7 +759,7 @@ function renderSync() {
   if (!cfg) { el.className = 'sync busy'; lbl.textContent = 'Not set up'; return; }
   const local = cfg.mode !== 'github';
   if (st.err) { el.className = 'sync err'; lbl.textContent = 'Not saved — retrying'; el.title = st.err; return; }
-  el.title = (local ? 'Stored in this browser only' : `Saved to ${GitHubStore.repo}`) + ' · click to fetch the latest';
+  el.title = (local ? 'Stored in this browser only' : `Saved to ${GitHubStore.repo}`) + ' · Click to fetch the latest';
   if (st.loading) { el.className = 'sync busy'; lbl.textContent = 'Loading…'; }
   else if (st.saving.size || st.dirty.size) { el.className = 'sync busy'; lbl.textContent = 'Saving…'; }
   else { el.className = 'sync'; lbl.textContent = local ? 'Saved locally' : 'Saved'; }
@@ -752,7 +770,7 @@ function renderYear() {
 function renderFilters() {
   const f = $('#filters');
   const opts = ['all', ...hosts()];
-  f.replaceChildren(...opts.map(o => h('button', {class: 'chip' + (st.filter === o ? ' on' : ''), onclick: () => { st.filter = o; renderFilters(); renderDays(); }}, o === 'all' ? 'Everyone' : o)));
+  f.replaceChildren(...opts.map(o => h('button', {class: 'chip' + (st.filter === o ? ' on' : ''), 'aria-pressed': String(st.filter === o), onclick: () => { st.filter = o; renderFilters(); renderDays(); }}, o === 'all' ? 'Everyone' : o)));
 }
 const initial = name => (name || '?').trim()[0]?.toUpperCase() || '?';
 function renderDays() {
@@ -796,10 +814,10 @@ function renderMain() {
   const n = keyCount(b), sep = () => h('span', {class: 'sep'});
   const status = h('span', {class: 'spill st-' + b.status + (ro ? ' static' : ''), title: ro ? 'Status' : 'Change status'},
     h('span', {class: 'd'}), STATUS_LABEL[b.status] || 'Idea',
-    ro ? null : h('select', {onchange: e => { b.status = e.target.value; touch(); renderDays(); renderMain(); }}, ...STATUSES.map(s => h('option', {value: s, selected: b.status === s}, STATUS_LABEL[s]))));
+    ro ? null : h('select', {'aria-label': 'Status', onchange: e => { b.status = e.target.value; touch(); renderDays(); renderMain(); }}, ...STATUSES.map(s => h('option', {value: s, selected: b.status === s}, STATUS_LABEL[s]))));
   const head = h('div', {class: 'bhead'}, h('div', {class: 'art'}), h('div', {class: 'in'},
     h('div', {class: 'eyebrow'}, `Day ${pad2(b.day)} · December ${b.year}`),
-    h('div', {class: 'ptitle'}, b.prompt || h('span', {style: 'color:var(--faint)'}, 'No prompt yet')),
+    h('h1', {class: 'ptitle'}, b.prompt || h('span', {style: 'color:var(--faint)'}, 'No prompt yet')),
     h('div', {class: 'bmeta'},
       b.host ? [h('span', {class: 'host'}, b.host), sep()] : null,
       status, sep(),
@@ -807,8 +825,8 @@ function renderMain() {
       b.updated ? [sep(), h('span', {}, `Edited ${new Date(b.updated).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${b.updatedBy ? ' by ' + b.updatedBy : ''}`)] : null,
       ro ? [sep(), h('span', {class: 'lock', title: 'Past years are read-only. Owners can still edit them.'}, icon('lock'), 'Archive')] : null)));
   const tabList = [['build', 'Build'], ['record', 'Record'], ...(st.isOwner ? [['export', 'Export']] : [])];
-  const tabs = h('div', {class: 'tabs'}, ...tabList.map(([k, l]) =>
-    h('button', {class: st.tab === k ? 'on' : '', onclick: () => { st.tab = k; renderMain(); }}, l)));
+  const tabs = h('div', {class: 'tabs', role: 'tablist'}, ...tabList.map(([k, l]) =>
+    h('button', {class: st.tab === k ? 'on' : '', role: 'tab', 'aria-selected': String(st.tab === k), onclick: () => { if (k === 'record' && st.tab !== 'record') st.prevTab = st.tab; st.tab = k; renderMain(); }}, l)));
   if (st.tab === 'record' && stage.path === st.path && stage.busy()) return;   // a take is in progress: leave the stage alone
   stage.leave?.();
   $('#app').classList.toggle('staged', st.tab === 'record');
@@ -833,7 +851,7 @@ function buildView(b, ro) {
   const out = h('div', {class: ro ? 'ro' : ''});
   // Scripts: an editable textarea, or plain text in the read-only archive.
   const text = (value, set, attrs) => ro
-    ? h('div', {class: 'plain' + (value ? '' : ' empty')}, value || 'No script')
+    ? h('div', {class: 'plain' + (value ? '' : ' empty')}, value || 'No script yet')
     : h('textarea', {value, ...attrs, oninput: e => { set(e.target.value); touch(); autosize(e.target); }});
   const beatHead = (i, ...rest) => h('div', {class: 'beat-h'}, h('span', {class: 'ix'}, pad2(i)), ...rest);
 
@@ -862,11 +880,11 @@ function buildView(b, ro) {
   });
   if (!ro) out.append(h('button', {class: 'addcat', onclick: () => { b.groups.push({id: gid(), label: '', script: '', cards: []}); touch(); renderMain(); setTimeout(() => { const ins = document.querySelectorAll('.glabel'); ins[ins.length - 1]?.focus(); }); }}, icon('plus'), 'Add category'));
   out.append(h('section', {class: 'beat'},
-    h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Description'), h('span', {class: 'meta'}, 'For the Discord post: a sentence or two about the brew')),
+    h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Description'), h('span', {class: 'meta'}, 'For the Discord post. A sentence or two about the brew.')),
     ro ? h('div', {class: 'plain' + (b.description ? '' : ' empty')}, b.description || 'No description')
       : h('textarea', {class: 'desc', value: b.description || '', rows: 2, 'aria-label': 'Description', placeholder: 'e.g. To kick things off, we’re going back to Magic’s first planeswalker…', oninput: e => { b.description = e.target.value; touch(); autosize(e.target); }})));
   out.append(h('details', {class: 'notes', open: !!b.notes},
-    h('summary', {}, icon('note'), 'Notes', b.notes ? null : h('span', {class: 'meta', style: 'font-weight:400'}, '— ideas, alternates, reminders')),
+    h('summary', {}, icon('note'), 'Notes', b.notes ? null : h('span', {class: 'meta', style: 'font-weight:400;margin-left:6px'}, 'Ideas, alternates, reminders')),
     text(b.notes, v => b.notes = v, {rows: 4, placeholder: 'Anything else — ideas, alternates, reminders…'})));
   setTimeout(() => out.querySelectorAll('textarea').forEach(autosize));
   return out;
@@ -891,7 +909,7 @@ function zone(b, z, cards, idx, ro, addPlaceholder) {
   const el = h('div', {class: 'tiles'});
   cards.forEach((c, ci) => el.append(tile(b, z, c, ci, idx, ro)));
   if (ro) { if (!cards.length) el.append(h('div', {class: 'meta'}, 'No cards')); return el; }
-  if (addPlaceholder) el.append(addSlot(addPlaceholder, c => addCard(b, z, c)));
+  if (addPlaceholder && !(z !== 'cmd' && keyCount(b) >= 10)) el.append(addSlot(addPlaceholder, c => addCard(b, z, c)));   // 10/10: no empty slots (drag still works)
   const clear = () => { el.classList.remove('over', 'drop-end'); el.querySelectorAll('.drop-before').forEach(t => t.classList.remove('drop-before')); };
   const indexAt = e => {
     const ts = [...el.querySelectorAll('.tile')];
@@ -1037,7 +1055,7 @@ async function printingsModal(card, onPick) {
   grid.replaceChildren(...all.filter(c => c.image_uris || c.card_faces?.[0]?.image_uris).map(c => {
     const nc = toCard(c, card.face || 0);
     return h('figure', {class: c.id === card.id ? 'cur' : '', onclick: () => { onPick(nc); m.close(); }},
-      img(nc.img), h('figcaption', {}, `${c.set_name} · ${(c.released_at || '').slice(0, 4)}${c.frame_effects?.length || c.full_art || c.border_color === 'borderless' ? ' · ' + [c.full_art && 'full art', c.border_color === 'borderless' && 'borderless', ...(c.frame_effects || [])].filter(Boolean).join(', ') : ''}`));
+      img(nc.img), h('figcaption', {}, `${c.set_name} · ${(c.released_at || '').slice(0, 4)}${c.frame_effects?.length || c.full_art || c.border_color === 'borderless' ? ' · ' + cap([c.full_art && 'full art', c.border_color === 'borderless' && 'borderless', ...(c.frame_effects || [])].filter(Boolean).join(', ')) : ''}`));
   }));
 }
 function findCardModal(name, onPick) {
@@ -1071,13 +1089,14 @@ function settingsModal() {
   ] : [h('p', {class: 'hint'}, 'Brews stay in this browser. Good for trying things out; switch to GitHub to share with your co-host.')])); };
   drawRepo();
   const m = modal(h('div', {},
-    h('h2', {}, 'Settings'),
+    h('div', {class: 'mh'}, h('h2', {}, 'Settings'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', 'aria-label': 'Close', onclick: () => m.close()}, icon('x'))),
     h('div', {class: 'grid2'},
       h('div', {class: 'fld'}, h('label', {class: 'f'}, 'Your name'), h('input', {value: c.me, placeholder: 'Keltson', oninput: e => c.me = e.target.value})),
       h('div', {class: 'fld'}, h('label', {class: 'f'}, 'Save brews to'), h('select', {onchange: e => { c.mode = e.target.value; drawRepo(); }},
         h('option', {value: 'github', selected: c.mode === 'github'}, 'GitHub repo (shared)'), h('option', {value: 'local', selected: c.mode === 'local'}, 'This browser only')))),
     repoF, res,
-    h('div', {class: 'row', style: 'margin-top:16px'},
+    h('div', {class: 'row', style: 'margin-top:16px;justify-content:flex-end'},
+      h('button', {class: 'ghost', onclick: () => m.close()}, 'Cancel'),
       h('button', {class: 'primary savebtn', onclick: async () => {
         const prev = cfg;
         if (c.mode === 'github') {
@@ -1091,8 +1110,7 @@ function settingsModal() {
         cfg = c; saveCfg(); m.close();
         if (switched) { st.brews = {}; st.sched = {}; st.shas = {}; st.isOwner = false; st.view = 'brew'; st.dirty.clear(); localStorage.removeItem(PENDING_KEY); }
         await loadAll();
-      }}, saveLabel()),
-      h('button', {class: 'ghost', onclick: () => m.close()}, 'Cancel'))));
+      }}, saveLabel()))));
 }
 // Accepts brew files, schedule files, or a backup (an array of either).
 async function importFiles(files) {
@@ -1160,7 +1178,7 @@ function adminView() {
           h('button', {style: 'margin-top:10px', onclick: () => {
             const lines = paste.value.split(/\r?\n/).map(l => l.split('\t').pop().trim()).filter(Boolean);
             if (!lines.length) return toast('Paste at least one prompt.');
-            if (s.days.some((d, i) => d.prompt && lines[i] && d.prompt !== lines[i]) && !confirm(`Replace the existing prompts for Days 1–${Math.min(31, lines.length)}?`)) return;
+            if (s.days.some((d, i) => d.prompt && lines[i] && d.prompt !== lines[i]) && !confirm(`Replace the existing prompts for days 1–${Math.min(31, lines.length)}?`)) return;
             lines.slice(0, 31).forEach((l, i) => s.days[i].prompt = l); saved(); renderMain(); toast(`Filled ${Math.min(31, lines.length)} prompts`);
           }}, 'Fill prompts')),
         h('div', {}, h('label', {class: 'f'}, 'Alternate hosts'), h('div', {class: 'row', style: 'flex-wrap:nowrap'}, odd, even),
@@ -1180,7 +1198,7 @@ function adminView() {
       }});
       const off = m && m.w && m.h && Math.abs(m.w / m.h - 9 / 16) > 0.02;
       return h('div', {class: 'cliprow'}, h('span', {class: 't'}, kind === 'intro' ? 'Intro' : 'Outro'),
-        h('span', {class: 'meta'}, m ? `${m.name} · ${fmtSec(m.duration)} · ${m.w}×${m.h}${m.year !== y ? ` · using ${m.year}’s` : ''}${off ? ' · not 9:16, so it’s cropped to fill' : ''}` : 'None yet'),
+        h('span', {class: 'meta'}, m ? `${m.name} · ${fmtSec(m.duration)} · ${m.w}×${m.h}${m.year !== y ? ` · Using ${m.year}’s` : ''}${off ? ' · Not 9:16, so it’s cropped to fill' : ''}` : 'None yet'),
         h('div', {class: 'spacer'}), note,
         m ? h('label', {class: 'chk', title: 'For spoken clips: the same Polish style as the voice-over (EQ, de-essing, leveling), so they sound alike. Off: loudness only, which suits music.'},
           h('input', {type: 'checkbox', checked: !!m.polish, onchange: e => { const meta = st.sched[m.year].short[kind]; meta.polish = e.target.checked; touch(schedPath(m.year)); }}), 'Polish as voice') : null,
@@ -1209,7 +1227,7 @@ function adminView() {
       h('label', {class: 'btnlike'}, 'Import files…',
         h('input', {type: 'file', accept: '.json,application/json', multiple: true, style: 'display:none', onchange: e => importFiles(e.target.files)})),
       h('button', {onclick: downloadBackup}, icon('download'), 'Download backup')),
-    h('p', {class: 'hint', style: 'margin-bottom:0'}, 'Import takes brew files, schedule files, or a backup, and replaces matching days. Every save is also a commit in the GitHub repo, so older versions can be recovered from its history.')));
+    h('p', {class: 'hint', style: 'margin-bottom:0'}, `Import takes brew files, schedule files, or a backup, and replaces matching days.${cfg?.mode === 'local' ? ' Brews are kept in this browser only, so download a backup now and then.' : ' Every save is also a commit in the GitHub repo, so older versions can be recovered from its history.'}`)));
 
   // ---- new year (last, deliberately out of the way)
   const next = latestYear() + 1;
@@ -1270,7 +1288,7 @@ async function micOpen() {
     if (!audio.deviceId || !['OverconstrainedError', 'NotFoundError', 'NotReadableError'].includes(e.name)) throw e;
     audio.stream = await open('');
     audio.deviceId = ''; localStorage.removeItem('dk:mic');
-    toast('Your chosen microphone wasn’t found, so the default one is used. Pick another in ⚙ if needed.', 6000);
+    audio.fellBack = true;   // the stage's status line says so ("Using the default microphone")
   }
   audio.src = ctx.createMediaStreamSource(audio.stream);
   audio.node = new AudioWorkletNode(ctx, 'dk-cap');
@@ -1650,7 +1668,7 @@ const PRESETS = {
     exp: {above: 12, range: 10},
   },
   clear: {
-    label: 'Clear & Punchy', hp: 90, rotate: true,
+    label: 'Clear & punchy', hp: 90, rotate: true,
     plosive: {maxDb: 18},
     boom: {target: -7, k: 0.7, max: 4}, mud: {target: 3.5, k: 0.8, max: 5}, res: {minProm: 2.5, max: 5}, warm: null,
     level: {strength: 0.75, range: 8},
@@ -2029,7 +2047,7 @@ function monoOf(buffer) {
 if (typeof module !== 'undefined' && module.exports) module.exports = {polishAudio, PRESETS, lufs, loudnessStats, truePeakDb, tpLimit, analyzeVoice};
 const POLISH = {preset: 'broadcast', targetLufs: -16, ceilingDbTP: -1, maxGainDb: 32};
 const LOUDNESS_TARGETS = [[-14, 'YouTube feed level'], [-16, 'Recommended'], [-18, 'Softer'], [-20, 'Gentle']];
-const POLISH_STYLES = [['natural', 'Natural — transparent clean-up'], ['broadcast', 'Broadcast — podcast/radio voice'], ['clear', 'Clear & Punchy — brighter, denser']];
+const POLISH_STYLES = [['natural', 'Natural · Transparent clean-up'], ['broadcast', 'Broadcast · Podcast/radio voice'], ['clear', 'Clear & punchy · Brighter, denser']];
 
 // What you hear and export: mono, key presses silenced (if on), then Polish (if on). The stored file is never touched.
 // Trim (non-destructive) keeps only [start, end) of the take; loudness is measured on what's kept, so a trimmed-off buzz can't skew it.
@@ -2050,10 +2068,10 @@ function processTake(key, mono, rate, clicks, clean, polish, trim) {
   return procCache.get(k);
 }
 const polishOn = a => a?.polish !== false;
-function polishSummary(r) { return r ? `${PRESETS[polishStyle()].label}: ${r.inLufs.toFixed(0)} → ${r.outLufs.toFixed(0)} LUFS${r.humHz ? ` · ${r.humHz} Hz hum removed` : ''}${r.breaths?.count ? ` · ${r.breaths.count} breath${r.breaths.count > 1 ? 's' : ''} softened` : ''}` : ''; }
+function polishSummary(r) { return r ? `${PRESETS[polishStyle()].label}: ${minus(r.inLufs.toFixed(0))} → ${minus(r.outLufs.toFixed(0))} LUFS${r.humHz ? ` · Hum removed at ${r.humHz} Hz` : ''}${r.breaths?.count ? ` · ${r.breaths.count} breath${r.breaths.count > 1 ? 's' : ''} softened` : ''}` : ''; }
 
 let recKeys, recKeysUp;
-function exitStage() { stage.leave?.(); st.tab = 'build'; if (document.fullscreenElement) document.exitFullscreen?.(); renderMain(); }
+function exitStage() { stage.leave?.(); st.tab = st.prevTab && st.prevTab !== 'record' ? st.prevTab : 'build'; if (document.fullscreenElement) document.exitFullscreen?.(); renderMain(); }
 
 /* The Record stage has one transport whose contents follow the mode:
    read   — rehearsing / reviewing. Mic closed. Play is the main action when there's a take.
@@ -2092,16 +2110,16 @@ function recordView(b) {
     h('div', {class: 'st-l'}, h('span', {class: 'eyebrow'}, `Day ${pad2(b.day)}`), h('span', {class: 'st-title'}, b.prompt || 'Untitled')),
     h('div', {class: 'st-c'}, beatNo),
     h('div', {class: 'st-r'}, modeTag,
-      h('span', {class: 'est' + (total > 55 ? ' long' : ''), title: `Estimated at ${WPS} words per second. Shorts can be up to 60s.`}, `~${Math.round(total)}s read`),
+      h('span', {class: 'est' + (total > 55 ? ' long' : ''), title: `Estimated at ${WPS} words per second. Shorts can be up to 60 s.`}, `~${Math.round(total)} s read`),
       h('button', {class: 'icon', title: 'Exit (Esc)', onclick: exitStage}, icon('x'))));
 
   // ---------- teleprompter. The reading line lives on a frame that doesn't scroll.
   const list = h('div', {class: 'reel', style: `font-size:${size}px`});
   bs.forEach((bt, i) => {
     const say = h('div', {class: 'say' + (bt.say ? '' : ' emptysay')});
-    say.innerHTML = bt.say ? highlight(bt.say, [...bt.cards, ...b.commanders]) : 'No script yet.';
+    say.innerHTML = bt.say ? highlight(bt.say, [...bt.cards, ...b.commanders]) : 'No script yet';
     list.append(h('div', {class: 'rbeat', onclick: () => { if (mode === 'read' || mode === 'armed') { go(i); const m = markerFor(i); if (m) setCursor(m.t); } }},
-      h('div', {class: 'lbl'}, h('span', {}, `${pad2(i + 1)} · ${bt.label}`), bt.secs ? h('span', {class: 'secs'}, `~${Math.max(1, Math.round(bt.secs))}s`) : null),
+      h('div', {class: 'lbl'}, h('span', {}, `${pad2(i + 1)} · ${bt.label}`), bt.secs ? h('span', {class: 'secs'}, `~${Math.max(1, Math.round(bt.secs))} s`) : null),
       bt.title ? h('div', {class: 'rtitle'}, bt.title) : null, say));
   });
   const reelWrap = h('div', {class: 'reel-wrap'}, list);
@@ -2115,7 +2133,7 @@ function recordView(b) {
   const wave = h('canvas', {class: 'wave'});
   const hoverTip = h('div', {class: 'wtip', hidden: true});
   const waveBox = h('div', {class: 'wavebox'}, wave, hoverTip);
-  const statusEl = h('span', {class: 'astatus'});
+  const statusEl = h('span', {class: 'astatus', role: 'status', 'aria-live': 'polite'});
   const center = h('div', {class: 'tcenter'});
   center.addEventListener('pointerdown', e => { if (mode === 'rec' && e.target.closest('.recbtn')) pressAt = duration(); });   // the click is heard at press, not release
   const timeEl = h('span', {class: 'ttime'});
@@ -2128,13 +2146,13 @@ function recordView(b) {
   const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, statusEl), center, right));
 
   // settings popover: set-once things live here, out of the way while performing
-  const micSel = h('select', {onchange: async e => { audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); if (audio.stream) { micClose(); try { await micOpen(); } catch (err) { setStatus(micError(err), true); } } }},
+  const micSel = h('select', {'aria-label': 'Microphone', onchange: async e => { audio.fellBack = false; audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); if (audio.stream) { micClose(); try { await micOpen(); } catch (err) { setStatus(micError(err), true); } } }},
     h('option', {value: ''}, 'Default microphone'));
   const clean = h('input', {type: 'checkbox', checked: b.audio?.cleanClicks !== false, onchange: e => { if (b.audio) { b.audio.cleanClicks = e.target.checked; touch(bp); } peaks = null; paint(); }});
   const polishBox = h('input', {type: 'checkbox', checked: polishOn(b.audio), onchange: e => {
     if (b.audio) { b.audio.polish = e.target.checked; touch(bp); }
     stopPlay(); peaks = null; const hd = hasTake() ? heard() : null; paint();
-    setStatus(e.target.checked ? (polishSummary(hd?.report) || 'Polish on') : 'Polish off — hearing the raw recording');
+    setStatus(e.target.checked ? (polishSummary(hd?.report) || 'Polish on') : 'Polish off · Hearing the raw recording');
   }});
   // What you hear: the take with key presses silenced (if on) and Polish applied (if on).
   function heard() {
@@ -2154,7 +2172,7 @@ function recordView(b) {
     if (commit) {
       stopPlay();
       if (b.audio) { b.audio.trim = trim; touch(bp); }
-      setStatus(trim ? `Trimmed · keeps ${fmtFine(tS())} – ${fmtFine(tE())} (${fmtFine(tE() - tS())})` : 'Trim cleared');
+      setStatus(trim ? `Trimmed · Keeps ${fmtFine(tS())}–${fmtFine(tE())} (${fmtFine(tE() - tS())})` : 'Trim cleared');
       if (cursor < tS() || cursor > tE()) cursor = tS();
     }
     paint();
@@ -2179,7 +2197,7 @@ function recordView(b) {
         ...POLISH_STYLES.map(([v, l]) => h('option', {value: v, selected: v === polishStyle()}, l)))),
     h('div', {class: 'row', style: 'gap:8px;margin:-2px 0 2px 26px'}, h('span', {class: 'hint', style: 'margin:0;width:62px'}, 'Loudness'),
       h('select', {class: 'loudsel', onchange: e => { localStorage.setItem('dk:loudness2', e.target.value); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }},
-        ...LOUDNESS_TARGETS.map(([v, l]) => h('option', {value: v, selected: v === loudnessTarget()}, `${v} LUFS · ${l}`)))),
+        ...LOUDNESS_TARGETS.map(([v, l]) => h('option', {value: v, selected: v === loudnessTarget()}, `${minus(v)} LUFS · ${l}`)))),
     h('label', {class: 'chk', style: 'margin:2px 0 2px 26px', title: 'Inhales between lines are turned down 12 dB (not cut out), before leveling would bring them up.'},
       h('input', {type: 'checkbox', checked: breathsOn(), onchange: e => { localStorage.setItem('dk:breaths', e.target.checked ? '1' : '0'); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }}),
       'Reduce breaths'),
@@ -2195,8 +2213,8 @@ function recordView(b) {
       stopPlay(); b.audio = null; pcm = buffer = peaks = null; markers = []; clicks = []; cursor = 0; undo = null; takeVer++; touch(bp); setMode('read'); setStatus('Recording removed');
     }}, 'Remove recording'));
   const keysPop = h('div', {class: 'pop keys', hidden: true},
-    ...[['Enter', 'Arm · record · pause · stop'], ['Space  →  ↓', 'Next beat (marks it while recording)'], ['↑  ←', 'Previous beat'], ['Tap script', 'Next beat, silently (while recording)'],
-        ['P', 'Play / stop'], [', .', 'Nudge cursor 1s (⇧ 0.1s)'], ['Home', 'Cursor to start'], ['I  O', 'Trim start / end at the cursor'], ['⌘Z', 'Undo last recording'], ['Esc', 'Pause · disarm · exit'], ['+ −', 'Text size'], ['F', 'Fullscreen']]
+    ...[['Enter', 'Arm · Record · Pause · Stop'], ['Space  →  ↓', 'Next beat (marks it while recording)'], ['↑  ←', 'Previous beat'], ['Tap script', 'Next beat, silently (while recording)'],
+        ['P', 'Play / stop'], [', .', 'Nudge cursor 1 s (⇧ 0.1 s)'], ['Home', 'Cursor to start'], ['I  O', 'Trim start / end at the cursor'], ['⌘Z', 'Undo last recording'], ['Esc', 'Pause · Disarm · Exit'], ['+ −', 'Text size'], ['F', 'Fullscreen']]
       .map(([k, l]) => h('div', {class: 'krow'}, h('kbd', {}, k), h('span', {}, l))));
   function togglePop(p, anchor) { const open = p.hidden; closePops(); if (open) { p.hidden = false; anchor.classList.add('on'); } }
   function closePops() { [gearPop, keysPop].forEach(p => p.hidden = true); gearBtn.classList.remove('on'); keysBtn.classList.remove('on'); }
@@ -2206,11 +2224,22 @@ function recordView(b) {
 
   const root = h('div', {class: 'stage'}, top, h('div', {class: 'stage-body'}, reelFrame, cards), transport);
 
-  // ---------- status: transient messages fade; errors stay
+  // ---------- status: the take's details stay (dim); a message shows for 4 s, then gives way to them; errors stay
   let statusT;
+  const baseStatus = () => {
+    if (mode === 'rec' || mode === 'count') return '';
+    const take = !b.audio?.path ? '' : b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`;
+    return [take, take && trim ? 'Trimmed' : '', audio.fellBack ? 'Using the default microphone' : ''].filter(Boolean).join(' · ');
+  };
+  function showBase() {
+    const t = baseStatus(); statusEl.textContent = t; statusEl.title = t;
+    statusEl.classList.remove('bad'); statusEl.classList.add('base'); statusEl.classList.toggle('fade', !t);
+  }
   function setStatus(t, bad) {
-    clearTimeout(statusT); statusEl.textContent = t; statusEl.title = t || ''; statusEl.classList.toggle('bad', !!bad); statusEl.classList.remove('fade');
-    if (!bad && t) statusT = setTimeout(() => statusEl.classList.add('fade'), 4000);
+    clearTimeout(statusT);
+    if (!t) return showBase();
+    statusEl.textContent = t; statusEl.title = t; statusEl.classList.toggle('bad', !!bad); statusEl.classList.remove('fade', 'base');
+    if (!bad) statusT = setTimeout(showBase, 4000);
   }
 
   // ---------- teleprompter + cards
@@ -2267,7 +2296,7 @@ function recordView(b) {
     if (!dur && mode !== 'rec') {
       g.fillStyle = 'rgba(164,156,140,.55)'; g.font = `${12 * dpr}px Inter, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
       // centred in the whole bar (there's no beat lane to make room for yet)
-      g.fillText(loading ? 'Loading recording…' : ro ? 'No recording' : mode === 'armed' ? 'Ready — press Enter to start recording' : 'No recording yet — Arm to get ready, then Enter to record', W / 2, H / 2); return;
+      g.fillText(loading ? 'Loading recording…' : ro ? 'No recording' : mode === 'armed' ? 'Ready. Press Enter to start recording.' : 'No recording yet. Arm to get ready, then press Enter to record.', W / 2, H / 2); return;
     }
     const x = t => xOf(t, W), head = headTime(), [v0, v1] = view();
     // beat regions: alternating bands, the current beat a little brighter, names in the lane above
@@ -2386,7 +2415,7 @@ function recordView(b) {
     const sig = mode + '|' + kids.map(k => k.className + ':' + k.textContent).join('|');
     if (sig !== centerSig) { center.replaceChildren(...kids); centerSig = sig; }   // replacing mid-click would swallow the click
     const t = headTime(), d = duration();
-    timeEl.textContent = hasTake() || mode === 'rec' ? `${fmtFine(t)} / ${fmtTime(d)}` : '0:00.0';
+    timeEl.textContent = mode === 'rec' ? fmtFine(t) : hasTake() ? `${fmtFine(t)} / ${fmtFine(d)}` : '0:00.0';
     timeEl.className = 'ttime ' + mode + (d > 60 ? ' over' : '');
     meterBox.hidden = !(mode === 'armed' || mode === 'count' || mode === 'rec');
     gearBtn.hidden = mode === 'rec' || mode === 'count';
@@ -2402,7 +2431,7 @@ function recordView(b) {
     meter.lastChild.style.left = pos(peakHold) + '%';
     meter.classList.toggle('clip', clipped);
     const db = 20 * Math.log10(Math.max(peakHold, 1e-4));
-    meterDb.textContent = clipped ? 'CLIP' : peakHold > 0.0005 ? `${Math.round(db)} dB` : '— dB';
+    meterDb.textContent = clipped ? 'Clip' : peakHold > 0.0005 ? `${Math.round(db)} dB` : '— dB';
     // too-quiet hint: speaking (above the noise) but never near a healthy level
     loudest = Math.max(loudest * 0.9995, lv);
     if (lv > 0.003 && loudest < 0.0316) { quietSince ||= now; if (now - quietSince > 4000 && !quietWarned && !statusEl.classList.contains('bad')) quietWarned = true, setStatus('Input is quiet — raise your mic gain (aim for peaks around −12 to −6 dB)'); }
@@ -2431,7 +2460,7 @@ function recordView(b) {
     clipped = false; peakHold = 0; loudest = 0; quietSince = 0; quietWarned = false;
     if (pcm) go(atEnd() ? beatAt(duration()) : beatAt(cursor));   // show the beat you'll start on
     setMode('armed'); loop();
-    setStatus(`Armed · ${audio.stream?.getAudioTracks()[0]?.label || 'microphone'}`);
+    setStatus(`Armed · ${audio.stream?.getAudioTracks()[0]?.label || 'Microphone'}${audio.fellBack ? ' (your chosen microphone wasn’t found)' : ''}`);
   }
   function disarm() { if (mode !== 'armed') return; micClose(); setMode('read'); setStatus(''); }
   function startFromArmed() {
@@ -2523,7 +2552,7 @@ function recordView(b) {
       markers = clone(b.audio.markers || []); clicks = clone(b.audio.clicks || []); trim = clone(b.audio.trim || null); peaks = null; takeVer++;
       polishBox.checked = polishOn(b.audio); clean.checked = b.audio.cleanClicks !== false;
       cursor = duration();   // parked at the end: Arm continues the take, Play starts from the top
-      setStatus(b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`);
+      showBase();
     } catch (e) { setStatus('Couldn’t load the recording: ' + e.message, true); }
     loading = false;
     paint();
@@ -2738,7 +2767,7 @@ function exportView(b) {
       status.textContent = 'Saved to your downloads.';
     } catch (e) { status.textContent = 'Export failed: ' + e.message; }
     btn.disabled = false;
-  }}, icon('download'), `Download ${plan.length} frames`);
+  }}, icon('download'), 'Download frames (.zip)');
   // Frames grouped under the beat they belong to.
   const grid = h('div', {});
   const canvases = [];
@@ -2764,7 +2793,7 @@ function exportView(b) {
     h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Voice-over'),
     b.audio?.path
       ? h('div', {class: 'meta'}, b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`,
-          b.audio.duration ? ` · ${fmtTime(b.audio.duration)}` : '', polishOn(b.audio) ? ' · polished (raw copy included)' : '', ' · included in the zip')
+          b.audio.duration ? ` · ${fmtTime(b.audio.duration)}` : '', polishOn(b.audio) ? ' · Polished (raw copy included)' : '', ' · Included in the zip')
       : h('div', {class: 'meta'}, 'None yet — record it in the Record tab, or upload a file.'),
     isReadOnly(b.year) ? null : h('label', {class: 'btnlike sm', style: 'margin-top:8px'}, b.audio?.path ? 'Replace with a file…' : 'Upload a recording…',
       h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
@@ -2779,8 +2808,8 @@ function exportView(b) {
   const drawShortBox = () => {
     if (!b.audio?.path) return shortBox.replaceChildren();
     const intro = shortClip(b.year, 'intro'), outro = shortClip(b.year, 'outro');
-    const clipTxt = (m, k) => m ? `${k} ${fmtSec(m.duration)}` : `no ${k.toLowerCase()}`;
-    const heard = wordsFor(b) ? 'cues heard' : 'cues found on first use';
+    const clipTxt = (m, k) => m ? `${k} ${fmtSec(m.duration)}` : `No ${k.toLowerCase()}`;
+    const heard = wordsFor(b) ? 'Cues heard' : 'Cues found on first use';
     // Timing check: once the words are heard, say whether any frame deserves a look before downloading.
     const check = h('p', {class: 'shcheck meta', role: 'status'});
     const showCheck = cues => { const f = toCheck(cues); check.className = 'shcheck ' + (f.length ? 'bad' : 'ok'); check.textContent = f.length ? `⚠ ${checkSummary(cues)} Review timing before downloading.` : `✓ ${checkSummary(cues)}`; };
@@ -2792,14 +2821,14 @@ function exportView(b) {
         const {auto, note} = await ensureCues(b, sStatus), cues = resolveCues(b, auto), n = toCheck(cues).length;
         if (note) toast(note, 6000);
         await downloadShort(b, sStatus, cues); drawShortBox();
-        if (n) sStatus(`Saved ${shortName(b)} · ${n} frame${n > 1 ? 's' : ''} may be off: Review timing to check.`, true);
+        if (n) sStatus(`Saved ${shortName(b)} · ${n} frame${n > 1 ? 's' : ''} may be off. Check them in Review timing.`, true);
       }
       catch (e) { sStatus('Couldn’t make the Short: ' + e.message, true); }
       dl.disabled = false;
     }}, icon('download'), 'Download Short (.mp4)');
     shortBox.replaceChildren(
       h('div', {class: 'eyebrow', style: 'margin-bottom:8px'}, 'Short'),
-      h('div', {class: 'meta'}, `${clipTxt(intro, 'Intro')} · frames on the voice-over · ${clipTxt(outro, 'Outro')} · ${heard}`),
+      h('div', {class: 'meta'}, `${clipTxt(intro, 'Intro')} · Frames on the voice-over · ${clipTxt(outro, 'Outro')} · ${heard}`),
       ...(shortSupported() ? [isReadOnly(b.year) ? null : h('div', {}, tightBox(b)), check, dl, h('button', {class: 'dl second', onclick: () => shortModal(b, drawShortBox)}, 'Review timing…')]
         : [h('p', {class: 'hint'}, 'Making the video needs WebCodecs: use a recent Chrome, Edge or Safari.')]));
   };
@@ -2807,7 +2836,7 @@ function exportView(b) {
   // The Discord post: YouTube link (here) + description (Build tab, editable here too) + everything else from the brew.
   const bp = pathFor(b.year, b.day), preview = h('pre', {class: 'postpre', 'aria-label': 'Discord post preview'}), postNote = h('span', {class: 'meta', role: 'status'});
   const drawPost = () => { const p = discordPost(b); preview.textContent = p.text; postNote.textContent = p.missing.length ? `Still to add: ${p.missing.join(', ')}` : ''; postNote.style.color = p.missing.length ? 'var(--accent)' : ''; };
-  const copyBtn = h('button', {class: 'primary', onclick: async () => { const ok = await copyText(discordPost(b).text); postNote.style.color = ''; postNote.textContent = ok ? 'Copied — paste it into Discord.' : 'Couldn’t copy; select the text and copy it.'; }}, icon('copy'), 'Copy post');
+  const copyBtn = h('button', {onclick: async () => { const ok = await copyText(discordPost(b).text); postNote.style.color = ''; postNote.textContent = ok ? 'Copied — paste it into Discord.' : 'Couldn’t copy; select the text and copy it.'; }}, icon('copy'), 'Copy post');
   const postBox = h('section', {class: 'post'},
     h('div', {class: 'eyebrow', style: 'margin-bottom:10px'}, 'Discord post'),
     h('div', {class: 'postgrid'},
@@ -2818,7 +2847,7 @@ function exportView(b) {
       preview));
   drawPost();
   return h('div', {class: 'exp'},
-    h('div', {class: 'side'}, bgPanel(b, candidates, () => drawGrid()), vo, shortBox, h('div', {class: 'vo'}, h('div', {class: 'eyebrow', style: 'margin-bottom:0'}, 'Frames for an editor')), btn, status,
+    h('div', {class: 'side'}, shortBox, vo, h('div', {class: 'vo'}, bgPanel(b, candidates, () => drawGrid())), h('div', {class: 'vo'}, h('div', {class: 'eyebrow', style: 'margin-bottom:0'}, 'Frames for an editor')), btn, status,
       h('p', {class: 'hint', style: 'margin:10px 0 0'}, '1080×1920 PNGs in script order, a cards/ folder of transparent card PNGs, and the voice-over (WAV with beat timestamps) when there is one.')),
     h('div', {}, postBox,
       skipped.length ? h('p', {class: 'warn meta', style: 'margin-top:0'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
@@ -2861,7 +2890,7 @@ function bgPanel(b, candidates, onSettled) {
     const up = () => { preview.removeEventListener('pointermove', move); preview.removeEventListener('pointerup', up); };
     preview.addEventListener('pointermove', move); preview.addEventListener('pointerup', up);
   });
-  const pct = v => Math.round(v) + '%', pos = v => (v === 0 ? 'center' : (v > 0 ? '+' : '') + Math.round(v * 100));
+  const pct = v => Math.round(v) + '%', pos = v => (v === 0 ? 'Center' : (v > 0 ? '+' : '−') + Math.abs(Math.round(v * 100)));
   redraw();
   return h('div', {class: 'bgpanel'},
     h('div', {class: 'eyebrow', style: 'margin-bottom:10px'}, 'Background'),
@@ -3418,7 +3447,7 @@ const shortName = b => `Deckcember-${b.year}-D${pad2(b.day)}-${slug(b.prompt) ||
 const fmtSec = s => `${s.toFixed(1)} s`;
 function shortSummary(p) {
   const cut = p.tp?.saved > 0.05 ? ` (${fmtSec(p.tp.saved)} of pauses cut)` : '';
-  return `${p.I ? `Intro ${fmtSec(p.I)} + ` : ''}voice ${fmtSec(p.D)}${cut}${p.O ? ` + outro ${fmtSec(p.O)}` : ''} = ${fmtSec(p.total)}`;
+  return `${p.I ? `Intro ${fmtSec(p.I)} + ` : ''}Voice ${fmtSec(p.D)}${cut}${p.O ? ` + Outro ${fmtSec(p.O)}` : ''} = ${fmtSec(p.total)}`;
 }
 // The "Tighten pauses" switch (Export and the review window), saved per brew as audio.tighten.
 function tightBox(b, onChange) {
@@ -3440,7 +3469,7 @@ async function ensureCues(b, setStatus, force) {
 async function downloadShort(b, setStatus, cues, cancelled) {
   const r = await renderShort(b, {cues, onProgress: t => setStatus(t), cancelled});
   save(r.blob, shortName(b));
-  setStatus(`Saved ${shortName(b)} · ${fmtSec(r.total)}, ${(r.blob.size / 1e6).toFixed(1)} MB · rendered in ${r.secs.toFixed(0)} s`);
+  setStatus(`Saved ${shortName(b)} · ${fmtSec(r.total)}, ${(r.blob.size / 1e6).toFixed(1)} MB · Rendered in ${r.secs.toFixed(0)} s`);
   return r;
 }
 function previewClip(m) {
@@ -3469,7 +3498,7 @@ function shortModal(b, onClosed) {
   const setStatus = (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; };
   const md = modal(h('div', {},
     h('div', {class: 'mh'}, h('h2', {}, 'Final Short'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
-    h('div', {class: 'meta'}, `Day ${b.day} · ${b.prompt || 'Untitled'} · each frame cuts in as its card is named. Drag a marker, or type a time, to adjust.`, tightOn(b.audio) ? ' Hatched pauses are shortened in the Short.' : ''),
+    h('div', {class: 'meta'}, `Day ${b.day} · ${b.prompt || 'Untitled'} · Each frame cuts in as its card is named. Drag a marker, or type a time, to adjust.`, tightOn(b.audio) ? ' Hatched pauses are shortened in the Short.' : ''),
     h('div', {class: 'short'},
       h('div', {}, preview),
       h('div', {style: 'min-width:0'},
@@ -3598,7 +3627,7 @@ function shortModal(b, onClosed) {
   }
   async function updParts() {
     tp = tighten(vt, tightOn(b.audio));
-    try { parts = await shortParts(b); summary.textContent = shortSummary(parts) + (parts.total > SHORT.maxLen ? ` — over the ${SHORT.maxLen} s target` : '') + (parts.I || parts.O ? '' : ' · no intro or outro yet (Admin)'); summary.classList.toggle('over', parts.total > SHORT.maxLen); }
+    try { parts = await shortParts(b); summary.textContent = shortSummary(parts) + (parts.total > SHORT.maxLen ? ` · Over the ${SHORT.maxLen} s target` : '') + (parts.I || parts.O ? '' : ' · No intro or outro yet (Admin)'); summary.classList.toggle('over', parts.total > SHORT.maxLen); }
     catch (e) { summary.textContent = 'Couldn’t load the intro/outro: ' + e.message; }
     paint();
   }
