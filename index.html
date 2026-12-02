@@ -1825,10 +1825,10 @@ function expander(key, x, rate, an, p) {
   return {floorDb: floor, openAboveDb: hi, rangeDb: p.range, closedShare: closed / n};
 }
 
-// Breaths: sounds in the pauses, clear of the last word's decay, well under speech level, not bright (so s/f/sh are speech),
+// Breaths: sounds in the pauses, clear of the last word's decay, well under speech level, not bright for 30 ms+ (so s/f/sh are speech),
 // 0.12–1.2 s long. Turned down by `db` with 30 ms ramps, never removed: a softened breath sounds natural, a cut one spliced.
 // Runs right after the rumble filter, so the analysis, leveler, compressors and expander all see the softened version.
-const BREATH = {db: 12, floorAbove: 7, belowSpeech: 14, minLen: 0.12, maxLen: 1.2, decay: 0.1, guard: 0.06, minGap: 0.25, bright: 0.35, voiced: 0.6, ramp: 0.03, minRange: 25};
+const BREATH = {db: 12, floorAbove: 7, belowSpeech: 14, minLen: 0.12, maxLen: 1.2, decay: 0.3, guard: 0.06, minGap: 0.25, bright: 0.35, brightRun: 3, attach: 0.2, join: 0.06, voiced: 0.6, ramp: 0.03, minRange: 25};
 // Voicing of a stretch: mean over 30 ms windows of the best normalised autocorrelation at 60–400 Hz (vowels ~0.9, breath ~0.35).
 function voicing(x, rate, s, e) {
   const D = Math.max(1, Math.round(rate / 12000)), r = rate / D, lo = Math.round(r / 400), hi = Math.round(r / 60), m = Math.round(0.03 * r), y = new Float32Array(m);
@@ -1850,23 +1850,45 @@ function findBreaths(x, rate, o = BREATH) {
   const loud = srt.filter(v => v > top - 25), speech = loud[loud.length >> 1];
   if (speech - floor < o.minRange) return {list: [], skipped: 'room too noisy to tell breaths from it', floor, speech};
   const hi = speech - o.belowSpeech, lo = floor + o.floorAbove;
-  const sp = new Uint8Array(n); for (let i = 0; i < n; i++) sp[i] = db[i] > hi || (db[i] > lo && br[i] > o.bright) ? 1 : 0;
-  const list = [], dF = Math.round(o.decay / 0.01), gF = Math.round(o.guard / 0.01);
+  // Speech frames: loud, or bright for 30 ms+ (s, f, sh). A bright click of a frame or two is either a word's final t/k/p
+  // release (within 0.2 s of the word: speech) or the turbulence an inhale often starts with (later: not speech, so it
+  // doesn't split the pause and leave the start of the breath untouched).
+  const sp = new Uint8Array(n), aF = Math.round(o.attach / 0.01);
+  let lastLoud = -1e9;
+  for (let i = 0; i < n;) {
+    const b = db[i] > lo && br[i] > o.bright; let j = i + 1;
+    if (b) { while (j < n && db[j] > lo && br[j] > o.bright) j++; if (j - i >= o.brightRun || i - lastLoud <= aF) sp.fill(1, i, j); }
+    for (let k = i; k < j; k++) if (db[k] > hi) { sp[k] = 1; lastLoud = k; }
+    i = j;
+  }
+  const list = [], dF = Math.round(o.decay / 0.01), gF = Math.round(o.guard / 0.01), jF = Math.round(o.join / 0.01);
   for (let i = 0; i < n;) {
     if (sp[i]) { i++; continue; }
     let j = i; while (j < n && !sp[j]) j++;                                  // a pause [i, j)
     if ((j - i) * 0.01 >= o.minGap) {
-      const a = i === 0 ? 0 : i + dF, z = j === n ? n : j - gF;              // clear of the last word's decay and the next onset
+      // Skip the last word's decay. A decay only falls; a breath rises out of it. So the decay ends once it's near the room
+      // (within 6 dB of where breaths start), or where the level climbs 6 dB over its lowest point and stays there (at most 300 ms).
+      // Keep clear of the next onset.
+      let a = i;
+      if (i > 0) {
+        let min = db[i];
+        while (a < i + dF && a < j && db[a] > lo + 6 && !(db[a] > min + 6 && db[a + 1] > min + 6)) { min = Math.min(min, db[a]); a++; }
+        a = Math.max(a, i + 2);
+      }
+      const z = j === n ? n : j - gF, runs = [];
       for (let k = a; k < z;) {
         if (db[k] <= lo) { k++; continue; }
         let e = k; while (e < z && db[e] > lo - 3) e++;
-        const len = (e - k) * 0.01;
-        if (len >= o.minLen && len <= o.maxLen) {
-          let m = -200; for (let q = k; q < e; q++) m = Math.max(m, db[q]);
-          const v = voicing(x, rate, k * 0.01, e * 0.01);   // a pitched sound is a voiced word ending ("l", "m", a vowel), not a breath
-          if (v < o.voiced) list.push({s: k * 0.01, e: Math.min(n, e + 2) * 0.01, peakDb: m, voiced: +v.toFixed(2)});
-        }
+        const last = runs[runs.length - 1];
+        if (last && k - last[1] <= jF) last[1] = e; else runs.push([k, e]);   // join pieces of one breath across a brief dip
         k = e;
+      }
+      for (const [k, e] of runs) {
+        const len = (e - k) * 0.01;
+        if (len < o.minLen || len > o.maxLen) continue;
+        let m = -200; for (let q = k; q < e; q++) m = Math.max(m, db[q]);
+        const v = voicing(x, rate, k * 0.01, e * 0.01);   // a pitched sound is a voiced word ending ("l", "m", a vowel), not a breath
+        if (v < o.voiced) list.push({s: k * 0.01, e: Math.min(n, e + 2) * 0.01, peakDb: m, voiced: +v.toFixed(2)});
       }
     }
     i = j;
