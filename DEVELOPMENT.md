@@ -66,6 +66,12 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
 
 14. **Export extras:** `frameViewer()` draws one frame at full size with `drawFrame` (thumbnails are drawn at 0.3); JPG steps quality down from 0.92 until it's under `THUMB_MAX` (2 MB). `discordPost(b)` fills `postTemplate(year)` (latest year with `schedule.post`, else `POST_DEFAULT`) with `{prompt} {day} {link} {Commander} {commander} {description} {cards}`; an empty value becomes `[label]` and is listed in `missing`.
 
+15. **Messages and confirms:** four levels (info, success, warn, error) in three places.
+    - Next to the thing: `say(el, text, level)` gives an element the shared `.msg` look (dim; green ✓; brass !; red ✕). Use it for anything tied to a control (form errors, the Short's timing check, the Discord post note, clip uploads, Settings).
+    - Status lines hold state that belongs to a place: the Record stage's `setStatus(text, level)` (take details stay in dim; info and success give way after 4 s; warnings stay until the next message; errors stay as one line with Details), and the sync pill.
+    - `toast(msg, {level, ms, action: {label, run}})`: top centre, for confirmations and background events. Info and success last 3 s, warnings 5 s, errors until dismissed; with an action, 6 s. Hovering pauses it.
+    - No native `confirm()`. Reversible actions happen at once with an Undo toast (delete a category, reset cues, reset the Discord post, remove a clip, fill prompts). Hard-to-undo ones use `askConfirm({title, body, ok, danger, typed})`, an in-app dialog that keeps keys from reaching the Record stage behind it (replace or remove a recording, record over an upload, start a new year with a typed year).
+
 ## Principles that have held up
 - **Audio is never destroyed.** Trim, key-click cleanup and Polish are applied on playback and export only. Re-records keep history in git, and Undo covers one level in-session.
 - **Read is calm, recording is deliberate.** Arming opens the mic and nothing records until Enter. Arm is disabled while a take is loading, so a new take can't overwrite one that hasn't loaded.

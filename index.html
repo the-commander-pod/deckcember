@@ -221,8 +221,10 @@ details.notes[open] summary{margin-bottom:10px}
 .tmode{font:600 11.5px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 .tmode.armed,.tmode.count,.tmode.rec{color:var(--red)} .tmode.play{color:var(--accent-hi)}
 .astatus{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;transition:opacity .6s}
-.astatus.fade{opacity:0} .astatus.base{color:var(--faint)}
-.astatus.bad{color:var(--red-text);opacity:1;white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
+.astatus.fade{opacity:0} .astatus.base{color:var(--faint)} .astatus.warn{color:var(--accent);opacity:1} .astatus.success{color:var(--st-recorded)}
+.astatus.bad.open{white-space:normal;overflow:visible}
+.linkbtn{background:none;border:none;padding:0;font-size:12.5px;color:var(--dim);text-decoration:underline;text-underline-offset:3px;cursor:pointer;flex:none} .linkbtn:hover{color:var(--text)}
+.astatus.bad{color:var(--red-text);opacity:1}
 .tcenter{display:flex;align-items:center;gap:8px;justify-content:center}
 .tcenter button{height:40px;padding:0 16px;border-radius:99px;font-weight:600;font-size:14px}
 .tcenter button.icon{width:32px;height:32px;padding:0;justify-content:center;border-radius:50%;color:var(--dim)}
@@ -310,9 +312,9 @@ details.notes[open] summary{margin-bottom:10px}
 .shrow .lbl small{color:var(--dim);margin-right:6px}
 .shrow input{width:100%;padding:4px 6px;font:500 12.5px var(--font-mono);text-align:right}
 .how{font:500 11px/1 var(--font-mono);letter-spacing:.02em;text-transform:capitalize;color:var(--dim)}
-.how.heard{color:var(--st-recorded)} .how.moved{color:var(--accent)} .how.check{color:#f2777a}
+.how.heard{color:var(--st-recorded)} .how.moved{color:var(--accent)} .how.check{color:var(--red-text)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-.shcheck{margin:8px 0 0;font-size:13px;line-height:1.45} .shcheck.ok{color:var(--st-recorded)} .shcheck.bad{color:#f2777a}
+.shcheck{margin:8px 0 0;font-size:13px;line-height:1.45} 
 .shfoot{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
 .shstatus{min-height:17px}
 .shsum.over{color:var(--accent)}
@@ -372,6 +374,17 @@ table.sched .d{display:inline-block;width:7px;height:7px;border-radius:50%;backg
   opacity:0;pointer-events:none;transition:opacity .12s ease-in,transform .18s cubic-bezier(.2,.8,.2,1)}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity .18s cubic-bezier(.2,.8,.2,1),transform .18s cubic-bezier(.2,.8,.2,1)}
 #toast button.icon{flex:none;padding:3px;color:var(--faint)} #toast button.icon:hover{color:var(--text)}
+#toast .dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--faint)}
+#toast.success .dot{background:var(--st-recorded)} #toast.warn .dot{background:var(--accent)} #toast.error .dot{background:var(--red)}
+#toast button.act{flex:none;padding:3px 10px;font-size:12.5px;font-weight:600;color:var(--accent-hi);background:transparent;border-color:transparent}
+#toast button.act:hover{background:var(--hover)}
+/* one look for messages next to the thing they're about: info (dim), success (green ✓), warn (brass !), error (red ✕) */
+.msg.info{color:var(--dim)} .msg.success{color:var(--st-recorded)} .msg.warn{color:var(--accent)} .msg.error{color:var(--red-text)}
+.msg.success:not(:empty)::before{content:"✓ "} .msg.warn:not(:empty)::before{content:"! ";font-weight:700} .msg.error:not(:empty)::before{content:"✕ "}
+.modal:has(.confirm){width:min(440px,100%)}
+.confirm h2{margin:0 0 8px} .confirm p{margin:0;line-height:1.5}
+.confirm input{width:100%;margin-top:14px}
+button.dangerbtn{background:var(--red-fill);color:#fff;border-color:transparent;font-weight:600} button.dangerbtn:hover{background:#d43f44}
 .welcome{max-width:560px;margin:12vh auto;text-align:center;color:var(--dim)}
 .welcome h2{color:var(--text);font-family:var(--font-display)}
 
@@ -449,14 +462,51 @@ function h(tag, props, ...kids) {
   return el;
 }
 let toastT;
-// The one toast: top centre (never over controls), fades in, a ✕ to dismiss, paused while the pointer is on it.
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : t;   // sentence case for a segment after "·"
 const minus = v => String(v).replace(/^-/, '−');                // a true minus sign for display
-function toast(msg, ms = 3200) {
-  const t = $('#toast'), hide = () => t.classList.remove('show');
-  t.replaceChildren(h('span', {}, msg), h('button', {class: 'icon', title: 'Dismiss', 'aria-label': 'Dismiss', onclick: hide}, icon('x')));
-  t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(hide, ms);
-  t.onmouseenter = () => clearTimeout(toastT); t.onmouseleave = () => { toastT = setTimeout(hide, 1500); };
+/* Messages. Four levels — info, success, warn, error — in three places:
+   - next to the thing they're about: say(el, text, level), the default;
+   - a status line for state that belongs to a place (the Record stage, the sync pill);
+   - the toast, top centre, for confirmations and background events (with Undo or Retry when there's one).
+   Toasts: info and success 3 s, warnings 5 s, errors stay until dismissed; an action keeps it 6 s; hovering pauses it. */
+const TOAST_MS = {info: 3000, success: 3000, warn: 5000, error: 0};
+function toast(msg, opt = {}) {
+  if (typeof opt === 'number') opt = {ms: opt};
+  const level = opt.level || 'info', t = $('#toast'), hide = () => { t.classList.remove('show'); clearTimeout(toastT); };
+  const ms = opt.ms ?? (opt.action ? 6000 : TOAST_MS[level]);
+  t.className = level; t.setAttribute('role', level === 'error' ? 'alert' : 'status');
+  t.replaceChildren(h('span', {class: 'dot'}), h('span', {}, msg),
+    opt.action ? h('button', {class: 'act', onclick: () => { hide(); opt.action.run(); }}, opt.action.label) : null,
+    h('button', {class: 'icon', title: 'Dismiss', 'aria-label': 'Dismiss', onclick: hide}, icon('x')));
+  void t.offsetWidth; t.classList.add('show'); clearTimeout(toastT);
+  if (ms) toastT = setTimeout(hide, ms);
+  t.onmouseenter = () => clearTimeout(toastT); t.onmouseleave = () => { if (ms) toastT = setTimeout(hide, 1500); };
+}
+// A message next to its control. `level` may also be true (error) or false/undefined (info), for older callers.
+function say(el, text, level) {
+  const lv = level === true ? 'error' : level || 'info';
+  el.classList.remove('info', 'success', 'warn', 'error'); el.classList.add('msg', lv); el.style.color = '';
+  el.textContent = text || ''; el.setAttribute('role', lv === 'error' ? 'alert' : 'status');
+}
+// An in-app confirm for things that are hard to undo (reversible ones get an Undo toast instead). Resolves true or false.
+// `typed`: the word to type before the button wakes up, for the rare big step.
+function askConfirm({title, body, ok = 'Confirm', danger = false, typed = ''}) {
+  return new Promise(res => {
+    let done = false, md = null;
+    const finish = v => { if (done) return; done = true; window.removeEventListener('keydown', trap, true); md?.close(); res(v); };
+    const okBtn = h('button', {class: danger ? 'dangerbtn' : 'primary', disabled: !!typed, onclick: () => finish(true)}, ok);
+    const cancel = h('button', {class: 'ghost', onclick: () => finish(false)}, 'Cancel');
+    const input = typed ? h('input', {placeholder: typed, 'aria-label': `Type ${typed} to confirm`, autocomplete: 'off',
+      oninput: e => okBtn.disabled = e.target.value.trim() !== typed, onkeydown: e => { if (e.key === 'Enter' && !okBtn.disabled) finish(true); }}) : null;
+    // keys stay in the dialog: the Record stage's shortcuts (Enter, Space, Esc) must not fire behind it
+    const trap = e => { e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); finish(false); } };
+    window.addEventListener('keydown', trap, true);
+    md = modal(h('div', {class: 'confirm', role: 'alertdialog', 'aria-label': title},
+      h('h2', {}, title), body ? h('p', {class: 'meta'}, body) : null,
+      typed ? h('p', {class: 'meta', style: 'margin-top:12px'}, `Type ${typed} to confirm.`) : null, input,
+      h('div', {class: 'row', style: 'justify-content:flex-end;margin-top:20px;gap:8px'}, cancel, okBtn)), false, () => finish(false));
+    setTimeout(() => (input || cancel).focus());
+  });
 }
 function img(src, cls) { return h('img', {src, class: cls, crossorigin: 'anonymous', loading: 'lazy', draggable: 'false'}); }
 // Small line icons (static markup only).
@@ -679,7 +729,7 @@ async function loadAll(quiet) {
       else if (!st.dirty.has(p)) setPending(p, null);
     }
     st.err = null;
-  } catch (e) { st.err = e.message; if (!quiet) toast(e.message, 6000); }
+  } catch (e) { st.err = e.message; if (!quiet) toast(e.message, {level: 'error', action: {label: 'Retry', run: () => loadAll()}}); }
   st.loading = false;
   const years = yearsList();
   if (!st.year || !years.includes(st.year)) st.year = years[years.length - 1];
@@ -892,15 +942,16 @@ function buildView(b, ro) {
 function autosize(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
 function moveGroup(b, gi, d) { const [g] = b.groups.splice(gi, 1); b.groups.splice(gi + d, 0, g); touch(); renderMain(); }
 function deleteGroup(b, gi) {
-  const g = b.groups[gi];
-  if (g.cards.length && !confirm(`Delete “${g.label || 'this category'}” and its ${g.cards.length} card(s)?`)) return;
+  const g = b.groups[gi], was = clone(b.groups), p = st.path;
   b.groups.splice(gi, 1); if (!b.groups.length) b.groups.push({id: gid(), label: 'Key cards', script: '', cards: []});
   touch(); renderMain();
+  if (g.cards.length || g.script) toast(`Deleted “${g.label || 'Untitled category'}”${g.cards.length ? ` and its ${g.cards.length} card${g.cards.length > 1 ? 's' : ''}` : ''}`,
+    {action: {label: 'Undo', run: () => { const bb = getDoc(p); bb.groups = was; touch(p); if (st.path === p) renderMain(); }}});
 }
 const listOf = (b, z) => z === 'cmd' ? b.commanders : b.groups[z].cards;
 function addCard(b, z, card, at) {
   const list = listOf(b, z);
-  if (z === 'cmd' && list.length >= 2) { toast('A brew can have at most two commanders.'); return false; }
+  if (z === 'cmd' && list.length >= 2) { toast('A brew can have at most two commanders.', {level: 'warn'}); return false; }
   list.splice(at ?? list.length, 0, card); touch(); renderMain(); renderDays(); return true;
 }
 
@@ -927,15 +978,15 @@ function zone(b, z, cards, idx, ro, addPlaceholder) {
     const internal = e.dataTransfer.getData('application/x-deckcember');
     if (internal) {
       const {z: fz, ci} = JSON.parse(internal), from = listOf(b, fz);
-      if (z === 'cmd' && fz !== 'cmd' && b.commanders.length >= 2) return toast('A brew can have at most two commanders.');
+      if (z === 'cmd' && fz !== 'cmd' && b.commanders.length >= 2) return toast('A brew can have at most two commanders.', {level: 'warn'});
       const [c] = from.splice(ci, 1);
       listOf(b, z).splice(fz === z && ci < at ? at - 1 : at, 0, c);
       touch(); renderMain(); renderDays(); return;
     }
     const text = droppedText(e.dataTransfer);
-    toast('Looking up card…', 1500);
-    try { const c = await cardFromText(text); if (c) addCard(b, z, c, at); else toast('That doesn’t look like a Scryfall card. Try dragging the card image or its link.'); }
-    catch (err) { toast('Scryfall lookup failed: ' + err.message); }
+    toast('Looking up card…', {ms: 1500});
+    try { const c = await cardFromText(text); if (c) addCard(b, z, c, at); else toast('That doesn’t look like a Scryfall card. Try dragging the card image or its link.', {level: 'warn'}); }
+    catch (err) { toast('Scryfall lookup failed: ' + err.message, {level: 'error'}); }
   });
   return el;
 }
@@ -1013,8 +1064,8 @@ function searchBox(placeholder, onPick, initial) {
   };
   const pick = async name => {
     close(); input.disabled = true;
-    try { const c = (await cardFromText(name)) || (await cardByName(name)); if (c) { input.value = ''; onPick(c); } else toast('No card named “' + name + '”'); }
-    catch (e) { toast('Scryfall lookup failed: ' + e.message); }
+    try { const c = (await cardFromText(name)) || (await cardByName(name)); if (c) { input.value = ''; onPick(c); } else toast('No card named “' + name + '”', {level: 'warn'}); }
+    catch (e) { toast('Scryfall lookup failed: ' + e.message, {level: 'error'}); }
     input.disabled = false;
   };
   input.addEventListener('input', () => {
@@ -1100,9 +1151,9 @@ function settingsModal() {
       h('button', {class: 'primary savebtn', onclick: async () => {
         const prev = cfg;
         if (c.mode === 'github') {
-          cfg = c; res.textContent = 'Checking repo…'; res.style.color = '';
+          cfg = c; say(res, 'Checking repo…');
           try { const r = await GitHubStore.api('GET', `/repos/${GitHubStore.repo}`); if (!r.permissions?.push) throw new Error('This token can read the repo but not write to it.'); }
-          catch (e) { cfg = prev; res.textContent = '✕ ' + (e.status === 404 ? 'Repo not found — check the name, and that the token has access to it.' : e.status === 401 ? 'GitHub didn’t accept that token.' : e.message); res.style.color = 'var(--red)'; return; }
+          catch (e) { cfg = prev; say(res, e.status === 404 ? 'Repo not found. Check the name, and that the token has access to it.' : e.status === 401 ? 'GitHub didn’t accept that token.' : e.message, 'error'); return; }
         }
         const switched = !prev || prev.mode !== c.mode || (c.mode === 'github' && (prev.repo !== c.repo || prev.branch !== c.branch));
         cfg = prev;                                              // finish saving to the old place first
@@ -1123,9 +1174,9 @@ async function importFiles(files) {
         const p = d.days ? schedPath(d.year) : pathFor(d.year, d.day);
         setDoc(p, d); st.dirty.add(p); setPending(p, d); scheduleSave(p, 200 + n * 50); n++;
       }
-    } catch { toast('Couldn’t read ' + f.name); }
+    } catch { toast('Couldn’t read ' + f.name, {level: 'error'}); }
   }
-  toast(`Imported ${n} file${n === 1 ? '' : 's'}`); renderAll();
+  toast(`Imported ${n} file${n === 1 ? '' : 's'}`, {level: 'success'}); renderAll();
 }
 function downloadBackup() {
   const blob = new Blob([JSON.stringify([...Object.values(st.sched), ...Object.values(st.brews)], null, 1)], {type: 'application/json'});
@@ -1177,13 +1228,14 @@ function adminView() {
         h('div', {}, h('label', {class: 'f'}, 'Paste prompts'), paste,
           h('button', {style: 'margin-top:10px', onclick: () => {
             const lines = paste.value.split(/\r?\n/).map(l => l.split('\t').pop().trim()).filter(Boolean);
-            if (!lines.length) return toast('Paste at least one prompt.');
-            if (s.days.some((d, i) => d.prompt && lines[i] && d.prompt !== lines[i]) && !confirm(`Replace the existing prompts for days 1–${Math.min(31, lines.length)}?`)) return;
-            lines.slice(0, 31).forEach((l, i) => s.days[i].prompt = l); saved(); renderMain(); toast(`Filled ${Math.min(31, lines.length)} prompts`);
+            if (!lines.length) return toast('Paste at least one prompt.', {level: 'warn'});
+            const before = s.days.map(d => d.prompt), n = Math.min(31, lines.length);
+            lines.slice(0, 31).forEach((l, i) => s.days[i].prompt = l); saved(); renderMain();
+            toast(`Filled ${n} prompts`, {level: 'success', action: before.some((p, i) => p && i < n && p !== lines[i]) ? {label: 'Undo', run: () => { s.days.forEach((d, i) => d.prompt = before[i]); saved(); renderMain(); }} : null});
           }}, 'Fill prompts')),
         h('div', {}, h('label', {class: 'f'}, 'Alternate hosts'), h('div', {class: 'row', style: 'flex-wrap:nowrap'}, odd, even),
           h('button', {style: 'margin-top:10px', onclick: () => {
-            s.days.forEach(d => d.host = (d.day % 2 ? odd.value : even.value).trim()); saved(); renderMain(); toast('Hosts updated');
+            s.days.forEach(d => d.host = (d.day % 2 ? odd.value : even.value).trim()); saved(); renderMain(); toast('Hosts updated', {level: 'success'});
           }}, 'Apply to all 31 days')))));
   }
 
@@ -1191,10 +1243,10 @@ function adminView() {
   if (s) {
     const clipRow = kind => {
       const own = s.short?.[kind], m = shortClip(y, kind), note = h('span', {class: 'meta', role: 'status'});
-      const say = (t, bad) => { note.textContent = t; note.style.color = bad ? 'var(--red)' : ''; };
+      const tell = (t, bad) => say(note, t, bad);
       const input = h('input', {type: 'file', accept: 'video/*,.mp4,.mov,.m4v,.webm', style: 'display:none', onchange: async e => {
         const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-        if (await uploadClip(y, kind, f, say)) renderMain();
+        if (await uploadClip(y, kind, f, tell)) renderMain();
       }});
       const off = m && m.w && m.h && Math.abs(m.w / m.h - 9 / 16) > 0.02;
       return h('div', {class: 'cliprow'}, h('span', {class: 't'}, kind === 'intro' ? 'Intro' : 'Outro'),
@@ -1204,7 +1256,8 @@ function adminView() {
           h('input', {type: 'checkbox', checked: !!m.polish, onchange: e => { const meta = st.sched[m.year].short[kind]; meta.polish = e.target.checked; touch(schedPath(m.year)); }}), 'Polish as voice') : null,
         m ? h('button', {class: 'ghost', onclick: () => previewClip(m)}, icon('play'), 'Preview') : null,
         h('label', {class: 'btnlike', tabindex: '0', onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } }}, own ? 'Replace…' : m ? `Use another for ${y}…` : 'Upload…', input),
-        own ? h('button', {class: 'ghost', onclick: () => { if (!confirm(`Stop using this ${kind}? (The file stays in the repo history.)`)) return; const sh = {...s.short}; delete sh[kind]; s.short = sh; saved(); renderMain(); }}, 'Remove') : null);
+        own ? h('button', {class: 'ghost', onclick: () => { const was = s.short[kind], sh = {...s.short}; delete sh[kind]; s.short = sh; saved(); renderMain();
+          toast(`Removed the ${kind}`, {action: {label: 'Undo', run: () => { s.short = {...s.short, [kind]: was}; saved(); renderMain(); }}}); }}, 'Remove') : null);
     };
     wrap.append(section('Short intro & outro', clipRow('intro'), clipRow('outro'),
       h('p', {class: 'hint', style: 'margin-bottom:0'}, 'Export › Download Short puts the intro before the voice-over frames and the outro after, with their own sound at the voice-over’s loudness. Turn on Polish as voice for a spoken clip so it also sounds like the voice-over. Vertical 1080×1920 H.264 MP4s work best; other sizes are cropped to fill. A year without its own uses the previous year’s.')));
@@ -1213,7 +1266,7 @@ function adminView() {
   // ---- the Discord post template (Export › Discord post fills it in per brew)
   if (s) {
     const cur = postTemplate(y), ta = h('textarea', {rows: 11, value: cur.text, 'aria-label': 'Discord post template', style: 'font:13px/1.5 var(--font-mono)', oninput: e => { s.post = e.target.value; saved(); reset.hidden = !s.post || s.post === POST_DEFAULT; }});
-    const reset = h('button', {class: 'ghost', hidden: !s.post || s.post === POST_DEFAULT, onclick: () => { if (!confirm('Put the Discord post back to the standard wording?')) return; delete s.post; saved(); renderMain(); }}, 'Reset to standard');
+    const reset = h('button', {class: 'ghost', hidden: !s.post || s.post === POST_DEFAULT, onclick: () => { const was = s.post; delete s.post; saved(); renderMain(); toast('Discord post back to the standard wording', {action: {label: 'Undo', run: () => { s.post = was; saved(); renderMain(); }}}); }}, 'Reset to standard');
     wrap.append(section('Discord post',
       ta,
       h('div', {class: 'row', style: 'align-items:flex-start;gap:10px;margin-top:8px'},
@@ -1234,8 +1287,8 @@ function adminView() {
   if (y === latestYear() && st.sched[y]) {
     wrap.append(h('section', {class: 'beat danger'}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, `Start Deckcember ${next}`)),
       h('p', {class: 'meta', style: 'margin-top:0'}, `Creates the ${next} schedule with this year’s hosts. ${y} then becomes the archive, which is read-only for non-owners.`),
-      h('button', {onclick: () => {
-        if (!confirm(`Start Deckcember ${next}?`)) return;
+      h('button', {onclick: async () => {
+        if (!await askConfirm({title: `Start Deckcember ${next}?`, body: `This creates the ${next} schedule and makes ${y} the archive, which is read-only for non-owners.`, ok: `Start ${next}`, typed: String(next)})) return;
         st.sched[next] = newSchedule(next, st.sched[y]); touch(schedPath(next)); st.year = next; renderAll();
       }}, `Start ${next}`)));
   }
@@ -1373,7 +1426,7 @@ async function voiceoverFiles(b) {
   return files;
 }
 async function uploadVoiceover(b, file, status) {
-  if (file.size > 95e6) { toast('That file is over 95 MB — GitHub can’t store files that large.'); return false; }
+  if (file.size > 95e6) { toast('That file is over 95 MB. GitHub can’t store files that large.', {level: 'error'}); return false; }
   const bytes = new Uint8Array(await file.arrayBuffer());
   let buffer = null; try { buffer = await actx().decodeAudioData(bytes.slice().buffer); } catch {}
   const ext = (file.name.match(/\.([a-z0-9]{1,5})$/i)?.[1] || 'audio').toLowerCase();
@@ -2134,6 +2187,7 @@ function recordView(b) {
   const hoverTip = h('div', {class: 'wtip', hidden: true});
   const waveBox = h('div', {class: 'wavebox'}, wave, hoverTip);
   const statusEl = h('span', {class: 'astatus', role: 'status', 'aria-live': 'polite'});
+  const detailsBtn = h('button', {class: 'linkbtn', hidden: true, onclick: () => { statusEl.classList.toggle('open'); detailsBtn.textContent = statusEl.classList.contains('open') ? 'Less' : 'Details'; }}, 'Details');
   const center = h('div', {class: 'tcenter'});
   center.addEventListener('pointerdown', e => { if (mode === 'rec' && e.target.closest('.recbtn')) pressAt = duration(); });   // the click is heard at press, not release
   const timeEl = h('span', {class: 'ttime'});
@@ -2143,7 +2197,7 @@ function recordView(b) {
   const gearBtn = h('button', {class: 'icon', title: 'Microphone & recording settings', onclick: e => { e.stopPropagation(); togglePop(gearPop, gearBtn); if (!gearPop.hidden) fillDevices(); }}, icon('gear'));
   const keysBtn = h('button', {class: 'icon keysbtn', title: 'Keyboard shortcuts (?)', onclick: e => { e.stopPropagation(); togglePop(keysPop, keysBtn); }}, '?');
   const right = h('div', {class: 'tright'}, timeEl, meterBox, ro ? null : gearBtn, keysBtn);
-  const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, statusEl), center, right));
+  const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, statusEl, detailsBtn), center, right));
 
   // settings popover: set-once things live here, out of the way while performing
   const micSel = h('select', {'aria-label': 'Microphone', onchange: async e => { audio.fellBack = false; audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); if (audio.stream) { micClose(); try { await micOpen(); } catch (err) { setStatus(micError(err), true); } } }},
@@ -2179,7 +2233,7 @@ function recordView(b) {
   }
   const upInput = h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return; closePops();
-    if (hasTake() && !confirm('Replace the current recording with this file?')) return;
+    if (hasTake() && !await askConfirm({title: 'Replace the recording?', body: 'The file you picked replaces the current take. Earlier versions stay in the repo history.', ok: 'Replace', danger: true})) return;
     stopPlay();
     if (await uploadVoiceover(b, f, setStatus)) { pcm = null; markers = []; clicks = []; undo = null; await loadTake(); }
   }});
@@ -2207,9 +2261,9 @@ function recordView(b) {
     h('div', {class: 'popsep'}),
     h('button', {class: 'popitem', onclick: () => { closePops(); setTrim(0, duration()); }}, 'Clear trim'),
     h('label', {class: 'popitem'}, 'Upload a recording instead…', upInput),
-    h('button', {class: 'popitem danger', onclick: () => {
+    h('button', {class: 'popitem danger', onclick: async () => {
       closePops();
-      if (!hasTake() || !confirm('Remove the recording from this brew? (Earlier versions stay in the repo history.)')) return;
+      if (!hasTake() || !await askConfirm({title: 'Remove the recording?', body: 'This brew will have no voice-over. Earlier versions stay in the repo history.', ok: 'Remove', danger: true})) return;
       stopPlay(); b.audio = null; pcm = buffer = peaks = null; markers = []; clicks = []; cursor = 0; undo = null; takeVer++; touch(bp); setMode('read'); setStatus('Recording removed');
     }}, 'Remove recording'));
   const keysPop = h('div', {class: 'pop keys', hidden: true},
@@ -2232,14 +2286,21 @@ function recordView(b) {
     return [take, take && trim ? 'Trimmed' : '', audio.fellBack ? 'Using the default microphone' : ''].filter(Boolean).join(' · ');
   };
   function showBase() {
-    const t = baseStatus(); statusEl.textContent = t; statusEl.title = t;
-    statusEl.classList.remove('bad'); statusEl.classList.add('base'); statusEl.classList.toggle('fade', !t);
+    const t = baseStatus(); statusEl.textContent = t; statusEl.title = t; detailsBtn.hidden = true;
+    statusEl.classList.remove('bad', 'warn', 'success', 'open'); statusEl.classList.add('base'); statusEl.classList.toggle('fade', !t);
   }
-  function setStatus(t, bad) {
+  // level: info (default), success, warn (stays until the next message), or error (true; stays, one line + Details)
+  function setStatus(t, level) {
     clearTimeout(statusT);
     if (!t) return showBase();
-    statusEl.textContent = t; statusEl.title = t; statusEl.classList.toggle('bad', !!bad); statusEl.classList.remove('fade', 'base');
-    if (!bad) statusT = setTimeout(showBase, 4000);
+    const lv = level === true ? 'error' : level || 'info';
+    statusEl.textContent = t; statusEl.title = t;
+    statusEl.classList.remove('fade', 'base', 'open', 'warn', 'success'); statusEl.classList.toggle('bad', lv === 'error');
+    if (lv === 'warn' || lv === 'success') statusEl.classList.add(lv);
+    statusEl.setAttribute('role', lv === 'error' ? 'alert' : 'status');
+    detailsBtn.textContent = 'Details';
+    detailsBtn.hidden = !(lv === 'error' && statusEl.scrollWidth > statusEl.clientWidth + 1);
+    if (lv === 'info' || lv === 'success') statusT = setTimeout(showBase, 4000);
   }
 
   // ---------- teleprompter + cards
@@ -2434,7 +2495,7 @@ function recordView(b) {
     meterDb.textContent = clipped ? 'Clip' : peakHold > 0.0005 ? `${Math.round(db)} dB` : '— dB';
     // too-quiet hint: speaking (above the noise) but never near a healthy level
     loudest = Math.max(loudest * 0.9995, lv);
-    if (lv > 0.003 && loudest < 0.0316) { quietSince ||= now; if (now - quietSince > 4000 && !quietWarned && !statusEl.classList.contains('bad')) quietWarned = true, setStatus('Input is quiet — raise your mic gain (aim for peaks around −12 to −6 dB)'); }
+    if (lv > 0.003 && loudest < 0.0316) { quietSince ||= now; if (now - quietSince > 4000 && !quietWarned && !statusEl.classList.contains('bad')) quietWarned = true, setStatus('Input is quiet — raise your mic gain (aim for peaks around −12 to −6 dB)', 'warn'); }
     else quietSince = 0;
   }
   function loop() {
@@ -2463,9 +2524,10 @@ function recordView(b) {
     setStatus(`Armed · ${audio.stream?.getAudioTracks()[0]?.label || 'Microphone'}${audio.fellBack ? ' (your chosen microphone wasn’t found)' : ''}`);
   }
   function disarm() { if (mode !== 'armed') return; micClose(); setMode('read'); setStatus(''); }
-  function startFromArmed() {
+  async function startFromArmed() {
     if (mode !== 'armed') return;
-    if (uploaded() && !confirm('Replace the uploaded recording with a new one recorded here?')) return;
+    if (uploaded() && !await askConfirm({title: 'Record over the upload?', body: 'A new take recorded here replaces the uploaded recording. Earlier versions stay in the repo history.', ok: 'Record', danger: true})) return;
+    if (mode !== 'armed') return;
     startRecording(pcm && !atEnd() ? cursor : null);
   }
   function cancelCount() { clearInterval(countTimer); countTimer = null; countChip.hidden = true; setMode('armed'); }
@@ -2505,7 +2567,7 @@ function recordView(b) {
     cursor = pcm.length / rate; takeVer++; setMode('read');
     let pk = 0; for (let i = 0; i < pcm.length; i++) { const v = Math.abs(pcm[i]); if (v > pk) pk = v; }
     await saveTake();
-    if (pk > 0 && pk < 0.1) setStatus(`Saved — but quiet (peak ${Math.round(20 * Math.log10(pk))} dB). Raise your mic gain next time.`);
+    if (pk > 0 && pk < 0.1) setStatus(`Saved, but quiet (peak ${minus(Math.round(20 * Math.log10(pk)))} dB). Raise your mic gain next time.`, 'warn');
   }
   async function saveTake() {
     if (saving) return; saving = true; setStatus('Saving…'); paint();
@@ -2514,7 +2576,7 @@ function recordView(b) {
       await store().saveFile(path, bytes, `D${pad2(b.day)} ${b.prompt || ''} voice-over (${b.year}) — ${cfg.me || ''}`);
       b.audio = {path, rate, duration: pcm.length / rate, markers: clone(markers), clicks: clone(clicks), cleanClicks: clean.checked, polish: polishBox.checked, trim, by: cfg.me || null, at};
       takeCache.set(path + '@' + at, {bytes, buffer: null});
-      touch(bp); saveFailed = false; setStatus(`Saved ✓ · ${(bytes.length / 1e6).toFixed(1)} MB`);
+      touch(bp); saveFailed = false; setStatus(`Saved · ${(bytes.length / 1e6).toFixed(1)} MB`, 'success');
     } catch (e) { saveFailed = true; setStatus('Recording NOT saved: ' + e.message, true); }
     saving = false; paint();
   }
@@ -2764,8 +2826,8 @@ function exportView(b) {
         const r = await fetch(c.png); files.push({name: `cards/${slug(c.faceName || c.name)}.png`, data: new Uint8Array(await r.arrayBuffer())});
       }
       save(zip(files), `Deckcember-${b.year}-D${pad2(b.day)}-${slug(b.prompt) || 'brew'}.zip`);
-      status.textContent = 'Saved to your downloads.';
-    } catch (e) { status.textContent = 'Export failed: ' + e.message; }
+      say(status, 'Saved to your downloads.', 'success');
+    } catch (e) { say(status, 'Export failed: ' + e.message, 'error'); }
     btn.disabled = false;
   }}, icon('download'), 'Download frames (.zip)');
   // Frames grouped under the beat they belong to.
@@ -2784,7 +2846,7 @@ function exportView(b) {
     const my = ++gridRun;
     for (let i = 0; i < plan.length; i++) {
       if (my !== gridRun || !document.body.contains(grid)) return;   // superseded, or user navigated away
-      try { await drawFrame(canvases[i], b, plan[i], 0.3); } catch (e) { status.textContent = e.message; }
+      try { await drawFrame(canvases[i], b, plan[i], 0.3); } catch (e) { say(status, e.message, 'error'); }
     }
   };
   setTimeout(drawGrid);   // after the view is on the page; drawGrid stops if the grid isn't attached
@@ -2798,30 +2860,30 @@ function exportView(b) {
     isReadOnly(b.year) ? null : h('label', {class: 'btnlike sm', style: 'margin-top:8px'}, b.audio?.path ? 'Replace with a file…' : 'Upload a recording…',
       h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
         const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-        if (b.audio?.path && !confirm('Replace the current recording with this file?')) return;
-        await uploadVoiceover(b, f, (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; }); drawVo();
+        if (b.audio?.path && !await askConfirm({title: 'Replace the recording?', body: 'The file you picked replaces the current take. Earlier versions stay in the repo history.', ok: 'Replace', danger: true})) return;
+        await uploadVoiceover(b, f, (t, bad) => say(status, t, bad)); drawVo();
       }})));
   drawVo();
   // The finished Short: hidden until there's a voice-over to time it to.
   const shortBox = h('div', {class: 'vo'});
-  const sStatus = (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; };
+  const sStatus = (t, level) => say(status, t, level);
   const drawShortBox = () => {
     if (!b.audio?.path) return shortBox.replaceChildren();
     const intro = shortClip(b.year, 'intro'), outro = shortClip(b.year, 'outro');
     const clipTxt = (m, k) => m ? `${k} ${fmtSec(m.duration)}` : `No ${k.toLowerCase()}`;
     const heard = wordsFor(b) ? 'Cues heard' : 'Cues found on first use';
     // Timing check: once the words are heard, say whether any frame deserves a look before downloading.
-    const check = h('p', {class: 'shcheck meta', role: 'status'});
-    const showCheck = cues => { const f = toCheck(cues); check.className = 'shcheck ' + (f.length ? 'bad' : 'ok'); check.textContent = f.length ? `⚠ ${checkSummary(cues)} Review timing before downloading.` : `✓ ${checkSummary(cues)}`; };
+    const check = h('p', {class: 'shcheck meta'});
+    const showCheck = cues => { const f = toCheck(cues); say(check, f.length ? `${checkSummary(cues)} Review timing before downloading.` : checkSummary(cues), f.length ? 'warn' : 'success'); };
     if (wordsFor(b)) autoCues(b).then(a => showCheck(resolveCues(b, a))).catch(() => {});
-    else check.textContent = 'Timing is checked the first time you download or review.';
+    else say(check, 'Timing is checked the first time you download or review.');
     const dl = h('button', {class: 'primary dl', onclick: async () => {
       dl.disabled = true;
       try {
         const {auto, note} = await ensureCues(b, sStatus), cues = resolveCues(b, auto), n = toCheck(cues).length;
-        if (note) toast(note, 6000);
+        if (note) toast(note, {level: 'warn'});
         await downloadShort(b, sStatus, cues); drawShortBox();
-        if (n) sStatus(`Saved ${shortName(b)} · ${n} frame${n > 1 ? 's' : ''} may be off. Check them in Review timing.`, true);
+        if (n) sStatus(`Saved ${shortName(b)} · ${n} frame${n > 1 ? 's' : ''} may be off. Check them in Review timing.`, 'warn');
       }
       catch (e) { sStatus('Couldn’t make the Short: ' + e.message, true); }
       dl.disabled = false;
@@ -2835,8 +2897,8 @@ function exportView(b) {
   drawShortBox();
   // The Discord post: YouTube link (here) + description (Build tab, editable here too) + everything else from the brew.
   const bp = pathFor(b.year, b.day), preview = h('pre', {class: 'postpre', 'aria-label': 'Discord post preview'}), postNote = h('span', {class: 'meta', role: 'status'});
-  const drawPost = () => { const p = discordPost(b); preview.textContent = p.text; postNote.textContent = p.missing.length ? `Still to add: ${p.missing.join(', ')}` : ''; postNote.style.color = p.missing.length ? 'var(--accent)' : ''; };
-  const copyBtn = h('button', {onclick: async () => { const ok = await copyText(discordPost(b).text); postNote.style.color = ''; postNote.textContent = ok ? 'Copied — paste it into Discord.' : 'Couldn’t copy; select the text and copy it.'; }}, icon('copy'), 'Copy post');
+  const drawPost = () => { const p = discordPost(b); preview.textContent = p.text; say(postNote, p.missing.length ? `Still to add: ${p.missing.join(', ')}` : '', 'warn'); };
+  const copyBtn = h('button', {onclick: async () => { const ok = await copyText(discordPost(b).text); say(postNote, ok ? 'Copied. Paste it into Discord.' : 'Couldn’t copy. Select the text and copy it.', ok ? 'success' : 'error'); }}, icon('copy'), 'Copy post');
   const postBox = h('section', {class: 'post'},
     h('div', {class: 'eyebrow', style: 'margin-bottom:10px'}, 'Discord post'),
     h('div', {class: 'postgrid'},
@@ -3469,13 +3531,13 @@ async function ensureCues(b, setStatus, force) {
 async function downloadShort(b, setStatus, cues, cancelled) {
   const r = await renderShort(b, {cues, onProgress: t => setStatus(t), cancelled});
   save(r.blob, shortName(b));
-  setStatus(`Saved ${shortName(b)} · ${fmtSec(r.total)}, ${(r.blob.size / 1e6).toFixed(1)} MB · Rendered in ${r.secs.toFixed(0)} s`);
+  setStatus(`Saved ${shortName(b)} · ${fmtSec(r.total)}, ${(r.blob.size / 1e6).toFixed(1)} MB · Rendered in ${r.secs.toFixed(0)} s`, 'success');
   return r;
 }
 function previewClip(m) {
   const v = h('video', {controls: true, autoplay: true, playsinline: true, style: 'width:100%;max-height:70vh;border-radius:10px;background:#000;display:block;margin-top:12px'});
   const md = modal(h('div', {}, h('div', {class: 'mh'}, h('h2', {}, m.name || 'Clip'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close', onclick: () => md.close()}, icon('x'))), v), false, () => v.pause());
-  loadClip(m).then(c => v.src = c.url).catch(e => toast(e.message));
+  loadClip(m).then(c => v.src = c.url).catch(e => toast(e.message, {level: 'error'}));
 }
 
 /* The review window: a 9:16 preview, the voice-over with a marker per frame (drag to move; double-click to put back),
@@ -3493,9 +3555,9 @@ function shortModal(b, onClosed) {
   const summary = h('div', {class: 'meta shsum'});
   const list = h('div', {class: 'shcues', role: 'list', 'aria-label': 'Frame cues'});
   const listenBtn = h('button', {class: 'ghost', title: 'Run speech recognition on this take again', onclick: () => listen(true)}, 'Listen again');
-  const resetBtn = h('button', {class: 'ghost', hidden: true, onclick: () => { if (!confirm('Put every frame back where it was placed automatically?')) return; delete b.audio.cues; touch(bp); refresh(); }}, 'Reset all');
+  const resetBtn = h('button', {class: 'ghost', hidden: true, onclick: () => { const was = b.audio.cues; delete b.audio.cues; touch(bp); refresh(); toast('Every frame is back where it was placed automatically', {action: {label: 'Undo', run: () => { b.audio.cues = was; touch(bp); if (!closed) refresh(); }}}); }}, 'Reset all');
   const dlBtn = h('button', {class: 'primary', onclick: download}, icon('download'), 'Download Short (.mp4)');
-  const setStatus = (t, bad) => { status.textContent = t; status.style.color = bad ? 'var(--red)' : ''; };
+  const setStatus = (t, level) => say(status, t, level);
   const md = modal(h('div', {},
     h('div', {class: 'mh'}, h('h2', {}, 'Final Short'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
     h('div', {class: 'meta'}, `Day ${b.day} · ${b.prompt || 'Untitled'} · Each frame cuts in as its card is named. Drag a marker, or type a time, to adjust.`, tightOn(b.audio) ? ' Hatched pauses are shortened in the Short.' : ''),
@@ -3565,7 +3627,7 @@ function shortModal(b, onClosed) {
       const cx = x(c.t), on = i === ci || drag?.i === i, row = cx - tw / 2 > rowEnd[0] + dpr || cx - tw / 2 <= rowEnd[1] + dpr ? 0 : 1;   // close cues stack in two rows
       rowEnd[row] = cx + tw / 2;
       const ty = 2 * dpr + row * (th + 2 * dpr);
-      g.fillStyle = c.check ? (on ? '#f7a3a5' : '#f2777a') : c.how === 'moved' ? '#d9a441' : on ? '#f2ce7e' : 'rgba(217,164,65,.6)';
+      g.fillStyle = c.check ? (on ? '#ff9a9d' : '#ff6b70') : c.how === 'moved' ? '#d9a441' : on ? '#f2ce7e' : 'rgba(217,164,65,.6)';
       g.fillRect(cx - dpr / 2, ty + th, Math.max(1, dpr), Hd - ty - th);
       g.beginPath(); if (g.roundRect) g.roundRect(cx - tw / 2, ty, tw, th, 3 * dpr); else g.rect(cx - tw / 2, ty, tw, th); g.fill();
       g.fillStyle = '#1c1405'; g.font = `600 ${9.5 * dpr}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(pad2(i), cx, ty + th / 2 + 0.5 * dpr);
@@ -3623,7 +3685,7 @@ function shortModal(b, onClosed) {
     const r = await ensureCues(b, t => !closed && setStatus(t), force);
     if (closed) return;
     auto = r.auto; refresh(); busy = false; listenBtn.disabled = dlBtn.disabled = false;
-    setStatus(r.note || checkSummary(cues), !!r.note || toCheck(cues).length > 0);
+    setStatus(r.note || checkSummary(cues), r.note || toCheck(cues).length ? 'warn' : 'success');
   }
   async function updParts() {
     tp = tighten(vt, tightOn(b.audio));
@@ -3645,7 +3707,7 @@ function shortModal(b, onClosed) {
       stills = await frameStills(b, plan, 1 / 3);
       auto = await autoCues(b); refresh();
       new ResizeObserver(() => paint()).observe(wave);
-      if (wordsFor(b)) setStatus(checkSummary(cues), toCheck(cues).length > 0);
+      if (wordsFor(b)) setStatus(checkSummary(cues), toCheck(cues).length ? 'warn' : 'success');
       else await listen(false);
     } catch (e) { setStatus('Couldn’t load: ' + e.message, true); }
   })();
