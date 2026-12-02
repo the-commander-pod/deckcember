@@ -8,7 +8,7 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
   - `schedule/<year>.json`: the prompt and host for each of the 31 days.
   - `brews/<year>/Dnn.json`: one brew per day.
   - `audio/<year>/Dnn/voiceover.wav`: the in-app recording. Uploads are stored as `voiceover-upload.<ext>`.
-  - `shorts/<year>/intro.<ext>`, `shorts/<year>/outro.<ext>`: the Final Short's standard clips (uploaded in Admin). Their metadata lives in `schedule/<year>.json` under `short: {intro, outro}` ({path, name, type, size, duration, w, h, by, at, polish?}).
+  - `shorts/<year>/intro.<ext>`, `shorts/<year>/outro.<ext>`: the Final Short's standard clips (uploaded in Admin). Their metadata lives in `schedule/<year>.json` under `short: {intro, outro}` ({path, name, type, size, duration, w, h, by, at, polish?}). `post` holds the Discord post template when an owner has changed it (see `POST_DEFAULT`).
   - `research/polish/`: the audio-processing research (report, chain, tools).
 - **Users** connect with a fine-grained GitHub token scoped to `deckcember-data` (Contents: read/write). Repo **admins** (org owners) get Admin, Export, and editing of past years. Everyone else gets Build and Record for the current year, and a read-only archive.
 
@@ -45,6 +45,7 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
     - Modes: `read → armed → count → rec → (read) / play`.
     - The transport is rebuilt **only when its signature changes** (`centerSig`). Rebuilding every frame swallowed mouse clicks.
     - `stage.busy()` stops the shell from re-rendering mid-take, and `stage.leave()` releases the mic and listeners.
+    - A brew also has `description` (Build tab; for the Discord post) and `youtube` (Export tab; the Short's link).
     - A brew's `audio` object holds: `path`, `rate`, `duration`, `markers` [{beat, t}], `clicks` [[down, up, atEnd?]], `cleanClicks`, `polish`, `trim` {start, end|null}, `by`, `at`, and for the Final Short `words` {at, model, list: [[word, start, end]]} (heard words; valid only while `words.at === audio.at`) and `cues` {frameKey: t} (the owner's adjustments only), and `tighten` (false turns off pause tightening for the Short). All times are on the take's own clock, like `markers`, so trim can change freely.
 11. **Short cues** (`findCues`, pure, no DOM):
     - Script tokens (`toks`: normalized, numbers spelled out) are aligned to the heard words with Needleman–Wunsch (`alignWords`; fuzzy `wsim` = edit distance plus a consonant-skeleton match for names like "Bolas"/"Bullis"; a word far outside its beat-marker window is penalized).
@@ -61,6 +62,8 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
     - `mp4Mux()` is a small in-file muxer: ftyp + moov (first, for fast start) + mdat, one chunk per track, ctts/edit list only if the encoder reorders frames.
     - Timing check: `findCues` gives heard cues a `score` (each script word's `wsim` to what it was aligned with, averaged over the name, or `searchHeard`'s similarity). `resolveCues` sets `check` on a cue that's a guess/estimate, scores under `CHECK.score` (0.6; right-but-misheard names score ~0.75), was pushed > 0.3 s to keep the order, or is on screen under `CHECK.brief`; never on a moved cue. `checkSummary()` feeds the Export panel and the review status.
     - Owners only (Export tab): **Download Short (.mp4)** in the side panel renders straight away (hearing the words first if needed); **Review timing…** opens `shortModal()`.
+
+14. **Export extras:** `frameViewer()` draws one frame at full size with `drawFrame` (thumbnails are drawn at 0.3); JPG steps quality down from 0.92 until it's under `THUMB_MAX` (2 MB). `discordPost(b)` fills `postTemplate(year)` (latest year with `schedule.post`, else `POST_DEFAULT`) with `{prompt} {day} {link} {Commander} {commander} {description} {cards}`; an empty value becomes `[label]` and is listed in `missing`.
 
 ## Principles that have held up
 - **Audio is never destroyed.** Trim, key-click cleanup and Polish are applied on playback and export only. Re-records keep history in git, and Undo covers one level in-session.

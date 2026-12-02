@@ -127,6 +127,7 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .beat-body{display:grid;gap:12px}
 .beat textarea.say{min-height:72px;max-width:860px}
 .beat textarea.intro{min-height:44px}
+.beat textarea.desc{min-height:52px;max-width:860px}
 
 .tiles{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;padding:10px;margin:-10px;border-radius:var(--r-panel);border:1px dashed transparent;min-height:60px}
 .tiles.over{border-color:var(--accent);background:rgba(224,162,58,.05)}
@@ -282,7 +283,10 @@ details.notes[open] summary{margin-bottom:10px}
 .fgroup{margin-bottom:22px}
 .fgroup .eyebrow{margin-bottom:10px;display:block}
 .frames{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:12px}
-.frames figure{margin:0;min-width:0}
+.frames figure{margin:0;min-width:0;cursor:zoom-in;border-radius:9px}
+.frames figure:hover canvas{outline:2px solid var(--line)} .frames figure:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.fstage{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:12px}
+.fview{height:min(72vh,1920px);aspect-ratio:9/16;max-width:calc(100% - 100px);border-radius:10px;background:var(--raised);display:block}
 .frames canvas{width:100%;aspect-ratio:9/16;border-radius:7px;display:block;background:var(--raised)}
 .frames figcaption{font-size:12px;color:var(--dim);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frames figcaption b{font:500 11.5px var(--font-mono);color:var(--faint);margin-right:5px}
@@ -311,6 +315,12 @@ details.notes[open] summary{margin-bottom:10px}
 .shsum.over{color:var(--accent)}
 .cliprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--raised)}
 .cliprow .t{font-weight:600;width:56px}
+.post{background:var(--surface);border-radius:var(--r-panel);padding:16px 18px;margin-bottom:22px}
+.postgrid{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,1.3fr);gap:18px;align-items:start}
+@media (max-width:1200px){.postgrid{grid-template-columns:1fr}}
+.post .fl{display:block;font-size:12.5px;color:var(--dim);margin-bottom:10px}
+.post .fl input,.post .fl textarea{display:block;width:100%;margin-top:5px}
+.postpre{margin:0;white-space:pre-wrap;word-break:break-word;font:13px/1.5 var(--font-ui);color:var(--text);background:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px 14px;max-height:360px;overflow:auto}
 .exp .dl.second{background:var(--raised);color:var(--text);border:1px solid var(--line);font-weight:500}
 .exp .dl.second:hover{background:var(--hover)}
 .exp .dl + .dl{margin-top:8px}
@@ -451,6 +461,9 @@ const ICONS = {
   stop: '<rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/>',
   back: '<path d="M6 5v14M19 6l-9 6 9 6z"/>',
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+  left: '<path d="M15 5l-7 7 7 7"/>',
+  right: '<path d="M9 5l7 7-7 7"/>',
+  copy: '<rect x="8.5" y="8.5" width="11.5" height="11.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5"/>',
 };
 function icon(name) { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'i'); s.innerHTML = ICONS[name]; return s; }
 
@@ -619,7 +632,7 @@ const pending = () => JSON.parse(localStorage.getItem(PENDING_KEY) || '{}');
 function setPending(p, data) { const a = pending(); if (data) a[p] = data; else delete a[p]; try { localStorage.setItem(PENDING_KEY, JSON.stringify(a)); } catch {} }
 
 function newBrew(year, day) {
-  return {version: 1, year, day, prompt: '', host: '', status: 'idea', commanders: [], bg: null, notes: '',
+  return {version: 1, year, day, prompt: '', host: '', status: 'idea', commanders: [], bg: null, notes: '', description: '',
     intro: '', commanderScript: '', groups: [{id: gid(), label: 'Key cards', script: '', cards: []}], updated: null, updatedBy: null};
 }
 function gid() { return 'g' + Math.random().toString(36).slice(2, 8); }
@@ -847,6 +860,10 @@ function buildView(b, ro) {
         text(g.script, v => g.script = v, {class: 'say', rows: 3, placeholder: 'What you say while these cards are on screen…'}))));
   });
   if (!ro) out.append(h('button', {class: 'addcat', onclick: () => { b.groups.push({id: gid(), label: '', script: '', cards: []}); touch(); renderMain(); setTimeout(() => { const ins = document.querySelectorAll('.glabel'); ins[ins.length - 1]?.focus(); }); }}, icon('plus'), 'Add category'));
+  out.append(h('section', {class: 'beat'},
+    h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Description'), h('span', {class: 'meta'}, 'For the Discord post: a sentence or two about the brew')),
+    ro ? h('div', {class: 'plain' + (b.description ? '' : ' empty')}, b.description || 'No description')
+      : h('textarea', {class: 'desc', value: b.description || '', rows: 2, 'aria-label': 'Description', placeholder: 'e.g. To kick things off, we’re going back to Magic’s first planeswalker…', oninput: e => { b.description = e.target.value; touch(); autosize(e.target); }})));
   out.append(h('details', {class: 'notes', open: !!b.notes},
     h('summary', {}, icon('note'), 'Notes', b.notes ? null : h('span', {class: 'meta', style: 'font-weight:400'}, '— ideas, alternates, reminders')),
     text(b.notes, v => b.notes = v, {rows: 4, placeholder: 'Anything else — ideas, alternates, reminders…'})));
@@ -1172,6 +1189,17 @@ function adminView() {
     };
     wrap.append(section('Short intro & outro', clipRow('intro'), clipRow('outro'),
       h('p', {class: 'hint', style: 'margin-bottom:0'}, 'Export › Download Short puts the intro before the voice-over frames and the outro after, with their own sound at the voice-over’s loudness. Turn on Polish as voice for a spoken clip so it also sounds like the voice-over. Vertical 1080×1920 H.264 MP4s work best; other sizes are cropped to fill. A year without its own uses the previous year’s.')));
+  }
+
+  // ---- the Discord post template (Export › Discord post fills it in per brew)
+  if (s) {
+    const cur = postTemplate(y), ta = h('textarea', {rows: 11, value: cur.text, 'aria-label': 'Discord post template', style: 'font:13px/1.5 var(--font-mono)', oninput: e => { s.post = e.target.value; saved(); reset.hidden = !s.post || s.post === POST_DEFAULT; }});
+    const reset = h('button', {class: 'ghost', hidden: !s.post || s.post === POST_DEFAULT, onclick: () => { if (!confirm('Put the Discord post back to the standard wording?')) return; delete s.post; saved(); renderMain(); }}, 'Reset to standard');
+    wrap.append(section('Discord post',
+      ta,
+      h('div', {class: 'row', style: 'align-items:flex-start;gap:10px;margin-top:8px'},
+        h('p', {class: 'hint', style: 'margin:0;flex:1'}, `Filled in from each brew on the Export tab: ${POST_FIELDS.map(f => `{${f}}`).join(' ')}. {Commander} says “Commanders” for partners; {cards} is one card per line in frame order. **bold** shows as bold in Discord.${cur.year && cur.year !== y ? ` Using ${cur.year}’s wording until you change it.` : ''}`),
+        reset)));
   }
 
   // ---- data
@@ -2492,6 +2520,70 @@ async function drawFrame(canvas, b, fr, scale = 1) {
     imgs.forEach((im, i) => ctx.drawImage(im, L[i].x, L[i].y, L[i].w, L[i].h));
   }
 }
+/* The Discord post: a template per year (Admin; a year without one uses the latest earlier one, else POST_DEFAULT),
+   filled from the brew. {cards} is every key card in frame order, one per line; missing parts show as [brackets]. */
+const POST_DEFAULT = `Today’s prompt is {prompt}! Reply to this post to submit your brew for Day {day} of Deckcember.
+
+You can check out our submission here: {link}
+
+**{Commander}:** {commander}
+
+**Description:** {description}
+
+**Cards:**
+{cards}`;
+const POST_FIELDS = ['prompt', 'day', 'link', 'Commander', 'commander', 'description', 'cards'];
+function postTemplate(year) { for (let y = year; y >= year - 10; y--) { const t = st.sched[y]?.post; if (t) return {text: t, year: y}; } return {text: POST_DEFAULT, year: null}; }
+function discordPost(b) {
+  const nm = c => c.faceName || c.name, cmds = b.commanders.filter(c => !c.unresolved), cards = b.groups.flatMap(g => g.cards.filter(c => !c.unresolved));
+  const v = {prompt: b.prompt, day: String(b.day), link: (b.youtube || '').trim(), Commander: cmds.length > 1 ? 'Commanders' : 'Commander',
+    commander: cmds.map(nm).join(' + '), description: (b.description || '').trim(), cards: cards.map(nm).join('\n')};
+  const label = {prompt: 'prompt', link: 'YouTube link', commander: 'commander', description: 'description', cards: 'cards'}, missing = [];
+  const text = postTemplate(b.year).text.replace(/\{(\w+)\}/g, (m, k) => {
+    if (!(k in v)) return m;
+    if (v[k]) return v[k];
+    if (label[k] && !missing.includes(label[k])) missing.push(label[k]);
+    return `[${label[k] || k}]`;
+  });
+  return {text, missing};
+}
+async function copyText(t) {
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch { const ta = h('textarea', {value: t, style: 'position:fixed;opacity:0'}); document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
+}
+// One frame at full 1080×1920 (drawn fresh, exactly as in the zip and the Short), with downloads. ← → step through the frames.
+// JPG is kept under 2 MB, YouTube's limit for custom thumbnails; PNG is lossless.
+const THUMB_MAX = 2e6;
+function frameViewer(b, plan, start) {
+  let i = start, run = 0;
+  const cv = h('canvas', {class: 'fview', role: 'img'});
+  const cap = h('div', {class: 'meta'}), note = h('span', {class: 'meta', role: 'status'});
+  const prev = h('button', {class: 'icon', title: 'Previous frame (←)', 'aria-label': 'Previous frame', onclick: () => go(-1)}, icon('left'));
+  const next = h('button', {class: 'icon', title: 'Next frame (→)', 'aria-label': 'Next frame', onclick: () => go(1)}, icon('right'));
+  const base = () => plan[i].file.replace(/\.png$/, '');
+  const jpg = h('button', {class: 'primary', onclick: async () => {
+    let q = 0.92, blob; do { blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); q -= 0.06; } while (blob.size > THUMB_MAX && q > 0.5);
+    save(blob, base() + '.jpg'); note.textContent = `Saved ${base()}.jpg · ${(blob.size / 1e6).toFixed(1)} MB`;
+  }}, icon('download'), 'Download JPG');
+  const png = h('button', {class: 'ghost', onclick: async () => { const blob = await new Promise(r => cv.toBlob(r, 'image/png')); save(blob, plan[i].file); note.textContent = `Saved ${plan[i].file} · ${(blob.size / 1e6).toFixed(1)} MB`; }}, 'PNG');
+  const md = modal(h('div', {class: 'fviewer'},
+    h('div', {class: 'mh'}, h('h2', {}, 'Frame'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
+    h('div', {class: 'fstage'}, prev, cv, next),
+    h('div', {class: 'row', style: 'margin-top:12px;align-items:center;gap:10px'}, cap, h('div', {class: 'spacer'}), note, png, jpg)), true, () => document.removeEventListener('keydown', onKey));
+  const onKey = e => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } };
+  document.addEventListener('keydown', onKey);
+  async function show() {
+    const my = ++run, fr = plan[i];
+    cap.textContent = `${pad2(fr.i)} · ${fr.beat} · ${fr.label} · 1080×1920`; cv.setAttribute('aria-label', `Frame ${fr.i}: ${fr.label}, full size`);
+    prev.disabled = i === 0; next.disabled = i === plan.length - 1; jpg.disabled = png.disabled = true; note.textContent = 'Drawing…';
+    const off = document.createElement('canvas'); await drawFrame(off, b, fr, 1);
+    if (my !== run) return;
+    cv.width = off.width; cv.height = off.height; cv.getContext('2d').drawImage(off, 0, 0);
+    jpg.disabled = png.disabled = false; note.textContent = '';
+  }
+  const go = d => { const j = Math.max(0, Math.min(plan.length - 1, i + d)); if (j !== i) { i = j; show(); } };
+  show();
+}
 function exportView(b) {
   const plan = framePlan(b);
   const skipped = [...b.commanders, ...b.groups.flatMap(g => g.cards)].filter(c => c.unresolved);
@@ -2525,7 +2617,9 @@ function exportView(b) {
   plan.forEach(fr => {
     if (fr.beat !== curBeat) { curBeat = fr.beat; row = h('div', {class: 'frames'}); grid.append(h('div', {class: 'fgroup'}, h('span', {class: 'eyebrow'}, fr.beat), row)); }
     const cv = h('canvas'); canvases.push(cv);
-    row.append(h('figure', {title: fr.file}, cv, h('figcaption', {}, h('b', {}, pad2(fr.i)), fr.label)));
+    const open = () => frameViewer(b, plan, fr.i);
+    row.append(h('figure', {title: `${fr.label}: view full size`, role: 'button', tabindex: '0', 'aria-label': `${fr.label}: view full size`, onclick: open, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }},
+      cv, h('figcaption', {}, h('b', {}, pad2(fr.i)), fr.label)));
   });
   let gridRun = 0;
   const drawGrid = async () => {
@@ -2581,10 +2675,23 @@ function exportView(b) {
         : [h('p', {class: 'hint'}, 'Making the video needs WebCodecs: use a recent Chrome, Edge or Safari.')]));
   };
   drawShortBox();
+  // The Discord post: YouTube link (here) + description (Build tab, editable here too) + everything else from the brew.
+  const bp = pathFor(b.year, b.day), preview = h('pre', {class: 'postpre', 'aria-label': 'Discord post preview'}), postNote = h('span', {class: 'meta', role: 'status'});
+  const drawPost = () => { const p = discordPost(b); preview.textContent = p.text; postNote.textContent = p.missing.length ? `Still to add: ${p.missing.join(', ')}` : ''; postNote.style.color = p.missing.length ? 'var(--accent)' : ''; };
+  const copyBtn = h('button', {class: 'primary', onclick: async () => { const ok = await copyText(discordPost(b).text); postNote.style.color = ''; postNote.textContent = ok ? 'Copied — paste it into Discord.' : 'Couldn’t copy; select the text and copy it.'; }}, icon('copy'), 'Copy post');
+  const postBox = h('section', {class: 'post'},
+    h('div', {class: 'eyebrow', style: 'margin-bottom:10px'}, 'Discord post'),
+    h('div', {class: 'postgrid'},
+      h('div', {},
+        h('label', {class: 'fl'}, 'YouTube link', h('input', {type: 'url', value: b.youtube || '', placeholder: 'https://youtu.be/…', oninput: e => { b.youtube = e.target.value.trim(); touch(bp); drawPost(); }})),
+        h('label', {class: 'fl'}, 'Description', h('textarea', {rows: 4, value: b.description || '', placeholder: 'Written on the Build tab — or here.', oninput: e => { b.description = e.target.value; touch(bp); drawPost(); }})),
+        h('div', {class: 'row', style: 'gap:10px;align-items:center;margin-top:10px'}, copyBtn, postNote)),
+      preview));
+  drawPost();
   return h('div', {class: 'exp'},
     h('div', {class: 'side'}, bgPanel(b, candidates, () => drawGrid()), vo, shortBox, h('div', {class: 'vo'}, h('div', {class: 'eyebrow', style: 'margin-bottom:0'}, 'Frames for an editor')), btn, status,
       h('p', {class: 'hint', style: 'margin:10px 0 0'}, '1080×1920 PNGs in script order, a cards/ folder of transparent card PNGs, and the voice-over (WAV with beat timestamps) when there is one.')),
-    h('div', {},
+    h('div', {}, postBox,
       skipped.length ? h('p', {class: 'warn meta', style: 'margin-top:0'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
       grid));
 }
@@ -3277,7 +3384,7 @@ function shortModal(b, onClosed) {
   const tOf = (x, Wd) => { const [a, z] = view(); return a + x / Wd * (z - a); };
   let peaks = null;
   function paint() {
-    if (!vt) return;
+    if (!vt || closed) return;   // the resize observer can still fire after the window closes (stills are freed by then)
     const dpr = devicePixelRatio || 1, Wd = Math.max(1, Math.round(wave.clientWidth * dpr)), Hd = Math.max(1, Math.round(wave.clientHeight * dpr));
     if (wave.width !== Wd || wave.height !== Hd) { wave.width = Wd; wave.height = Hd; }
     const g = wave.getContext('2d'), lane = LANE * dpr, mid = lane + (Hd - lane) / 2, amp = (Hd - lane) / 2 - 2 * dpr, x = t => xOf(t, Wd);

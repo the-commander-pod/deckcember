@@ -35,7 +35,7 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
 
 ## Using it
 
-- **Build:** search for cards (typos are forgiven), or drag card images or links straight from scryfall.com into any box. Drag cards between boxes to regroup or reorder. Hover a card for **Art** (pick a printing), **Flip** (double-faced cards) and **✕**. Each category has its own script line.
+- **Build:** search for cards (typos are forgiven), or drag card images or links straight from scryfall.com into any box. Drag cards between boxes to regroup or reorder. Hover a card for **Art** (pick a printing), **Flip** (double-faced cards) and **✕**. Each category has its own script line. **Description** (below the categories) is a sentence or two about the brew for the Discord post; whoever hosts the day writes it here.
 - **Repeat badges** on a card show the last time it was used (hover for the full list). Amber means it was a *commander* before. They're informational only.
 - **Record:** your script in large print, beat by beat, with card names highlighted. Use ↑/↓ or click to move through it, and A−/A+ to change the text size.
 - **Admin (owners only):** the year's schedule (prompt and host for each day), **Quick fill** (paste a column of prompts, alternate hosts on odd/even days), **Short intro & outro** (the standard clips every Short starts and ends with), **Start Deckcember <next year>**, and **Import / Download backup**. Prompts and hosts are edited only here, and each brew shows them as plain text.
@@ -63,6 +63,8 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
   - **Intro & outro:** upload them once in **Admin → Short intro & outro** (video clips with sound; vertical 1080×1920 H.264 MP4 works best, other shapes are cropped to fill). A year without its own uses the previous year's. Without them, the Short is just the voice-over part.
   - Needs a browser with WebCodecs (recent Chrome, Edge or Safari). A 1-minute Short renders in about 10–15 seconds. The total length is shown and flagged if it goes past 60 s.
 - **Frames for an editor:** the frames zip is still there (below the Short) if you ever want to fine-tune in an editor.
+- **Full-size frames:** click any frame on the Export tab to see it at 1080×1920. **Download JPG** saves it under 2 MB (YouTube's limit for custom thumbnails), so use it for the Commander frame as the Short's thumbnail; **PNG** is lossless. ← and → step through the frames.
+- **Discord post (Export):** the day's post, ready to copy: the prompt, day, commander and cards come from the brew (card names spelled as on the card), the description from the Build tab, and the YouTube link you paste in here. **Copy post** puts it on the clipboard with Discord's **bold** markers. Anything still missing shows in [brackets]. The wording is a template you can edit in **Admin → Discord post** (per year; a new year keeps the last one).
 - **Saving** is automatic, about 2 seconds after you stop typing (see the pill in the top right). If two people edit the same day at once, the app asks whose version to keep. Other people's changes appear when you come back to the tab or press **Refresh**.
 
 ## Notes on the imported archive
