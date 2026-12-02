@@ -46,7 +46,7 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
   - **Recording** (Enter again, after a 3-2-1 on the reading line): the stage edge glows red and only **Pause** remains. Space marks each beat. Tapping the script on a trackpad also advances, silently.
   - **Pause** (Enter) saves to the repo and closes the mic. **⌘Z / Undo** reverts the last recording.
   - **Waveform:** click to place the cursor (snaps to beat markers; hold ⌥ to place freely), drag to scrub, hover for the time and beat. Beat names run along the top. **, .** nudge the cursor by 1 s (⇧ for 0.1 s). **Home** goes to the start.
-  - **⚙** holds the microphone choice, **Polish audio**, "Remove key clicks on playback & export", **Upload a recording instead…** (backup), and **Remove recording**. **?** lists every shortcut.
+  - Three buttons by the time: **🎙 Microphone** (choose your input), **Sound** (Polish audio with its style, loudness, Reduce breaths, and Remove key clicks) and **⋯ Take** (Clear trim, Upload a recording instead…, Remove recording). **?** lists every shortcut.
   - **Polish audio** (on by default) is a full voice-over finishing chain. It covers rumble and hum removal, popped-p taming, softer breaths, adaptive EQ, de-essing, leveling and compression, quieter pauses, and loudness with a true-peak limit.
     - **Styles:** **Natural**, **Broadcast** (default) or **Clear & Punchy**.
     - **Loudness:** default −16 LUFS at −1 dBTP; −14 / −16 / −18 / −20 are available in ⚙.
