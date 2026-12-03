@@ -77,6 +77,8 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
 
 17. **Status and archives:** a day's status is worked out by `statusOf(b)` from what it holds (published with a YouTube link or an old manual "published"; recorded with a voice-over; ready with a commander, 10 cards and every beat scripted; drafting once anything is in, ignoring the stock "Today is Day N…" title line; else idea). There is no status control any more; the pill's tooltip lists `progressText(b)`. `readOnly(b)` makes an archived year read-only for owners too until they press Edit anyway (`st.editArchive`, per visit). The sidebar marks today in December and scrolls to it once.
 
+18. **Small screens and accessibility:** below 1024 px the day list is a drawer (`setDrawer`; ☰ opens it, picking a day, the scrim or Esc closes it, focus goes to the selected day). Below 600 px tiles are 112 px, the brew header and cards tighten, the Record stage stacks its transport and sets the script at 24 px, wide tables scroll sideways. Section titles are `h2` under the brew's `h1`; Build's script fields, category names, Notes and card search have names for screen readers; ↑ ↓ move through the day list.
+
 ## Principles that have held up
 - **Audio is never destroyed.** Trim, key-click cleanup and Polish are applied on playback and export only. Re-records keep history in git, and Undo covers one level in-session.
 - **Read is calm, recording is deliberate.** Arming opens the mic and nothing records until Enter. Arm is disabled while a take is loading, so a new take can't overwrite one that hasn't loaded.

@@ -80,7 +80,7 @@ header.top{grid-column:1/3;display:flex;align-items:center;gap:6px;padding:0 12p
 .sync.busy .led{background:var(--accent)} .sync.err .led{background:var(--red)} .sync.err{color:var(--red)}
 #adminBtn.on{color:var(--accent)}
 
-aside{border-right:1px solid var(--line);overflow:auto;background:var(--surface)}
+aside{border-right:1px solid var(--line);overflow:hidden auto;background:var(--surface)}
 .side-h{position:sticky;top:0;z-index:2;background:var(--surface);padding:14px 12px 13px;border-bottom:1px solid var(--line)}
 .filters{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--dim)}
@@ -104,7 +104,7 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .wrap{max-width:1160px;margin:0 auto;padding:32px 32px 120px}
 
 /* ---------- brew header ---------- */
-.bhead{position:relative;margin:-26px -32px 0;padding:30px 32px 0;overflow:hidden}
+.bhead{position:relative;margin:-32px -32px 0;padding:30px 32px 0;overflow:hidden}
 .bhead .art{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:blur(22px) brightness(.7) saturate(1.2);transform:scale(1.15);opacity:0;transition:opacity .4s}
 .bhead .art.on{opacity:1}
 .bhead::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(14,13,18,.15) 0%,rgba(14,13,18,.55) 55%,var(--ink) 100%);pointer-events:none}
@@ -130,7 +130,7 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .beat{background:linear-gradient(180deg,rgba(255,255,255,.012),transparent),var(--surface);border-radius:var(--r-panel);padding:16px 20px;margin-bottom:12px}
 .beat-h{display:flex;align-items:center;gap:10px;margin-bottom:12px;min-height:28px}
 .beat-h .ix{font:500 12px/1 var(--font-mono);color:var(--accent);letter-spacing:.06em;width:20px}
-.beat-h .t{font:600 15px/1.2 var(--font-ui)}
+.beat-h .t{font:600 15px/1.2 var(--font-ui);margin:0}
 .beat-h input.glabel{font:600 15px/1.2 var(--font-ui);background:transparent;padding:4px 6px;margin-left:-6px;min-width:0;flex:1}
 .beat-h .gacts{display:flex;gap:2px;opacity:.4;transition:opacity .12s}
 .beat:hover .gacts,.beat:focus-within .gacts{opacity:1}
@@ -342,7 +342,7 @@ details.notes[open] summary{margin-bottom:10px}
 .shstatus{min-height:17px}
 .shsum.over{color:var(--accent)}
 .cliprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--raised)}
-.cliprow .t{font-weight:600;width:56px}
+.cliprow .cl{font-weight:600;width:56px}
 /* Export: the Short first, then Publish, then collapsed sections */
 .xwrap{max-width:1040px}
 .xcard{background:var(--surface);border-radius:var(--r-panel);padding:20px 22px;margin-bottom:16px}
@@ -462,23 +462,61 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
 .modal{animation:dk-pop .18s cubic-bezier(.2,.8,.2,1)}
 .pop:not([hidden]),.xmenu[open] .xmenu-pop{animation:dk-rise .16s cubic-bezier(.2,.8,.2,1)}
 .xsec[open] .xbody{animation:dk-fade .16s ease-out}
+/* tablets and below: the day list becomes a drawer */
+#menuBtn,#drawerScrim{display:none}
+@media (max-width:1023px){
+  #app{grid-template-columns:1fr}
+  header.top{grid-column:1;padding-left:8px}
+  #menuBtn{display:inline-flex}
+  aside{position:fixed;z-index:40;top:48px;bottom:0;left:0;width:min(320px,86vw);background:var(--surface);transform:translateX(-102%);transition:transform .2s cubic-bezier(.2,.8,.2,1);box-shadow:none}
+  #app.drawer aside{transform:none;box-shadow:24px 0 48px rgba(0,0,0,.5)}
+  #drawerScrim{position:fixed;inset:48px 0 0;z-index:39;background:rgba(8,7,11,.55)}
+  #app.drawer #drawerScrim{display:block;animation:dk-fade .15s ease-out}
+  main{grid-column:1}
+  #app.noside{grid-template-columns:1fr}
+}
+/* phones */
+@media (max-width:600px){
+  :root{--tile:112px}
+  .wrap{padding:20px 16px 96px}
+  .bhead{margin:-20px -16px 0;padding:22px 16px 0}
+  .ptitle{font-size:32px}
+  .beat{padding:14px}
+  .sync .lbl{display:none} .bmeta .sep{display:none} .bmeta{gap:8px 12px}
+  .brand{font-size:15px}
+  .xcard{padding:16px}
+  .xsec > summary{flex-wrap:wrap;padding:12px 14px} .xsec .xsum{flex-basis:100%;order:3;padding-left:24px}
+  .admin table.sched{min-width:560px} .admin section:has(table.sched){overflow-x:auto}
+  .admnav{overflow-x:auto;flex-wrap:nowrap}
+  /* the Record stage: one column, the transport stacks */
+  .stage-top{grid-template-columns:1fr auto;padding:0 8px 0 14px} .st-c,.est{display:none} .st-title{font-size:15px}
+  .reel{padding:34vh 18px 60vh;max-width:none;font-size:24px !important}
+  .rbeat .say{max-width:none}
+  .transport{padding:8px 10px 10px}
+  .tbar{grid-template-columns:1fr;justify-items:center;gap:8px}
+  .tright{justify-content:center;flex-wrap:wrap;gap:8px} .ttime{min-width:0} .meterbox .meter{width:80px}
+  .pop{right:8px;left:8px;width:auto} .pop.sound,.pop.take{width:auto}
+  .modal{padding:18px} .fstage{gap:6px} .fview{max-width:calc(100% - 92px)}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style>
 </head>
 <body>
 <div id="app">
   <header class="top">
+    <button class="icon" id="menuBtn" title="Days" aria-label="Show the days" aria-controls="sidebar" aria-expanded="false"></button>
     <div class="brand">Deckcember</div>
     <select id="year" class="yearpick" title="Deckcember year" aria-label="Deckcember year"></select><span id="archivebadge" class="archbadge" hidden>Archive</span>
     <button class="sync" id="sync" title="Click to fetch the latest brews"><span class="led"></span><span class="lbl">…</span></button>
     <button class="ghost" id="adminBtn" hidden title="Schedule, import and backup (owners only)">Admin</button>
     <button class="icon" id="settingsBtn" title="Settings" aria-label="Settings"></button>
   </header>
-  <aside>
+  <aside id="sidebar" aria-label="Days">
     <div class="side-h"><div class="filters" id="filters" role="group" aria-label="Filter by host"></div></div>
     <div id="days"></div>
   </aside>
   <main id="main"></main>
+  <div id="drawerScrim"></div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -603,6 +641,7 @@ const ICONS = {
   undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
   left: '<path d="M15 5l-7 7 7 7"/>',
   right: '<path d="M9 5l7 7-7 7"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
   sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   more: '<circle cx="6" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18" cy="12" r="1.3" fill="currentColor"/>',
@@ -918,7 +957,10 @@ function renderDays() {
     list.append(h('div', {class: 'day st-' + status + (p === st.path && st.view === 'brew' ? ' sel' : '') + (today ? ' today' : ''), onclick: () => select(p), title: STATUS_LABEL[status] + (today ? ' · Today' : ''),
         tabindex: '0', role: 'button', 'aria-current': p === st.path && st.view === 'brew' ? 'true' : null,
         'aria-label': `Day ${d}${today ? ' (today)' : ''}: ${info.prompt || 'no prompt'}${cmd ? ', ' + cmd : ''}${info.host ? ', ' + info.host : ''}, ${STATUS_LABEL[status]}`,
-        onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(p); } }},
+        onkeydown: e => {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(p); }
+          else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); (e.key === 'ArrowDown' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling)?.focus(); }
+        }},
       h('div', {class: 'n'}, today ? h('span', {class: 'todaytag', title: 'Today'}, pad2(d)) : pad2(d)),
       h('div', {class: 'av'}, dayAvatar(b)),
       h('div', {class: 'txt'}, h('div', {class: 'p'}, info.prompt || h('span', {style: 'color:var(--faint)'}, '—')), h('div', {class: 'c'}, cmd || ' ')),
@@ -930,7 +972,9 @@ function dayAvatar(b) {
   const c = (b?.commanders || []).find(x => !x.unresolved);
   return c ? h('img', {src: c.art, alt: '', loading: 'lazy', draggable: 'false'}) : h('span', {class: 'dotonly'});
 }
-function select(p) { if (p !== st.path) st.tab = 'build'; st.path = p; st.view = 'brew'; st.recBeat = 0; renderDays(); renderMain(); $('main').scrollTop = 0; }
+function select(p) { if (p !== st.path) st.tab = 'build'; st.path = p; st.view = 'brew'; st.recBeat = 0; setDrawer(false); renderDays(); renderMain(); $('main').scrollTop = 0; }
+// Below 1024 px the day list is a drawer: the ☰ button opens it, picking a day, the scrim or Esc closes it.
+function setDrawer(open) { $('#app').classList.toggle('drawer', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => ($('#days .day.sel') || $('#days .day'))?.focus()); }
 function renderAdminBtn() { const btn = $('#adminBtn'); btn.hidden = !st.isOwner; btn.classList.toggle('on', st.view === 'admin'); $('#app').classList.toggle('noside', st.view === 'admin' && st.isOwner); }
 
 function renderMain() {
@@ -991,36 +1035,36 @@ function buildView(b, ro) {
   const beatHead = (i, ...rest) => h('div', {class: 'beat-h'}, h('span', {class: 'ix'}, pad2(i)), ...rest);
 
   out.append(h('section', {class: 'beat'},
-    beatHead(1, h('span', {class: 't'}, 'Title')),
-    text(b.intro, v => b.intro = v, {class: 'intro say', rows: 1, placeholder: `What you say over the title — e.g. “Today is Day ${b.day} and the prompt is ${b.prompt || '…'}.”`})));
+    beatHead(1, h('h2', {class: 't'}, 'Title')),
+    text(b.intro, v => b.intro = v, {class: 'intro say', rows: 1, 'aria-label': 'Title script', placeholder: `What you say over the title — e.g. “Today is Day ${b.day} and the prompt is ${b.prompt || '…'}.”`})));
 
   out.append(h('section', {class: 'beat'},
-    beatHead(2, h('span', {class: 't'}, b.commanders.length > 1 ? 'Commanders' : 'Commander')),
+    beatHead(2, h('h2', {class: 't'}, b.commanders.length > 1 ? 'Commanders' : 'Commander')),
     h('div', {class: 'beat-body'},
       zone(b, 'cmd', b.commanders, idx, ro, b.commanders.length < 2 ? (b.commanders.length ? 'Add partner' : 'Add commander') : null),
-      text(b.commanderScript, v => b.commanderScript = v, {class: 'say', rows: 3, placeholder: 'What you say while the commander is on screen…'}))));
+      text(b.commanderScript, v => b.commanderScript = v, {class: 'say', rows: 3, 'aria-label': 'Commander script', placeholder: 'What you say while the commander is on screen…'}))));
 
   b.groups.forEach((g, gi) => {
     const solo = b.groups.length === 1;
     out.append(h('section', {class: 'beat'},
       beatHead(gi + 3,
-        h('input', {class: 'glabel', value: g.label, placeholder: 'Category name', readonly: ro, oninput: ro ? null : e => { g.label = e.target.value; touch(); }}),
+        h('input', {class: 'glabel', value: g.label, placeholder: 'Category name', 'aria-label': 'Category name', readonly: ro, oninput: ro ? null : e => { g.label = e.target.value; touch(); }}),
         ro || solo ? null : h('div', {class: 'gacts'},
           h('button', {class: 'icon', title: 'Move up', disabled: gi === 0, onclick: () => moveGroup(b, gi, -1)}, icon('up')),
           h('button', {class: 'icon', title: 'Move down', disabled: gi === b.groups.length - 1, onclick: () => moveGroup(b, gi, 1)}, icon('down')),
           h('button', {class: 'icon', title: 'Delete category', onclick: () => deleteGroup(b, gi)}, icon('x')))),
       h('div', {class: 'beat-body'},
         zone(b, gi, g.cards, idx, ro, 'Add card'),
-        text(g.script, v => g.script = v, {class: 'say', rows: 3, placeholder: 'What you say while these cards are on screen…'}))));
+        text(g.script, v => g.script = v, {class: 'say', rows: 3, 'aria-label': `${g.label || 'Category'} script`, placeholder: 'What you say while these cards are on screen…'}))));
   });
   if (!ro) out.append(h('button', {class: 'addcat', onclick: () => { b.groups.push({id: gid(), label: '', script: '', cards: []}); touch(); renderMain(); setTimeout(() => { const ins = document.querySelectorAll('.glabel'); ins[ins.length - 1]?.focus(); }); }}, icon('plus'), 'Add category'));
   out.append(h('section', {class: 'beat'},
-    h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Description'), h('span', {class: 'meta'}, 'For the Discord post. A sentence or two about the brew.')),
+    h('div', {class: 'beat-h'}, h('h2', {class: 't'}, 'Description'), h('span', {class: 'meta'}, 'For the Discord post. A sentence or two about the brew.')),
     ro ? h('div', {class: 'plain' + (b.description ? '' : ' empty')}, b.description || 'No description')
       : h('textarea', {class: 'desc', value: b.description || '', rows: 2, 'aria-label': 'Description', placeholder: 'e.g. To kick things off, we’re going back to Magic’s first planeswalker…', oninput: e => { b.description = e.target.value; touch(); autosize(e.target); }})));
   out.append(h('details', {class: 'notes', open: !!b.notes},
     h('summary', {}, icon('note'), 'Notes', b.notes ? null : h('span', {class: 'meta', style: 'font-weight:400;margin-left:6px'}, 'Ideas, alternates, reminders')),
-    text(b.notes, v => b.notes = v, {rows: 4, placeholder: 'Anything else — ideas, alternates, reminders…'})));
+    text(b.notes, v => b.notes = v, {rows: 4, 'aria-label': 'Notes', placeholder: 'Anything else — ideas, alternates, reminders…'})));
   setTimeout(() => out.querySelectorAll('textarea').forEach(autosize));
   return out;
 }
@@ -1140,7 +1184,7 @@ function tile(b, z, c, ci, idx, ro) {
 
 function searchBox(placeholder, onPick, initial) {
   const wrap = h('div', {class: 'search'});
-  const input = h('input', {placeholder, value: initial || ''});
+  const input = h('input', {placeholder, 'aria-label': placeholder.replace(/…$/, ''), value: initial || ''});
   let dd = null, items = [], on = -1, timer, seq = 0;
   const hide = () => { dd?.remove(); dd = null; };
   const close = () => { hide(); on = -1; };
@@ -1278,7 +1322,7 @@ function adminView() {
   const hostList = h('datalist', {id: 'hostlist'}, ...[...new Set([...hosts(), cfg.me].filter(Boolean))].map(x => h('option', {value: x})));
   const saved = () => { touch(sp); renderDays(); renderFilters(); };
   const secId = t => 'adm-' + slug(t);
-  const section = (title, ...kids) => h('section', {class: 'beat', id: secId(title)}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, title)), ...kids);
+  const section = (title, ...kids) => h('section', {class: 'beat', id: secId(title)}, h('div', {class: 'beat-h'}, h('h2', {class: 't'}, title)), ...kids);
   let fillMd = null;
   const wrap = h('div', {class: 'wrap admin'}, hostList,
     h('div', {class: 'row', style: 'align-items:flex-end;margin-bottom:22px'},
@@ -1310,7 +1354,7 @@ function adminView() {
         h('td', {class: 'meta', title: STATUS_LABEL[stt]}, h('span', {class: 'd st-' + stt}), cmd || '—'));
     });
     wrap.append(h('section', {class: 'beat', id: secId('Schedule')},
-      h('div', {class: 'beat-h'}, h('span', {class: 't'}, 'Schedule'), h('div', {class: 'spacer'}),
+      h('div', {class: 'beat-h'}, h('h2', {class: 't'}, 'Schedule'), h('div', {class: 'spacer'}),
         h('button', {onclick: () => { fillMd = modal(h('div', {}, h('div', {class: 'mh'}, h('h2', {}, 'Fill from a list'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => fillMd.close()}, icon('x'))),
           h('p', {class: 'meta', style: 'margin:6px 0 16px'}, 'Paste the month’s prompts, or set who hosts odd and even days. Each fills the schedule straight away, with Undo.'), qfEl)); }}, 'Fill from a list…'),
         h('span', {class: 'meta'}, s.updated ? `Edited ${new Date(s.updated).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${s.updatedBy ? ' by ' + s.updatedBy : ''}` : '')),
@@ -1345,7 +1389,7 @@ function adminView() {
         if (await uploadClip(y, kind, f, tell)) renderMain();
       }});
       const off = m && m.w && m.h && Math.abs(m.w / m.h - 9 / 16) > 0.02;
-      return h('div', {class: 'cliprow'}, h('span', {class: 't'}, kind === 'intro' ? 'Intro' : 'Outro'),
+      return h('div', {class: 'cliprow'}, h('span', {class: 'cl'}, kind === 'intro' ? 'Intro' : 'Outro'),
         h('span', {class: 'meta'}, m ? `${m.name} · ${fmtSec(m.duration)} · ${m.w}×${m.h}${m.year !== y ? ` · Using ${m.year}’s` : ''}${off ? ' · Not 9:16, so it’s cropped to fill' : ''}` : 'None yet'),
         h('div', {class: 'spacer'}), note,
         m ? h('label', {class: 'chk', title: 'For spoken clips: the same Polish style as the voice-over (EQ, de-essing, leveling), so they sound alike. Off: loudness only, which suits music.'},
@@ -1384,7 +1428,7 @@ function adminView() {
   // ---- new year (last, deliberately out of the way)
   const next = latestYear() + 1;
   if (y === latestYear() && st.sched[y]) {
-    wrap.append(h('section', {class: 'beat danger', id: secId(`Start Deckcember ${next}`)}, h('div', {class: 'beat-h'}, h('span', {class: 't'}, `Start Deckcember ${next}`)),
+    wrap.append(h('section', {class: 'beat danger', id: secId(`Start Deckcember ${next}`)}, h('div', {class: 'beat-h'}, h('h2', {class: 't'}, `Start Deckcember ${next}`)),
       h('p', {class: 'meta', style: 'margin-top:0'}, `Creates the ${next} schedule with this year’s hosts. ${y} then becomes the archive, which is read-only for non-owners.`),
       h('button', {onclick: async () => {
         if (!await askConfirm({title: `Start Deckcember ${next}?`, body: `This creates the ${next} schedule and makes ${y} the archive, which is read-only for non-owners.`, ok: `Start ${next}`, typed: String(next)})) return;
@@ -3903,6 +3947,10 @@ $('#settingsBtn').addEventListener('click', settingsModal);
 $('#adminBtn').addEventListener('click', () => { st.view = st.view === 'admin' ? 'brew' : 'admin'; renderDays(); renderMain(); $('main').scrollTop = 0; });
 $('#sync').addEventListener('click', () => { if (cfg && !st.loading) loadAll(); });
 $('#settingsBtn').append(icon('gear'));
+$('#menuBtn').append(icon('menu'));
+$('#menuBtn').addEventListener('click', () => setDrawer(!$('#app').classList.contains('drawer')));
+$('#drawerScrim').addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#app').classList.contains('drawer')) { setDrawer(false); $('#menuBtn').focus(); } });
 renderAll();
 if (cfg) loadAll(); else settingsModal();
 </script>

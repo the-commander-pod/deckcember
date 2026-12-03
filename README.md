@@ -35,6 +35,7 @@ Click **Save & connect**. The token stays in your browser and is only ever sent 
 
 ## Using it
 
+- **On a tablet or phone** the day list slides in from ☰ in the header. Reading the script on a phone works for rehearsing; recording is best on a laptop.
 - **Status** is automatic: Idea, Drafting, Ready to record (commander, 10 cards and every beat scripted), Recorded (has a voice-over) and Published (has its YouTube link). Hover the status for what's done. Today's day is marked in the list. Past years open read-only; owners can press **Edit anyway**.
 - **Build:** search for cards (typos are forgiven), or drag card images or links straight from scryfall.com into any box. Drag cards between boxes to regroup or reorder. Hover a card for **Art** (pick a printing), **Flip** (double-faced cards) and **✕**. Each category has its own script line. **Description** (below the categories) is a sentence or two about the brew for the Discord post; whoever hosts the day writes it here.
 - **Repeat badges** on a card show the last time it was used (hover for the full list). Amber means it was a *commander* before. They're informational only.
