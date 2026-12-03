@@ -498,6 +498,15 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
   .pop{right:8px;left:8px;width:auto} .pop.sound,.pop.take{width:auto}
   .modal{padding:18px} .fstage{gap:6px} .fview{max-width:calc(100% - 92px)}
 }
+/* small layout helpers (instead of inline styles); spacing on the 4/8 scale */
+.mt-0{margin-top:0} .mt-8{margin-top:8px} .mt-12{margin-top:12px} .mt-16{margin-top:16px} .mt-24{margin-top:24px}
+.mb-0{margin-bottom:0} .mb-8{margin:0 0 8px} .mb-16{margin:0 0 16px} .m-0{margin:0} .ml-8{margin-left:8px} .indent{margin-left:26px}
+.faint{color:var(--faint)} .textc{color:var(--text)} .grow{flex:1;min-width:0} .minw0{min-width:0} .nowrap{flex-wrap:nowrap} .between{justify-content:space-between} .pad-sm{padding:4px 8px}
+.actions{justify-content:flex-end;gap:8px}
+.hintinline{font-weight:400;margin-left:6px} .pagehead{align-items:flex-end;margin-bottom:24px} .lead{margin:6px 0 16px}
+.mono-area{font:13px/1.5 var(--font-mono)} .tplrow{align-items:flex-start;gap:12px;margin-top:8px} .offscreen{position:fixed;opacity:0}
+.fbar{margin-top:12px;align-items:center;gap:12px} .inline-actions{gap:12px;align-items:center;margin-top:12px}
+.clipvideo{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block;margin-top:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style>
 </head>
@@ -616,8 +625,8 @@ function askConfirm({title, body, ok = 'Confirm', danger = false, typed = ''}) {
     window.addEventListener('keydown', trap, true);
     md = modal(h('div', {class: 'confirm', role: 'alertdialog', 'aria-label': title},
       h('h2', {}, title), body ? h('p', {class: 'meta'}, body) : null,
-      typed ? h('p', {class: 'meta', style: 'margin-top:12px'}, `Type ${typed} to confirm.`) : null, input,
-      h('div', {class: 'row', style: 'justify-content:flex-end;margin-top:20px;gap:8px'}, cancel, okBtn)), false, () => finish(false));
+      typed ? h('p', {class: 'meta mt-12'}, `Type ${typed} to confirm.`) : null, input,
+      h('div', {class: 'row actions mt-24'}, cancel, okBtn)), false, () => finish(false));
     setTimeout(() => (input || cancel).focus());
   });
 }
@@ -963,7 +972,7 @@ function renderDays() {
         }},
       h('div', {class: 'n'}, today ? h('span', {class: 'todaytag', title: 'Today'}, pad2(d)) : pad2(d)),
       h('div', {class: 'av'}, dayAvatar(b)),
-      h('div', {class: 'txt'}, h('div', {class: 'p'}, info.prompt || h('span', {style: 'color:var(--faint)'}, '—')), h('div', {class: 'c'}, cmd || ' ')),
+      h('div', {class: 'txt'}, h('div', {class: 'p'}, info.prompt || h('span', {class: 'faint'}, '—')), h('div', {class: 'c'}, cmd || ' ')),
       info.host && st.filter === 'all' ? h('div', {class: 'who', title: info.host}, initial(info.host)) : h('div')));   // a host filter already says whose day it is
   }
   if (!renderDays.scrolled) { renderDays.scrolled = true; setTimeout(() => list.querySelector('.day.today')?.scrollIntoView({block: 'center'})); }
@@ -980,7 +989,7 @@ function renderAdminBtn() { const btn = $('#adminBtn'); btn.hidden = !st.isOwner
 function renderMain() {
   hidePreview();
   const m = $('#main');
-  if (!cfg) { m.replaceChildren(h('div', {class: 'welcome'}, h('h2', {style: 'color:var(--text)'}, 'Welcome to Deckcember'), h('p', {}, 'Connect the shared GitHub repo to get started.'), h('button', {class: 'primary', onclick: settingsModal}, 'Set up'))); return; }
+  if (!cfg) { m.replaceChildren(h('div', {class: 'welcome'}, h('h2', {class: 'textc'}, 'Welcome to Deckcember'), h('p', {}, 'Connect the shared GitHub repo to get started.'), h('button', {class: 'primary', onclick: settingsModal}, 'Set up'))); return; }
   renderAdminBtn();
   if (st.view === 'admin' || !st.path) { stage.leave?.(); $('#app').classList.remove('staged'); }
   if (st.view === 'admin' && st.isOwner) { m.replaceChildren(adminView()); return; }
@@ -995,14 +1004,14 @@ function renderMain() {
     h('span', {class: 'd'}), STATUS_LABEL[stt],);
   const head = h('div', {class: 'bhead'}, h('div', {class: 'art'}), h('div', {class: 'in'},
     h('div', {class: 'eyebrow'}, `Day ${pad2(b.day)} · December ${b.year}`),
-    h('h1', {class: 'ptitle'}, b.prompt || h('span', {style: 'color:var(--faint)'}, 'No prompt yet')),
+    h('h1', {class: 'ptitle'}, b.prompt || h('span', {class: 'faint'}, 'No prompt yet')),
     h('div', {class: 'bmeta'},
       b.host ? [h('span', {class: 'host'}, b.host), sep()] : null,
       status, sep(),
       h('span', {class: 'count' + (n === 10 ? ' ok' : ''), title: 'Key cards (not counting the commander)'}, `${n}/10 cards`),
       b.updated ? [sep(), h('span', {}, `Edited ${new Date(b.updated).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${b.updatedBy ? ' by ' + b.updatedBy : ''}`)] : null,
       b.year < latestYear() ? [sep(), h('span', {class: 'lock', title: 'Past years are read-only. Owners can still edit them.'}, icon('lock'), st.editArchive && st.isOwner ? 'Editing the archive' : 'Archive · Read-only'),
-        st.isOwner ? h('button', {class: 'linkbtn', style: 'margin-left:8px', onclick: () => { st.editArchive = !st.editArchive; renderYear(); renderMain(); }}, st.editArchive ? 'Done' : 'Edit anyway') : null] : null)));
+        st.isOwner ? h('button', {class: 'linkbtn ml-8', onclick: () => { st.editArchive = !st.editArchive; renderYear(); renderMain(); }}, st.editArchive ? 'Done' : 'Edit anyway') : null] : null)));
   const tabList = [['build', 'Build'], ['record', 'Record'], ...(st.isOwner ? [['export', 'Export']] : [])];
   const tabs = h('div', {class: 'tabs', role: 'tablist'}, ...tabList.map(([k, l]) =>
     h('button', {class: st.tab === k ? 'on' : '', role: 'tab', 'aria-selected': String(st.tab === k), onclick: () => { if (k === 'record' && st.tab !== 'record') st.prevTab = st.tab; st.tab = k; renderMain(); }}, l)));
@@ -1063,7 +1072,7 @@ function buildView(b, ro) {
     ro ? h('div', {class: 'plain' + (b.description ? '' : ' empty')}, b.description || 'No description')
       : h('textarea', {class: 'desc', value: b.description || '', rows: 2, 'aria-label': 'Description', placeholder: 'e.g. To kick things off, we’re going back to Magic’s first planeswalker…', oninput: e => { b.description = e.target.value; touch(); autosize(e.target); }})));
   out.append(h('details', {class: 'notes', open: !!b.notes},
-    h('summary', {}, icon('note'), 'Notes', b.notes ? null : h('span', {class: 'meta', style: 'font-weight:400;margin-left:6px'}, 'Ideas, alternates, reminders')),
+    h('summary', {}, icon('note'), 'Notes', b.notes ? null : h('span', {class: 'meta hintinline'}, 'Ideas, alternates, reminders')),
     text(b.notes, v => b.notes = v, {rows: 4, 'aria-label': 'Notes', placeholder: 'Anything else — ideas, alternates, reminders…'})));
   setTimeout(() => out.querySelectorAll('textarea').forEach(autosize));
   return out;
@@ -1251,7 +1260,7 @@ function conflictModal(p, remote) {
   const what = mine.days ? `The ${mine.year} schedule` : `Day ${mine.day} (${mine.prompt})`;
   const m = modal(h('div', {}, h('h2', {}, mine.days ? 'The schedule changed somewhere else' : 'This brew changed somewhere else'),
     h('p', {class: 'meta'}, `${what} was saved${who} while you were editing it. Which version should be kept?`),
-    h('div', {class: 'row', style: 'margin-top:14px'},
+    h('div', {class: 'row mt-16'},
       h('button', {class: 'primary', onclick: () => { st.shas[p] = remote?.sha; st.dirty.add(p); scheduleSave(p, 10); m.close(); }}, 'Keep mine'),
       h('button', {onclick: () => { if (remote) { setDoc(p, remote.data); st.shas[p] = remote.sha; } setPending(p, null); m.close(); renderAll(); }}, 'Use theirs'))));
 }
@@ -1277,7 +1286,7 @@ function settingsModal() {
       h('div', {class: 'fld'}, h('label', {class: 'f'}, 'Save brews to'), h('select', {onchange: e => { c.mode = e.target.value; drawRepo(); }},
         h('option', {value: 'github', selected: c.mode === 'github'}, 'GitHub repo (shared)'), h('option', {value: 'local', selected: c.mode === 'local'}, 'This browser only')))),
     repoF, res,
-    h('div', {class: 'row', style: 'margin-top:16px;justify-content:flex-end'},
+    h('div', {class: 'row actions mt-16'},
       h('button', {class: 'ghost', onclick: () => m.close()}, 'Cancel'),
       h('button', {class: 'primary savebtn', onclick: async () => {
         const prev = cfg;
@@ -1325,7 +1334,7 @@ function adminView() {
   const section = (title, ...kids) => h('section', {class: 'beat', id: secId(title)}, h('div', {class: 'beat-h'}, h('h2', {class: 't'}, title)), ...kids);
   let fillMd = null;
   const wrap = h('div', {class: 'wrap admin'}, hostList,
-    h('div', {class: 'row', style: 'align-items:flex-end;margin-bottom:22px'},
+    h('div', {class: 'row pagehead'},
       h('div', {}, h('div', {class: 'eyebrow'}, `Owners only · December ${y}`), h('div', {class: 'ptitle'}, 'Admin')),
       h('div', {class: 'spacer'}),
       h('button', {class: 'ghost', onclick: () => { st.view = 'brew'; renderDays(); renderMain(); }}, '← Back to brews')));
@@ -1338,7 +1347,7 @@ function adminView() {
   // ---- schedule
   if (!s) {
     wrap.append(section('Schedule',
-      h('p', {class: 'meta', style: 'margin-top:0'}, `There’s no schedule for ${y} yet.`),
+      h('p', {class: 'meta mt-0'}, `There’s no schedule for ${y} yet.`),
       h('button', {class: 'primary', onclick: () => {
         const sc = newSchedule(y, st.sched[y - 1]);
         sc.days.forEach(d => { const b = st.brews[pathFor(y, d.day)]; if (b) { d.prompt = b.prompt || ''; d.host = b.host || d.host; } });
@@ -1356,25 +1365,25 @@ function adminView() {
     wrap.append(h('section', {class: 'beat', id: secId('Schedule')},
       h('div', {class: 'beat-h'}, h('h2', {class: 't'}, 'Schedule'), h('div', {class: 'spacer'}),
         h('button', {onclick: () => { fillMd = modal(h('div', {}, h('div', {class: 'mh'}, h('h2', {}, 'Fill from a list'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => fillMd.close()}, icon('x'))),
-          h('p', {class: 'meta', style: 'margin:6px 0 16px'}, 'Paste the month’s prompts, or set who hosts odd and even days. Each fills the schedule straight away, with Undo.'), qfEl)); }}, 'Fill from a list…'),
+          h('p', {class: 'meta lead'}, 'Paste the month’s prompts, or set who hosts odd and even days. Each fills the schedule straight away, with Undo.'), qfEl)); }}, 'Fill from a list…'),
         h('span', {class: 'meta'}, s.updated ? `Edited ${new Date(s.updated).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${s.updatedBy ? ' by ' + s.updatedBy : ''}` : '')),
       h('table', {class: 'sched'}, h('thead', {}, h('tr', {}, h('th', {}, 'Day'), h('th', {}, 'Prompt'), h('th', {}, 'Host'), h('th', {}, 'Brew'))), h('tbody', {}, rows))));
 
     const paste = h('textarea', {rows: 5, placeholder: 'One prompt per line, starting with Day 1. A column pasted from your spreadsheet works.'});
-    const odd = h('input', {list: 'hostlist', placeholder: 'Odd days', value: s.days[0]?.host || '', style: 'flex:1;min-width:0'});
-    const even = h('input', {list: 'hostlist', placeholder: 'Even days', value: s.days[1]?.host || '', style: 'flex:1;min-width:0'});
+    const odd = h('input', {class: 'grow', list: 'hostlist', placeholder: 'Odd days', value: s.days[0]?.host || ''});
+    const even = h('input', {class: 'grow', list: 'hostlist', placeholder: 'Even days', value: s.days[1]?.host || ''});
     const qfEl = (
       h('div', {class: 'qf'},
         h('div', {}, h('label', {class: 'f'}, 'Paste prompts'), paste,
-          h('button', {style: 'margin-top:10px', onclick: () => {
+          h('button', {class: 'mt-12', onclick: () => {
             const lines = paste.value.split(/\r?\n/).map(l => l.split('\t').pop().trim()).filter(Boolean);
             if (!lines.length) return toast('Paste at least one prompt.', {level: 'warn'});
             const before = s.days.map(d => d.prompt), n = Math.min(31, lines.length);
             lines.slice(0, 31).forEach((l, i) => s.days[i].prompt = l); saved(); fillMd?.close(); renderMain();
             toast(`Filled ${n} prompts`, {level: 'success', action: before.some((p, i) => p && i < n && p !== lines[i]) ? {label: 'Undo', run: () => { s.days.forEach((d, i) => d.prompt = before[i]); saved(); renderMain(); }} : null});
           }}, 'Fill prompts')),
-        h('div', {}, h('label', {class: 'f'}, 'Alternate hosts'), h('div', {class: 'row', style: 'flex-wrap:nowrap'}, odd, even),
-          h('button', {style: 'margin-top:10px', onclick: () => {
+        h('div', {}, h('label', {class: 'f'}, 'Alternate hosts'), h('div', {class: 'row nowrap'}, odd, even),
+          h('button', {class: 'mt-12', onclick: () => {
             s.days.forEach(d => d.host = (d.day % 2 ? odd.value : even.value).trim()); saved(); fillMd?.close(); renderMain(); toast('Hosts updated', {level: 'success'});
           }}, 'Apply to all 31 days'))));
   }
@@ -1384,7 +1393,7 @@ function adminView() {
     const clipRow = kind => {
       const own = s.short?.[kind], m = shortClip(y, kind), note = h('span', {class: 'meta', role: 'status'});
       const tell = (t, bad) => say(note, t, bad);
-      const input = h('input', {type: 'file', accept: 'video/*,.mp4,.mov,.m4v,.webm', style: 'display:none', onchange: async e => {
+      const input = h('input', {hidden: true, type: 'file', accept: 'video/*,.mp4,.mov,.m4v,.webm', onchange: async e => {
         const f = e.target.files[0]; e.target.value = ''; if (!f) return;
         if (await uploadClip(y, kind, f, tell)) renderMain();
       }});
@@ -1400,20 +1409,20 @@ function adminView() {
           toast(`Removed the ${kind}`, {action: {label: 'Undo', run: () => { s.short = {...s.short, [kind]: was}; saved(); renderMain(); }}}); }}, 'Remove') : null);
     };
     wrap.append(section('Short intro & outro', clipRow('intro'), clipRow('outro'),
-      h('p', {class: 'hint', style: 'margin-bottom:0', title: 'The Short starts with the intro and ends with the outro, their sound matched to the voice-over’s loudness. Polish as voice also gives a spoken clip the voice-over’s sound. Other sizes are cropped to fill.'}, 'Vertical 1080×1920 H.264 MP4s work best. A year without its own uses the previous year’s.')));
+      h('p', {class: 'hint mb-0', title: 'The Short starts with the intro and ends with the outro, their sound matched to the voice-over’s loudness. Polish as voice also gives a spoken clip the voice-over’s sound. Other sizes are cropped to fill.'}, 'Vertical 1080×1920 H.264 MP4s work best. A year without its own uses the previous year’s.')));
   }
 
   // ---- the Discord post template (Export › Discord post fills it in per brew)
   if (s) {
-    const cur = postTemplate(y), ta = h('textarea', {rows: 11, value: cur.text, 'aria-label': 'Discord post template', style: 'font:13px/1.5 var(--font-mono)', oninput: e => { s.post = e.target.value; saved(); reset.hidden = !s.post || s.post === POST_DEFAULT; }});
+    const cur = postTemplate(y), ta = h('textarea', {class: 'mono-area', rows: 11, value: cur.text, 'aria-label': 'Discord post template', oninput: e => { s.post = e.target.value; saved(); reset.hidden = !s.post || s.post === POST_DEFAULT; }});
     const reset = h('button', {class: 'ghost', hidden: !s.post || s.post === POST_DEFAULT, onclick: () => { const was = s.post; delete s.post; saved(); renderMain(); toast('Discord post back to the standard wording', {action: {label: 'Undo', run: () => { s.post = was; saved(); renderMain(); }}}); }}, 'Reset to standard');
     wrap.append(section('Discord post',
       ta,
-      h('div', {class: 'row', style: 'align-items:flex-start;gap:10px;margin-top:8px'},
+      h('div', {class: 'row tplrow'},
         h('div', {class: 'tokrow', title: '{Commander} says “Commanders” for partners; {cards} is one card per line in frame order; **bold** shows as bold in Discord.'},
-          h('span', {class: 'hint', style: 'margin:0'}, 'Insert:'),
+          h('span', {class: 'hint m-0'}, 'Insert:'),
           ...POST_FIELDS.map(f => h('button', {class: 'tok', onclick: () => { const a = ta.selectionStart ?? ta.value.length, z = ta.selectionEnd ?? a; ta.setRangeText(`{${f}}`, a, z, 'end'); ta.focus(); ta.dispatchEvent(new Event('input')); }}, `{${f}}`)),
-          cur.year && cur.year !== y ? h('span', {class: 'hint', style: 'margin:0'}, `Using ${cur.year}’s wording until you change it.`) : null),
+          cur.year && cur.year !== y ? h('span', {class: 'hint m-0'}, `Using ${cur.year}’s wording until you change it.`) : null),
         reset)));
   }
 
@@ -1421,15 +1430,15 @@ function adminView() {
   wrap.append(section('Data',
     h('div', {class: 'row'},
       h('label', {class: 'btnlike'}, 'Import files…',
-        h('input', {type: 'file', accept: '.json,application/json', multiple: true, style: 'display:none', onchange: e => importFiles(e.target.files)})),
+        h('input', {hidden: true, type: 'file', accept: '.json,application/json', multiple: true, onchange: e => importFiles(e.target.files)})),
       h('button', {onclick: downloadBackup}, icon('download'), 'Download backup')),
-    h('p', {class: 'hint', style: 'margin-bottom:0'}, `Import takes brew files, schedule files, or a backup, and replaces matching days.${cfg?.mode === 'local' ? ' Brews are kept in this browser only, so download a backup now and then.' : ' Every save is also a commit in the GitHub repo, so older versions can be recovered from its history.'}`)));
+    h('p', {class: 'hint mb-0'}, `Import takes brew files, schedule files, or a backup, and replaces matching days.${cfg?.mode === 'local' ? ' Brews are kept in this browser only, so download a backup now and then.' : ' Every save is also a commit in the GitHub repo, so older versions can be recovered from its history.'}`)));
 
   // ---- new year (last, deliberately out of the way)
   const next = latestYear() + 1;
   if (y === latestYear() && st.sched[y]) {
     wrap.append(h('section', {class: 'beat danger', id: secId(`Start Deckcember ${next}`)}, h('div', {class: 'beat-h'}, h('h2', {class: 't'}, `Start Deckcember ${next}`)),
-      h('p', {class: 'meta', style: 'margin-top:0'}, `Creates the ${next} schedule with this year’s hosts. ${y} then becomes the archive, which is read-only for non-owners.`),
+      h('p', {class: 'meta mt-0'}, `Creates the ${next} schedule with this year’s hosts. ${y} then becomes the archive, which is read-only for non-owners.`),
       h('button', {onclick: async () => {
         if (!await askConfirm({title: `Start Deckcember ${next}?`, body: `This creates the ${next} schedule and makes ${y} the archive, which is read-only for non-owners.`, ok: `Start ${next}`, typed: String(next)})) return;
         st.sched[next] = newSchedule(next, st.sched[y]); touch(schedPath(next)); st.year = next; renderAll();
@@ -2379,7 +2388,7 @@ function recordView(b) {
     }
     paint();
   }
-  const upInput = h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
+  const upInput = h('input', {hidden: true, type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', onchange: async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return; closePops();
     if (hasTake() && !await askConfirm({title: 'Replace the recording?', body: 'The file you picked replaces the current take. Earlier versions stay in the repo history.', ok: 'Replace', danger: true})) return;
     stopPlay();
@@ -2400,7 +2409,7 @@ function recordView(b) {
         ...POLISH_STYLES.map(([v, l]) => h('option', {value: v, selected: v === polishStyle()}, l))),
       h('span', {class: 'hint'}, 'Loudness'), h('select', {class: 'loudsel', onchange: e => { localStorage.setItem('dk:loudness2', e.target.value); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }},
         ...LOUDNESS_TARGETS.map(([v, l]) => h('option', {value: v, selected: v === loudnessTarget()}, `${minus(v)} LUFS · ${l}`)))),
-    h('label', {class: 'chk', style: 'margin-left:26px', title: 'Inhales between lines are turned down 12 dB (not cut out), before leveling would bring them up.'},
+    h('label', {class: 'chk indent', title: 'Inhales between lines are turned down 12 dB (not cut out), before leveling would bring them up.'},
       h('input', {type: 'checkbox', checked: breathsOn(), onchange: e => { localStorage.setItem('dk:breaths', e.target.checked ? '1' : '0'); stopPlay(); peaks = null; const hd = hasTake() && polishBox.checked ? heard() : null; paint(); if (hd) setStatus(polishSummary(hd.report)); }}),
       'Reduce breaths'),
     h('label', {class: 'chk', title: 'Silences the moment of each key press. Quietest of all: a page-turner, or tap the script to advance.'}, clean, 'Remove key clicks'),
@@ -2928,7 +2937,7 @@ function discordPost(b) {
 }
 async function copyText(t) {
   try { await navigator.clipboard.writeText(t); return true; }
-  catch { const ta = h('textarea', {value: t, style: 'position:fixed;opacity:0'}); document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
+  catch { const ta = h('textarea', {class: 'offscreen', value: t}); document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
 }
 // One frame at full 1080×1920 (drawn fresh, exactly as in the zip and the Short), with downloads. ← → step through the frames.
 // JPG is kept under 2 MB, YouTube's limit for custom thumbnails; PNG is lossless.
@@ -2948,7 +2957,7 @@ function frameViewer(b, plan, start) {
   const md = modal(h('div', {class: 'fviewer'},
     h('div', {class: 'mh'}, title, count, h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => md.close()}, icon('x'))),
     h('div', {class: 'fstage'}, prev, cv, next),
-    h('div', {class: 'row', style: 'margin-top:12px;align-items:center;gap:10px'}, cap, h('div', {class: 'spacer'}), note, png, jpg)), true, () => document.removeEventListener('keydown', onKey));
+    h('div', {class: 'row fbar'}, cap, h('div', {class: 'spacer'}), note, png, jpg)), true, () => document.removeEventListener('keydown', onKey));
   const onKey = e => { if (e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } else if (e.key === 'ArrowRight') { e.preventDefault(); go(1); } };
   document.addEventListener('keydown', onKey);
   async function show() {
@@ -2989,7 +2998,7 @@ function exportView(b) {
     if (!b.audio?.path) return shortCard.replaceChildren(
       h('div', {class: 'xprev empty'}),
       h('div', {class: 'xmain'}, h('div', {class: 'xh'}, h('h2', {}, 'Final Short')),
-        h('p', {class: 'meta', style: 'margin:4px 0 14px'}, 'Record a voice-over to make the Short. The frames are timed to it.'),
+        h('p', {class: 'meta lead'}, 'Record a voice-over to make the Short. The frames are timed to it.'),
         h('button', {onclick: () => { st.prevTab = 'export'; st.tab = 'record'; renderMain(); }}, 'Go to Record')));
     const prev = h('canvas', {class: 'xprevcv', title: 'Review timing', role: 'button', tabindex: '0', 'aria-label': 'Preview and review timing', onclick: () => shortModal(b, drawShort), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); shortModal(b, drawShort); } }});
     const titleFr = plan.find(f => f.kind === 'title');
@@ -3047,7 +3056,7 @@ function exportView(b) {
       h('div', {},
         h('label', {class: 'fl'}, 'YouTube link', linkIn),
         h('div', {class: 'fl'}, 'Description', descView)),
-      h('div', {}, preview, h('div', {class: 'row', style: 'gap:10px;align-items:center;margin-top:10px'}, copyBtn, postNote))));
+      h('div', {}, preview, h('div', {class: 'row inline-actions'}, copyBtn, postNote))));
   drawPost();
 
   // ---------- 3. Set-once and editor things, collapsed
@@ -3062,7 +3071,7 @@ function exportView(b) {
     }
   };
   const bgSec = section('Background', bgSummary(), () => h('div', {class: 'xbg'}, bgPanel(b, candidates, () => { bgSec.setSummary(bgSummary()); drawGrid(); drawShort(); })));
-  const zipStatus = h('div', {class: 'meta', style: 'margin-top:8px'});
+  const zipStatus = h('div', {class: 'meta mt-8'});
   const zipBtn = h('button', {class: 'sm', onclick: stop(async () => {
     zipBtn.disabled = true;
     try {
@@ -3093,18 +3102,18 @@ function exportView(b) {
     });
     setTimeout(drawGrid);
     return [
-      h('p', {class: 'hint', style: 'margin:0 0 16px'}, 'The .zip has these frames as 1080×1920 PNGs, a cards/ folder of card images, and the voice-over with beat times, for finishing in an editor.'),
-      skipped.length ? h('p', {class: 'meta msg warn', style: 'margin-top:0'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
+      h('p', {class: 'hint mb-16'}, 'The .zip has these frames as 1080×1920 PNGs, a cards/ folder of card images, and the voice-over with beat times, for finishing in an editor.'),
+      skipped.length ? h('p', {class: 'meta msg warn mt-0'}, `Not included (not matched to a card yet): ${skipped.map(c => c.name).join(', ')}`) : null,
       grid];
   }, zipBtn);
-  const voStatus = h('div', {class: 'meta', style: 'margin-top:8px'});
+  const voStatus = h('div', {class: 'meta mt-8'});
   const voSummary = () => b.audio?.path
     ? [b.audio.uploaded ? `Uploaded: ${b.audio.name || 'recording'}` : `Recorded${b.audio.by ? ' by ' + b.audio.by : ''}`, b.audio.duration ? fmtTime(b.audio.duration) : '', polishOn(b.audio) ? 'Polished' : ''].filter(Boolean).join(' · ')
     : 'None yet';
   const voSec = section('Voice-over', voSummary(), () => [
-    h('p', {class: 'meta', style: 'margin:0 0 10px'}, b.audio?.path ? `Included in the .zip${polishOn(b.audio) ? ', polished, with the raw recording too' : ''}.` : 'Record it on the Record tab, or upload a file.'),
+    h('p', {class: 'meta mb-8'}, b.audio?.path ? `Included in the .zip${polishOn(b.audio) ? ', polished, with the raw recording too' : ''}.` : 'Record it on the Record tab, or upload a file.'),
     ro ? null : h('label', {class: 'btnlike sm'}, b.audio?.path ? 'Replace with a file…' : 'Upload a recording…',
-      h('input', {type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', style: 'display:none', onchange: async e => {
+      h('input', {hidden: true, type: 'file', accept: 'audio/*,.wav,.mp3,.m4a,.aiff,.flac', onchange: async e => {
         const f = e.target.files[0]; e.target.value = ''; if (!f) return;
         if (b.audio?.path && !await askConfirm({title: 'Replace the recording?', body: 'The file you picked replaces the current take. Earlier versions stay in the repo history.', ok: 'Replace', danger: true})) return;
         await uploadVoiceover(b, f, (t, bad) => say(voStatus, t, bad)); voSec.setSummary(voSummary()); drawShort();
@@ -3163,9 +3172,9 @@ function bgPanel(b, candidates, onSettled) {
       slider('blur', 'Blur', 0, 120, 1, v => Math.round(v) + 'px'),
       slider('opacity', 'Opacity', 0, 100, 1, pct),
       h('div', {}, h('label', {class: 'f'}, 'Behind the image'), backdrop),
-      h('div', {class: 'row', style: 'justify-content:space-between'},
+      h('div', {class: 'row between'},
         h('span', {class: 'hint'}, 'Drag the preview to reposition.'),
-        h('button', {class: 'ghost', style: 'padding:4px 8px', onclick: () => { b.bgOpts = null; sync(); changed(); }}, 'Reset'))));
+        h('button', {class: 'ghost pad-sm', onclick: () => { b.bgOpts = null; sync(); changed(); }}, 'Reset'))));
 }
 
 /* ========================================================================= short cues
@@ -3709,7 +3718,7 @@ function shortSummary(p) {
 }
 // The "Tighten pauses" switch (Export and the review window), saved per brew as audio.tighten.
 function tightBox(b, onChange) {
-  return h('label', {class: 'chk', style: 'margin-top:8px', title: `Shortens pauses over ${TIGHT.maxGap} s to ${TIGHT.keepGap} s and trims silence before and after the voice-over — in the Short only`},
+  return h('label', {class: 'chk mt-8', title: `Shortens pauses over ${TIGHT.maxGap} s to ${TIGHT.keepGap} s and trims silence before and after the voice-over — in the Short only`},
     h('input', {type: 'checkbox', checked: tightOn(b.audio), onchange: e => { b.audio.tighten = e.target.checked; touch(pathFor(b.year, b.day)); onChange?.(); }}),
     'Tighten pauses');
 }
@@ -3731,7 +3740,7 @@ async function downloadShort(b, setStatus, cues, cancelled) {
   return r;
 }
 function previewClip(m) {
-  const v = h('video', {controls: true, autoplay: true, playsinline: true, style: 'width:100%;max-height:70vh;border-radius:10px;background:#000;display:block;margin-top:12px'});
+  const v = h('video', {class: 'clipvideo', controls: true, autoplay: true, playsinline: true});
   const md = modal(h('div', {}, h('div', {class: 'mh'}, h('h2', {}, m.name || 'Clip'), h('div', {class: 'spacer'}), h('button', {class: 'icon', title: 'Close', onclick: () => md.close()}, icon('x'))), v), false, () => v.pause());
   loadClip(m).then(c => v.src = c.url).catch(e => toast(e.message, {level: 'error'}));
 }
@@ -3761,9 +3770,9 @@ function shortModal(b, onClosed) {
     h('div', {class: 'meta'}, `Day ${b.day} · ${b.prompt || 'Untitled'} · Each frame cuts in as its card is named. Drag a marker, or type a time, to adjust.`, tightOn(b.audio) ? ' Hatched pauses are shortened in the Short.' : ''),
     h('div', {class: 'short'},
       h('div', {}, preview),
-      h('div', {style: 'min-width:0'},
+      h('div', {class: 'minw0'},
         summary,
-        h('div', {class: 'shwbox', style: 'margin-top:10px'}, wave, tip),
+        h('div', {class: 'shwbox mt-12'}, wave, tip),
         h('div', {class: 'shbar'}, playBtn, timeEl, h('div', {class: 'spacer'}), readOnly(b) ? null : tightBox(b, () => { stopPlay(); updParts(); }), menu),
         list)),
     h('div', {class: 'shfoot'}, dlBtn, status)), true, () => { closed = true; stopPlay(); cancelAnimationFrame(raf); stills?.forEach(s => s.close()); onClosed?.(); });
