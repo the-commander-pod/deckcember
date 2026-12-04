@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export · Background sheet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+.eb-art:hover{box-shadow:0 0 0 2px #5a554e}
+input[type=range]{accent-color:#ecebe8}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: #0d0c0b; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; color: #ecebe8;">
+  <dc-import name="Export" hint-size="1440px,1240px"></dc-import>
+
+  <!-- Side sheet over the right of the panel; no scrim, the steps stay live -->
+  <aside role="dialog" aria-label="Background" style="position: absolute; top: 9px; right: 9px; bottom: 9px; width: 520px; background: #1b1917; border-left: 1px solid #34302c; border-radius: 0 13px 13px 0; box-shadow: -30px 0 60px -24px rgba(0,0,0,.95); display: flex; flex-direction: column;">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 16px 14px 14px 22px; border-bottom: 1px solid #2a2724;">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600; flex: 1;">Background</h2>
+      <span style="font-size: 12px; color: #a19d97;">Used behind every frame</span>
+      <button aria-label="Close (Esc)" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3.5 3.5 7 7M10.5 3.5l-7 7"></path></svg></button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; overflow: auto; padding: 20px 22px; display: flex; flex-direction: column; gap: 20px;">
+      <div style="display: flex; gap: 18px; align-items: flex-start;">
+        <!-- 9:16 preview, drag to position -->
+        <div style="position: relative; width: 190px; height: 338px; border-radius: 12px; overflow: hidden; background: #000; flex: none; cursor: grab;">
+          <img src="/_blob/4fccbaf22e6a0556a830ca9dd57399c0" alt="" style="position: absolute; left: -60%; top: 8%; width: 220%; height: 70%; object-fit: cover; filter: blur(10px); opacity: .72;">
+          <span style="position: absolute; left: 0; right: 0; top: 30%; text-align: center; font: 700 22px/1 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #fff;">Clockwork</span>
+          <img src="/_blob/6c037d79fed35c52e2a1be6647d2e5ea" alt="" style="position: absolute; left: 50%; top: 44%; width: 96px; height: 134px; margin-left: -48px; border-radius: 5px; object-fit: cover;">
+          <span style="position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 5px; font: 500 11px/1 Geist, sans-serif; color: #fff; background: rgba(0,0,0,.55); border-radius: 5px; padding: 5px 7px;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M6 1v10M1 6h10M6 1 4.5 2.5M6 1l1.5 1.5M6 11l-1.5-1.5M6 11l1.5-1.5M1 6l1.5-1.5M1 6l1.5 1.5M11 6 9.5 4.5M11 6 9.5 7.5"></path></svg>Drag to position</span>
+        </div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+          <div style="font-size: 13px; font-weight: 600;">Art</div>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px;">
+            <sc-for list="{{arts}}" as="a" hint-placeholder-count="8">
+              <button aria-label="{{a.name}}" aria-pressed="{{a.on}}" class="eb-art" style="aspect-ratio: 1; border-radius: 8px; border: 0; padding: 0; overflow: hidden; cursor: pointer; box-shadow: {{a.ring}}; background: #0f0e0d;"><img src="{{a.src}}" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 24%; transform: scale(1.5); display: block;"></button>
+            </sc-for>
+          </div>
+          <div style="font-size: 12px; color: #a19d97;">Karn, Gilded Guardian · Scryfall art crop. Any card in the brew can be the background.</div>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 14px;">
+        <sc-for list="{{sliders}}" as="s" hint-placeholder-count="3">
+          <label style="display: grid; grid-template-columns: 70px minmax(0,1fr) 52px; align-items: center; gap: 12px; font-size: 13px;">
+            <span>{{s.label}}</span>
+            <input type="range" min="{{s.min}}" max="{{s.max}}" value="{{s.v}}" style="width: 100%;">
+            <span style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; text-align: right;">{{s.out}}</span>
+          </label>
+        </sc-for>
+        <div style="display: grid; grid-template-columns: 70px minmax(0,1fr); align-items: center; gap: 12px; font-size: 13px;">
+          <span>Backdrop</span>
+          <div role="group" aria-label="Backdrop" style="display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2px; height: 32px; box-sizing: border-box; background: #080807; border: 1px solid #262320; border-radius: 8px; padding: 2px; width: 200px;">
+            <button aria-pressed="true" style="border-radius: 6px; border: 0; background: #2a2724; color: #ecebe8; font: 500 13px Geist, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 7px;"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #000; border: 1px solid #5a554e;"></span>Black</button>
+            <button aria-pressed="false" style="border-radius: 6px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 7px;"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 3px; background: #fff;"></span>White</button>
+          </div>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #a19d97;">Changes apply to the Short preview and all 13 frames as you make them. The brew header on Build uses the same art.</p>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 8px; padding: 14px 22px; border-top: 1px solid #2a2724;">
+      <button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif; cursor: pointer;">Reset to default</button>
+      <span style="flex: 1;"></span>
+      <button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: #ecebe8; color: #0d0c0b; font: 600 13px Geist, sans-serif; cursor: pointer;">Done</button>
+    </div>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = '/_blob/';
+    const a = (id, name, on) => ({src: B + id, name, on: on ? 'true' : 'false', ring: on ? '0 0 0 2px #ecebe8' : 'none'});
+    return {
+      arts: [a('6c037d79fed35c52e2a1be6647d2e5ea', 'Karn, Gilded Guardian', true), a('48945b35d7751d47ff9f15c35243ff09', 'Noxious Gearhulk'), a('bc9f4a61ce812ebf087b11faea50c594', 'Riptide Gearhulk'), a('918e8262ad23c416f00286c2c1eb20e5', 'Baleful Strix'), a('4cd55508fde4e9d59851ab97c02159c3', 'Mendicant Core, Guidelight'), a('aa4943474b7cfa5d019ad87a236689d9', 'Ghostly Flicker'), a('3755229622cc28046c5fbf4b3160476f', 'Conjurer’s Closet'), a('fc64dba5a337824e0a95c23a69ee4b7c', 'Tezzeret, Master of the Bridge')],
+      sliders: [{label: 'Zoom', min: 100, max: 200, v: 115, out: '115%'}, {label: 'Blur', min: 0, max: 100, v: 60, out: '60'}, {label: 'Opacity', min: 0, max: 100, v: 72, out: '72%'}]
+    };
+  }
+}
+</script>
+</body>
+</html>

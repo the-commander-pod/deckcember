@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control Room · Export</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+a{color:#ecebe8}a:hover{color:#fff}
+textarea::placeholder{color:#857f77}
+.cr-day:hover{background:#1d1b19}
+.cr-card{transition:transform .12s}
+.cr-card:hover{transform:translateY(-2px)}
+</style>
+</helmet>
+<div style="min-height: 1240px; background: #0d0c0b; color: #ecebe8; font-family: Geist, Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; flex-wrap: wrap; align-items: stretch;">
+
+  <!-- Sidebar -->
+  <aside style="flex: 1 1 248px; max-width: 264px; min-width: 220px; display: flex; flex-direction: column; padding: 14px 12px 12px 12px; box-sizing: border-box; gap: 14px;">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 0;">
+      <svg aria-hidden="true" width="13" height="18" viewBox="0 0 64 88" fill="none"><rect x="4" y="4" width="56" height="80" rx="8" stroke="#ecebe8" stroke-width="8"></rect><circle cx="32" cy="44" r="12" fill="#ff5a4e"></circle></svg>
+      <span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">Deckcember</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px;">
+      <div role="group" aria-label="Year" style="display: flex; align-items: center; justify-content: space-between; height: 32px; box-sizing: border-box; background: #080807; border: 1px solid #262320; border-radius: 8px; padding: 2px;">
+        <button aria-label="Previous year" style="width: 26px; height: 26px; border-radius: 6px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7.5 2.5 4 6l3.5 3.5"></path></svg></button>
+        <span style="font: 500 13px/1 'Geist Mono', monospace; color: #ecebe8;">2026</span>
+        <button aria-label="Next year" disabled="disabled" style="width: 26px; height: 26px; border-radius: 6px; border: 0; background: none; color: #4a4642; display: grid; place-items: center;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 2.5 8 6 4.5 9.5"></path></svg></button>
+      </div>
+      <div role="group" aria-label="Show days" style="display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2px; height: 32px; box-sizing: border-box; background: #080807; border: 1px solid #262320; border-radius: 8px; padding: 2px;">
+        <button aria-pressed="true" style="font: 500 13px/1 Geist, sans-serif; border-radius: 6px; border: 0; background: #2a2724; color: #ecebe8; cursor: pointer;">All</button>
+        <button aria-pressed="false" style="font: 500 13px/1 Geist, sans-serif; border-radius: 6px; border: 0; background: none; color: #a19d97; cursor: pointer;">Mine</button>
+      </div>
+    </div>
+
+    <nav aria-label="Days" style="display: flex; flex-direction: column; gap: 1px; flex: 1;">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="31">
+        <a href="#" class="cr-day" style="display: grid; grid-template-columns: 16px 22px minmax(0,1fr) 6px; align-items: center; column-gap: 10px; height: 34px; padding: 0 10px; border-radius: 7px; text-decoration: none; color: #ecebe8; background: {{d.bg}}; box-shadow: {{d.shadow}};">
+          <span style="font: 500 12px/1 'Geist Mono', monospace; color: {{d.numColor}};">{{d.n}}</span>
+          <sc-if value="{{d.av}}" hint-placeholder-val="{{false}}">
+            <img src="{{d.av}}" alt="" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; display: block;">
+          </sc-if>
+          <sc-if value="{{d.noAv}}" hint-placeholder-val="{{true}}">
+            <span style="width: 22px; height: 22px; border-radius: 50%; border: 1px dashed #3a3632; box-sizing: border-box; display: block;"></span>
+          </sc-if>
+          <span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: {{d.weight}};">{{d.p}}<span style="color: #8a857e; font-weight: 400;">{{d.cmd}}</span></span>
+          <span title="{{d.statusLabel}}" style="width: 6px; height: 6px; border-radius: 50%; background: {{d.dot}};"></span>
+        </a>
+      </sc-for>
+    </nav>
+
+    <div style="display: flex; align-items: center; gap: 4px; padding: 10px 4px 0 10px; border-top: 1px solid #1f1d1b;">
+      <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #a19d97;"><span style="width: 6px; height: 6px; border-radius: 50%; background: #5fb381;"></span>Saved</span>
+      <span style="flex: 1;"></span>
+      <button style="font: 500 12px/1 Geist, sans-serif; background: none; border: 0; color: #a19d97; padding: 7px 8px; border-radius: 6px; cursor: pointer;">Admin</button>
+      <button aria-label="Settings" style="background: none; border: 0; color: #a19d97; padding: 6px; border-radius: 6px; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"></circle><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path></svg></button>
+    </div>
+  </aside>
+
+  <!-- Inset main panel -->
+  <main style="flex: 999 1 640px; min-width: 0; margin: 8px 8px 8px 0; background: #161513; border: 1px solid #232120; border-radius: 14px; box-shadow: 0 1px 0 rgba(255,255,255,.03) inset; display: flex; flex-direction: column; overflow: hidden;">
+
+    <!-- Header -->
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 20px 28px 18px; border-bottom: 1px solid #232120;">
+      <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
+        <img src="/_blob/4fccbaf22e6a0556a830ca9dd57399c0" alt="" style="width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block;">
+        <div style="min-width: 0;">
+          <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; letter-spacing: .02em;">DAY 04 · <span style="color: #ecebe8;">SPENCER</span> · EDITED 3:41 PM</div>
+          <h1 style="margin: 6px 0 0; font-size: 26px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em;">Clockwork</h1>
+        </div>
+      </div>
+
+      <!-- Stage switch: status lives in the steps -->
+      <nav aria-label="Stage" style="display: flex; align-items: center; background: #0c0b0a; border: 1px solid #262320; border-radius: 10px; padding: 3px; margin-left: auto;">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; color: #c9c5bf; text-decoration: none; font-weight: 500; font-size: 13px;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>Build</a>
+        <a href="Record.dc.html" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; color: #c9c5bf; text-decoration: none; font-weight: 500; font-size: 13px;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>Record</a>
+        <a href="#" aria-current="page" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; background: #2a2724; color: #ecebe8; text-decoration: none; font-weight: 500; font-size: 13px;"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #ff5a4e; box-sizing: border-box;"></span>Export</a>
+      </nav>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; flex: 1;">
+
+      <!-- The flow: render → upload → post -->
+      <section aria-label="Export steps" style="flex: 999 1 560px; min-width: 0; padding: 24px 28px 40px; box-sizing: border-box; display: flex; flex-direction: column;">
+
+        <!-- Step 1 -->
+        <div style="display: grid; grid-template-columns: 32px minmax(0,1fr); column-gap: 14px;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <span style="width: 26px; height: 26px; border-radius: 50%; background: #5fb381; display: grid; place-items: center;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#0d0c0b" stroke-width="2"><path d="m2.5 6.2 2.3 2.3L9.5 3.8"></path></svg></span>
+            <span style="flex: 1; width: 2px; background: #2e2b28; margin: 6px 0;"></span>
+          </div>
+          <article style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 18px; margin-bottom: 18px; display: flex; flex-wrap: wrap; gap: 20px;">
+            <a href="#" aria-label="Review timing" style="position: relative; width: 150px; height: 266px; border-radius: 10px; overflow: hidden; display: block; flex: none; background: #0a0908;">
+              <img src="/_blob/4fccbaf22e6a0556a830ca9dd57399c0" alt="" style="position: absolute; inset: -20px; width: calc(100% + 40px); height: calc(100% + 40px); object-fit: cover; filter: blur(14px) brightness(.75);">
+              <span style="position: absolute; left: 0; right: 0; top: 44%; text-align: center; font: 700 22px/1 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.5);">Clockwork</span>
+              <span style="position: absolute; right: 8px; bottom: 8px; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,.55); display: grid; place-items: center;"><svg aria-hidden="true" width="11" height="11" viewBox="0 0 14 14" fill="#fff"><path d="M4 2.5v9l7.5-4.5z"></path></svg></span>
+            </a>
+            <div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 14px;">
+              <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px;">
+                <h2 style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">Final Short</h2>
+                <span style="font: 500 26px/1 'Geist Mono', monospace; letter-spacing: -0.02em;">56.5<span style="font-size: 13px; color: #a19d97;"> s / 60</span></span>
+              </div>
+              <div aria-hidden="true" style="display: flex; gap: 2px; height: 10px;">
+                <span style="flex: 3.9 1 0; border-radius: 3px; background: #4a4540;"></span>
+                <span style="flex: 42.5 1 0; border-radius: 3px; background: #ecebe8;"></span>
+                <span style="flex: 10.1 1 0; border-radius: 3px; background: #4a4540;"></span>
+                <span style="flex: 3.5 1 0; border-radius: 3px; border: 1px dashed #3a3632; box-sizing: border-box;"></span>
+              </div>
+              <div style="font-size: 13px; color: #a19d97;">Intro 3.9 s · Voice 42.6 s · Outro 10.1 s · 6.3 s of pauses cut</div>
+              <div style="display: flex; align-items: center; gap: 10px; font-size: 13px; background: #121110; border: 1px solid #2a2724; border-radius: 8px; padding: 10px 12px;">
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>
+                <span style="flex: 1;">All 13 frames land on their words</span>
+                <a href="#" style="font-size: 12px; color: #a19d97;">Details</a>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto;">
+                <button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: #ecebe8; color: #0d0c0b; font: 600 13px Geist, sans-serif; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"></path></svg>Download Short (.mp4)</button>
+                <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer;">Review timing…</button>
+                <label style="margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #c9c5bf; cursor: pointer;">
+                  <input type="checkbox" checked="checked" style="position: absolute; opacity: 0; width: 1px; height: 1px;">
+                  <span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 9px; background: #5fb381; position: relative; display: inline-block;"><span style="position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #0d0c0b;"></span></span>Tighten pauses</label>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Step 2 -->
+        <div style="display: grid; grid-template-columns: 32px minmax(0,1fr); column-gap: 14px;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <span style="width: 26px; height: 26px; border-radius: 50%; border: 2px solid #ff5a4e; box-sizing: border-box; display: grid; place-items: center; font: 600 12px/1 'Geist Mono', monospace; color: #ecebe8;">2</span>
+            <span style="flex: 1; width: 2px; background: #2e2b28; margin: 6px 0;"></span>
+          </div>
+          <article style="background: #1b1917; border: 1px solid #3a2b28; border-radius: 12px; padding: 18px; margin-bottom: 18px;">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 4px;">
+              <h2 style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">Upload to YouTube</h2>
+              <span style="font: 500 12px/1 'Geist Mono', monospace; color: #ff5a4e;">NEXT</span>
+            </div>
+            <p style="margin: 0 0 14px; font-size: 13px; color: #a19d97;">Use the Commander frame as the thumbnail, then paste the Short’s link here.</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+              <label for="ex-yt" style="position: absolute; left: -9999px;">YouTube link</label>
+              <input id="ex-yt" placeholder="https://youtu.be/…" style="flex: 1 1 280px; min-width: 0; height: 36px; box-sizing: border-box; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 0 12px; color: #ecebe8; font: 14px Geist, sans-serif; outline: none;">
+              <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"></path></svg>Thumbnail (.jpg)</button>
+            </div>
+          </article>
+        </div>
+
+        <!-- Step 3 -->
+        <div style="display: grid; grid-template-columns: 32px minmax(0,1fr); column-gap: 14px;">
+          <div style="display: flex; flex-direction: column; align-items: center;">
+            <span style="width: 26px; height: 26px; border-radius: 50%; border: 2px solid #3a3632; box-sizing: border-box; display: grid; place-items: center; font: 600 12px/1 'Geist Mono', monospace; color: #a19d97;">3</span>
+          </div>
+          <article style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 18px;">
+            <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px;">
+              <h2 style="margin: 0; font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">Post to Discord</h2>
+              <span style="font-size: 12px; color: #a19d97;">Template in Admin</span>
+            </div>
+            <div style="background: #0f0e0d; border: 1px solid #2a2724; border-radius: 10px; padding: 16px 18px; font-size: 14px; line-height: 1.6; color: #dcd9d4;">
+              <p style="margin: 0 0 12px;">Today’s prompt is Clockwork! Reply to this post to submit your brew for Day 4 of Deckcember.</p>
+              <p style="margin: 0 0 12px;">You can check out our submission here: <a href="#ex-yt" style="color: #ff8a80; text-decoration: none; border-bottom: 1px dashed #ff8a80;">YouTube link</a></p>
+              <p style="margin: 0 0 12px;"><b style="color: #ecebe8;">Commander:</b> Karn, Gilded Guardian</p>
+              <p style="margin: 0 0 12px;"><b style="color: #ecebe8;">Description:</b> <a href="Main.dc.html" style="color: #ff8a80; text-decoration: none; border-bottom: 1px dashed #ff8a80;">add on Build</a></p>
+              <p style="margin: 0;"><b style="color: #ecebe8;">Cards:</b><br>Noxious Gearhulk · Riptide Gearhulk · Baleful Strix · Enthusiastic Mechanaut · Mendicant Core, Guidelight · Ephemerate · Ghostly Flicker · Conjurer’s Closet · Cyberdrive Awakener · Tezzeret, Master of the Bridge</p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px;">
+              <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="4.5" y="4.5" width="7" height="7" rx="1.5"></rect><path d="M9.5 4.5v-1A1.5 1.5 0 0 0 8 2H3.5A1.5 1.5 0 0 0 2 3.5V8a1.5 1.5 0 0 0 1.5 1.5h1"></path></svg>Copy post</button>
+              <span style="font-size: 13px; color: #a19d97;">2 things still to add: YouTube link, description</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Right rail: the rarely used extras -->
+      <aside aria-label="Extras" style="flex: 1 1 280px; max-width: 340px; min-width: 260px; padding: 24px 28px 40px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;">
+        <section style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 6px;">
+          <h2 style="margin: 0; padding: 10px 10px 6px; font-size: 13px; font-weight: 600;">Advanced</h2>
+          <sc-for list="{{extras}}" as="x" hint-placeholder-count="3">
+            <a href="#" style="display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; text-decoration: none; color: #ecebe8;">
+              <span style="flex: 1; min-width: 0;"><span style="display: block; font-size: 13px; font-weight: 500;">{{x.t}}</span><span style="display: block; font-size: 12px; color: #a19d97; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{x.m}}</span></span>
+              <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="#a19d97" stroke-width="1.6"><path d="M4.5 2.5 8 6 4.5 9.5"></path></svg>
+            </a>
+          </sc-for>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = '/_blob/';
+    const prompts = ['Origin','Shadow','Feast','Clockwork','Trickery','Harvest','Tide','Relic','Swarm','Gambit','Ember','Mirror','Hollow','Wander','Rot','Crown','Echo','Forge','Chaos','Tether','Solstice','Hoard','Whisper','Gift','Revel','Rebound','Venom','Mimic','Tempest','Legacy','Reset'];
+    const cmds = ['Nicol Bolas','Orah, Skyclave Hierophant','Bosco, Just a Bear','Karn, Gilded Guardian'];
+    const avs = ['0c94179fbb76964e1378cc4351bde1db','62d2c9f425de09bdedec32a8ea396204','fef5289a402ff45aade794f31fc63ab4','043fd22c21d5cba1fd6d27947a8e93e3'];
+    const st = ['published','published','ready','recorded'];
+    const dots = {published: '#a48fd6', recorded: '#5fb381', ready: '#7fb0cf', idea: '#3a3632'};
+    const labels = {published: 'Published', recorded: 'Recorded', ready: 'Ready to record', idea: 'Idea'};
+    const days = prompts.map((p, i) => {
+      const n = i + 1, mine = n % 2 === 1, sel = n === 4, today = n === 3, s = st[i] || 'idea';
+      return {
+        n: String(n).padStart(2, '0'), p, cmd: cmds[i] ? '  ' + cmds[i] : '',
+        av: avs[i] ? B + avs[i] : '', noAv: !avs[i],
+        numColor: today ? '#ff5a4e' : (mine ? '#ecebe8' : '#8a857e'),
+        weight: sel ? 600 : 500,
+        bg: sel ? '#24211f' : 'transparent',
+        shadow: sel ? 'inset 0 0 0 1px #34302c' : 'none',
+        dot: dots[s], statusLabel: labels[s]
+      };
+    });
+    const c = (id, name, used) => ({src: B + id, name, used: used || ''});
+    const beats = [
+      {ix: '01', name: 'Title', count: '', time: '2.4 s', hasCards: false, rows: 1, cards: [], addLabel: '',
+       script: 'Today is Day 4 and the prompt is Clockwork.'},
+      {ix: '02', name: 'Commander', count: '', time: '9.8 s', hasCards: true, rows: 5, addLabel: 'Partner',
+       cards: [c('6c037d79fed35c52e2a1be6647d2e5ea', 'Karn, Gilded Guardian')],
+       script: 'I can’t think “clockwork” and not think about my beloveds, the Kaladesh Gearhulks.\n\nKarn, Gilded Guardian gives us a solid theme to build around that can feature my favorite constructs.'},
+      {ix: '03', name: 'Gearhulks', count: '2', time: '7.9 s', hasCards: true, rows: 5, addLabel: '',
+       cards: [c('48945b35d7751d47ff9f15c35243ff09', 'Noxious Gearhulk'), c('bc9f4a61ce812ebf087b11faea50c594', 'Riptide Gearhulk')],
+       script: 'While we’re obviosly playing the Kaladesh gearhulks. We’ll also be playing the Aetherdrift gearhulks, which synergize more nicely with our commander by being multi-colored.'},
+      {ix: '04', name: 'Small, multicolored', count: '3', time: '8.1 s', hasCards: true, rows: 5, addLabel: '',
+       cards: [c('918e8262ad23c416f00286c2c1eb20e5', 'Baleful Strix'), c('db706f924151563bd6a45f4cca4a38aa', 'Enthusiastic Mechanaut'), c('4cd55508fde4e9d59851ab97c02159c3', 'Mendicant Core, Guidelight')],
+       script: 'We’ll also lean even further into our commander’s draw ability with small, multi-colored artifacts like Baleful Strix, Enthusiast Mechanaut and Mendicant Core Guidelight'},
+      {ix: '05', name: 'Flicker', count: '3', time: '7.3 s', hasCards: true, rows: 5, addLabel: '',
+       cards: [c('5f3fac598119f9bf958e66497ef022fd', 'Ephemerate', 'Used 2025 D27 +1'), c('aa4943474b7cfa5d019ad87a236689d9', 'Ghostly Flicker', 'Used 2024 D20'), c('3755229622cc28046c5fbf4b3160476f', 'Conjurer’s Closet', 'Used 2024 D20')],
+       script: 'Flicker effects, like ephemerate, ghostly flicker and conjurer’s closet will let us take advantage of our gearhulks’ and commander’s ETBs.'},
+      {ix: '06', name: 'Finishers', count: '2', time: '7.1 s', hasCards: true, rows: 5, addLabel: '',
+       cards: [c('9dad43310f9a6b0593e309d27077a0fc', 'Cyberdrive Awakener'), c('fc64dba5a337824e0a95c23a69ee4b7c', 'Tezzeret, Master of the Bridge')],
+       script: 'Lastly, Cyberdrive Awakener and Tezzeret Master of the bridge will help us finish a game by either flying over our opponents, or draining their life-totals.'}
+    ];
+    const ck = (label, meta, done) => ({label, meta, done, bg: done ? '#5fb381' : 'transparent', border: done ? '0' : '1.5px solid #4a4540', color: done ? '#ecebe8' : '#a19d97'});
+    const checks = [ck('Commander', 'Karn', true), ck('Ten key cards', '10/10', true), ck('Every beat scripted', '6/6', true), ck('Voice-over', '0:48', true), ck('Short timing', '56.5 s', true), ck('Description', 'missing', false)];
+    const extras = [{t: 'Background', m: 'Karn, Gilded Guardian art · 115% · Blur 60 · 72%'}, {t: 'Frames (13)', m: 'Full-size frames and a .zip for an editor'}, {t: 'Voice-over', m: 'Recorded by Spencer · 0:48 · Polished'}];
+    return {days, beats, checks, extras};
+  }
+}
+</script>
+</body>
+</html>

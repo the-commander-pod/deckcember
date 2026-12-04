@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin · Fill from a list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: #0d0c0b; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; color: #ecebe8;">
+  <dc-import name="Admin" hint-size="1440px,2300px"></dc-import>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,.6);"></div>
+  <div role="dialog" aria-label="Fill from a list" style="position: absolute; left: 50%; top: 110px; width: 720px; margin-left: -360px; background: #1b1917; border: 1px solid #34302c; border-radius: 16px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.95); overflow: hidden;">
+    <div style="display: flex; align-items: center; padding: 16px 16px 14px 24px; border-bottom: 1px solid #2a2724;"><h2 style="margin: 0; font-size: 17px; font-weight: 600; flex: 1;">Fill from a list</h2><button aria-label="Close (Esc)" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3.5 3.5 7 7M10.5 3.5l-7 7"></path></svg></button></div>
+    <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; padding: 20px 24px 24px;">
+      <div>
+        <label style="display: block;"><span style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Paste prompts</span>
+          <textarea rows="9" placeholder="One prompt per line, starting with Day 1. A column pasted from your spreadsheet works." style="width: 100%; box-sizing: border-box; resize: none; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 10px 12px; color: #ecebe8; font: 13px/1.6 'Geist Mono', monospace; outline: none;"></textarea></label>
+        <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer; margin-top: 12px;">Fill prompts</button>
+      </div>
+      <div>
+        <span style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Alternate hosts</span>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <label style="display: block;"><span style="display: block; font-size: 12px; color: #a19d97; margin-bottom: 4px;">Odd days</span><input value="Keltson" style="width: 100%; height: 36px; box-sizing: border-box; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 0 12px; color: #ecebe8; font: 14px Geist, sans-serif; outline: none;"></label>
+          <label style="display: block;"><span style="display: block; font-size: 12px; color: #a19d97; margin-bottom: 4px;">Even days</span><input value="Spencer" style="width: 100%; height: 36px; box-sizing: border-box; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 0 12px; color: #ecebe8; font: 14px Geist, sans-serif; outline: none;"></label>
+        </div>
+        <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer; margin-top: 12px;">Fill hosts</button>
+        <p style="margin: 12px 0 0; font-size: 12px; color: #a19d97;">Both replace what’s in the schedule now, with Undo right after.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

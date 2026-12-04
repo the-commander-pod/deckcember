@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control Room · Admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+a{color:#ecebe8}a:hover{color:#fff}
+.ad-nav:hover{background:#1f1d1b;color:#ecebe8}
+.ad-row:hover{background:#1d1b19}
+.ad-in{width:100%;height:32px;box-sizing:border-box;background:transparent;border:1px solid transparent;border-radius:7px;padding:0 10px;color:#ecebe8;font:14px Geist,sans-serif;outline:none}
+.ad-in:hover{border-color:#2e2b28}
+.ad-in:focus{border-color:#5a554e;background:#0f0e0d}
+</style>
+</helmet>
+<div style="min-height: 2300px; background: #0d0c0b; color: #ecebe8; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; padding: 8px; box-sizing: border-box; display: flex;">
+  <main style="flex: 1; min-width: 0; background: #161513; border: 1px solid #232120; border-radius: 14px; display: flex; flex-direction: column;">
+
+    <header style="display: flex; align-items: center; gap: 16px; padding: 16px 28px 16px 16px; border-bottom: 1px solid #232120;">
+      <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px 0 10px; border-radius: 8px; border: 1px solid #2a2724; background: #1b1917; color: #c9c5bf; text-decoration: none; font-size: 13px; font-weight: 500;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7.5 2.5 4 6l3.5 3.5"></path></svg>Brews</a>
+      <div>
+        <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; letter-spacing: .02em;">OWNERS ONLY</div>
+        <h1 style="margin: 4px 0 0; font-size: 22px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em;">Admin · Deckcember 2026</h1>
+      </div>
+      <span style="flex: 1;"></span>
+      <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #a19d97;"><span style="width: 6px; height: 6px; border-radius: 50%; background: #5fb381;"></span>Saved</span>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; flex: 1;">
+      <!-- Section nav stays put while the long schedule scrolls -->
+      <nav aria-label="Admin sections" style="position: sticky; top: 8px; flex: 1 1 180px; max-width: 200px; padding: 24px 0 24px 16px; display: flex; flex-direction: column; gap: 2px;">
+        <a href="#ad-schedule" class="ad-nav" aria-current="true" style="height: 34px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; background: #2a2724; color: #ecebe8; text-decoration: none; font-size: 13px; font-weight: 500;">Schedule</a>
+        <a href="#ad-clips" class="ad-nav" style="height: 34px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; color: #a19d97; text-decoration: none; font-size: 13px; font-weight: 500;">Short clips</a>
+        <a href="#ad-post" class="ad-nav" style="height: 34px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; color: #a19d97; text-decoration: none; font-size: 13px; font-weight: 500;">Discord post</a>
+        <a href="#ad-data" class="ad-nav" style="height: 34px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; color: #a19d97; text-decoration: none; font-size: 13px; font-weight: 500;">Data</a>
+        <a href="#ad-year" class="ad-nav" style="height: 34px; display: flex; align-items: center; padding: 0 12px; border-radius: 8px; color: #a19d97; text-decoration: none; font-size: 13px; font-weight: 500;">New year</a>
+      </nav>
+
+      <div style="flex: 999 1 640px; min-width: 0; max-width: 920px; padding: 24px 28px 64px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px;">
+
+        <!-- Schedule -->
+        <section id="ad-schedule" style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; overflow: hidden;">
+          <div style="display: flex; align-items: center; gap: 12px; padding: 16px 18px;">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600;">Schedule</h2>
+            <span style="font-size: 13px; color: #a19d97;">Prompts and hosts. Each brew shows these as plain text.</span>
+            <span style="flex: 1;"></span>
+            <button style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer;">Fill from a list…</button>
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+            <thead>
+              <tr style="text-align: left; font-size: 12px; color: #a19d97;">
+                <th style="width: 64px; padding: 8px 18px; font-weight: 500; border-top: 1px solid #262320; border-bottom: 1px solid #262320;">Day</th>
+                <th style="padding: 8px 8px; font-weight: 500; border-top: 1px solid #262320; border-bottom: 1px solid #262320;">Prompt</th>
+                <th style="width: 200px; padding: 8px 18px 8px 8px; font-weight: 500; border-top: 1px solid #262320; border-bottom: 1px solid #262320;">Host</th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{days}}" as="d" hint-placeholder-count="31">
+                <tr class="ad-row">
+                  <td style="padding: 3px 18px; font: 500 12px/1 'Geist Mono', monospace; color: {{d.numColor}}; border-bottom: 1px solid #211f1d;">{{d.n}}</td>
+                  <td style="padding: 3px 8px; border-bottom: 1px solid #211f1d;"><input class="ad-in" value="{{d.p}}" aria-label="Day {{d.n}} prompt" placeholder="Prompt"></td>
+                  <td style="padding: 3px 18px 3px 8px; border-bottom: 1px solid #211f1d;">
+                    <div role="group" aria-label="Day {{d.n}} host" style="display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2px; height: 30px; box-sizing: border-box; background: #0c0b0a; border: 1px solid #262320; border-radius: 7px; padding: 2px;">
+                      <button aria-pressed="{{d.k}}" style="border-radius: 5px; border: 0; background: {{d.kBg}}; color: {{d.kFg}}; font: 500 12px Geist, sans-serif; cursor: pointer;">Keltson</button>
+                      <button aria-pressed="{{d.s}}" style="border-radius: 5px; border: 0; background: {{d.sBg}}; color: {{d.sFg}}; font: 500 12px Geist, sans-serif; cursor: pointer;">Spencer</button>
+                    </div>
+                  </td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </section>
+
+        <!-- Short clips -->
+        <section id="ad-clips" style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: baseline; gap: 12px;">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600;">Short intro &amp; outro</h2>
+            <span style="font-size: 13px; color: #a19d97;">Every Short starts and ends with these.</span>
+          </div>
+          <sc-for list="{{clips}}" as="c" hint-placeholder-count="2">
+            <div style="display: grid; grid-template-columns: 56px minmax(0,1fr) auto; align-items: center; gap: 14px; background: #121110; border: 1px solid #262320; border-radius: 10px; padding: 10px 12px;">
+              <span aria-hidden="true" style="width: 56px; height: 56px; border-radius: 8px; background: #24211f; display: grid; place-items: center; color: #a19d97;"><svg width="16" height="16" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7.5-4.5z"></path></svg></span>
+              <span style="min-width: 0;"><span style="display: block; font-size: 14px; font-weight: 600;">{{c.kind}}</span><span style="display: block; font-size: 12px; color: #a19d97;">{{c.meta}}</span></span>
+              <span style="display: flex; align-items: center; gap: 6px;">
+                <label title="For spoken clips: the voice-over’s Polish style so they sound alike. Off: loudness only, which suits music." style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #c9c5bf; margin-right: 6px; cursor: pointer;"><input type="checkbox" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 9px; background: {{c.tg}}; position: relative; display: inline-block;"><span style="position: absolute; left: {{c.knob}}px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: {{c.knobC}};"></span></span>Polish as voice</label>
+                <button style="height: 32px; padding: 0 10px; border-radius: 7px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif; cursor: pointer;">Preview</button>
+                <button style="height: 32px; padding: 0 12px; border-radius: 7px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer;">Replace…</button>
+                <button aria-label="Remove {{c.kind}}" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 4h9M5.5 4V2.5h3V4M4 4l.6 7.5h4.8L10 4"></path></svg></button>
+              </span>
+            </div>
+          </sc-for>
+          <p style="margin: 0; font-size: 12px; color: #a19d97;">Vertical 1080×1920 H.264 MP4 works best; other sizes are cropped to fill. Their sound is matched to the voice-over’s loudness. A year without its own uses the previous year’s.</p>
+        </section>
+
+        <!-- Discord post -->
+        <section id="ad-post" style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;">
+          <div style="display: flex; align-items: baseline; gap: 12px;">
+            <h2 style="margin: 0; font-size: 17px; font-weight: 600;">Discord post</h2>
+            <span style="font-size: 13px; color: #a19d97;">The wording for every day’s post this year.</span>
+            <span style="flex: 1;"></span>
+            <button style="height: 30px; padding: 0 10px; border-radius: 7px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif; cursor: pointer;">Reset to standard</button>
+          </div>
+          <textarea aria-label="Discord post template" rows="10" value="{{post}}" style="width: 100%; box-sizing: border-box; resize: none; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 12px 14px; color: #ecebe8; font: 13px/1.6 'Geist Mono', monospace; outline: none;"></textarea>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px;">
+            <span style="font-size: 12px; color: #a19d97; margin-right: 4px;">Insert</span>
+            <sc-for list="{{tokens}}" as="t" hint-placeholder-count="7"><button style="height: 26px; padding: 0 8px; border-radius: 6px; border: 1px solid #2e2b28; background: #121110; color: #ecebe8; font: 500 12px/1 'Geist Mono', monospace; cursor: pointer;">{{t.t}}</button></sc-for>
+          </div>
+        </section>
+
+        <!-- Data -->
+        <section id="ad-data" style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 600;">Data</h2>
+          <div style="display: flex; gap: 8px;">
+            <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer;">Import files…</button>
+            <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"></path></svg>Download backup</button>
+          </div>
+          <p style="margin: 0; font-size: 12px; color: #a19d97;">Import takes brew files, schedule files or a backup, and replaces matching days. Every save is also a commit in the GitHub repo.</p>
+        </section>
+
+        <!-- New year -->
+        <section id="ad-year" style="background: #1b1917; border: 1px solid rgba(255,90,78,.3); border-radius: 12px; padding: 16px 18px; display: flex; align-items: center; gap: 16px;">
+          <div style="flex: 1;">
+            <h2 style="margin: 0 0 4px; font-size: 17px; font-weight: 600;">Start Deckcember 2027</h2>
+            <p style="margin: 0; font-size: 13px; color: #a19d97;">Creates an empty 2027 schedule and makes 2026 a read-only archive. The intro, outro and Discord wording carry over.</p>
+          </div>
+          <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(255,90,78,.45); background: none; color: #ff8a80; font: 500 13px Geist, sans-serif; cursor: pointer;">Start 2027…</button>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const prompts = ['Origin','Shadow','Feast','Clockwork','Trickery','Harvest','Tide','Relic','Swarm','Gambit','Ember','Mirror','Hollow','Wander','Rot','Crown','Echo','Forge','Chaos','Tether','Solstice','Hoard','Whisper','Gift','Revel','Rebound','Venom','Mimic','Tempest','Legacy','Reset'];
+    const days = prompts.map((p, i) => {
+      const k = i % 2 === 0;
+      return {n: String(i + 1).padStart(2, '0'), p, numColor: i === 2 ? '#ff5a4e' : '#a19d97',
+        k: k ? 'true' : 'false', s: k ? 'false' : 'true',
+        kBg: k ? '#2a2724' : 'transparent', kFg: k ? '#ecebe8' : '#8a857e', sBg: k ? 'transparent' : '#2a2724', sFg: k ? '#8a857e' : '#ecebe8'};
+    });
+    const clip = (kind, meta, on) => ({kind, meta, tg: on ? '#5fb381' : '#2e2b28', knob: on ? 14 : 2, knobC: on ? '#0d0c0b' : '#a19d97'});
+    return {
+      days,
+      clips: [clip('Intro', 'intro.mp4 · 3.9 s · 1080×1920 · uploaded by Keltson', true), clip('Outro', 'outro.mp4 · 10.1 s · 1080×1920 · music', false)],
+      post: 'Today’s prompt is {prompt}! Reply to this post to submit your brew for Day {day} of Deckcember.\n\nYou can check out our submission here: {link}\n\n**Commander:** {commander}\n\n**Description:** {description}\n\n**Cards:**\n{cards}',
+      tokens: ['{prompt}', '{day}', '{link}', '{Commander}', '{commander}', '{description}', '{cards}'].map(t => ({t}))
+    };
+  }
+}
+</script>
+</body>
+</html>

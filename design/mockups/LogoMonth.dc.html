@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deckcember logo · 31 in a card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 980px; box-sizing: border-box; background: #0d0c0b; color: #ecebe8; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; padding: 48px 56px 56px; display: flex; flex-direction: column; gap: 24px;">
+  <header style="display: flex; align-items: baseline; justify-content: space-between;">
+    <div>
+      <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; letter-spacing: .04em;">DECKCEMBER · MARK · ROUND 2</div>
+      <h1 style="margin: 8px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em;">31 in a card</h1>
+    </div>
+    <p style="margin: 0; max-width: 520px; font-size: 13px; color: #a19d97;">The card outline says deck, the 31 dots say month, and today is lit red (Day 4 here). At 24px and below every version drops to one red dot in the card so it stays crisp.</p>
+  </header>
+  <div style="display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px;">
+    <section style="background: #161513; border: 1px solid #2e2b28; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; opacity: 1;">
+      <div><h2 style="margin: 0; font-size: 15px; font-weight: 600;">1 · Plain</h2><p style="margin: 4px 0 0; font-size: 12px; color: #a19d97; min-height: 34px;">A card holding the month. Today is the one red dot.</p></div>
+      <div style="height: 300px; border-radius: 12px; background: #0d0c0b; display: grid; place-items: center;"><dc-import name="MonthMark" size="240" variant="plain" hint-size="175px,240px"></dc-import></div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-around; height: 80px; border-radius: 12px; background: #0d0c0b; padding: 12px 0; box-sizing: border-box;">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="48" variant="plain" hint-size="35px,48px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">48</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="32" variant="plain" hint-size="23px,32px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">32</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="24" variant="plain" hint-size="17px,24px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">24</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="16" variant="plain" hint-size="12px,16px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">16</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-radius: 12px; background: #0d0c0b;"><dc-import name="MonthMark" size="26" variant="plain" hint-size="19px,26px"></dc-import><span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">Deckcember</span></div>
+      <div style="height: 150px; border-radius: 12px; background: #ecebe8; display: grid; place-items: center;"><dc-import name="MonthMark" size="110" variant="plain" fg="#161513" hint-size="80px,110px"></dc-import></div>
+    </section>
+    <section style="background: #161513; border: 1px solid #2e2b28; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; opacity: 1;">
+      <div><h2 style="margin: 0; font-size: 15px; font-weight: 600;">2 · Card frame + month</h2><p style="margin: 4px 0 0; font-size: 12px; color: #a19d97; min-height: 34px;">Title bar and text lines keep it a card; the month is the art.</p></div>
+      <div style="height: 300px; border-radius: 12px; background: #0d0c0b; display: grid; place-items: center;"><dc-import name="MonthMark" size="240" variant="framed" hint-size="175px,240px"></dc-import></div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-around; height: 80px; border-radius: 12px; background: #0d0c0b; padding: 12px 0; box-sizing: border-box;">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="48" variant="framed" hint-size="35px,48px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">48</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="32" variant="framed" hint-size="23px,32px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">32</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="24" variant="framed" hint-size="17px,24px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">24</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="16" variant="framed" hint-size="12px,16px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">16</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-radius: 12px; background: #0d0c0b;"><dc-import name="MonthMark" size="26" variant="framed" hint-size="19px,26px"></dc-import><span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">Deckcember</span></div>
+      <div style="height: 150px; border-radius: 12px; background: #ecebe8; display: grid; place-items: center;"><dc-import name="MonthMark" size="110" variant="framed" fg="#161513" hint-size="80px,110px"></dc-import></div>
+    </section>
+    <section style="background: #161513; border: 1px solid #2e2b28; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; opacity: 1;">
+      <div><h2 style="margin: 0; font-size: 15px; font-weight: 600;">3 · Progress</h2><p style="margin: 4px 0 0; font-size: 12px; color: #a19d97; min-height: 34px;">Past days filled, today red, the rest still to come.</p></div>
+      <div style="height: 300px; border-radius: 12px; background: #0d0c0b; display: grid; place-items: center;"><dc-import name="MonthMark" size="240" variant="progress" hint-size="175px,240px"></dc-import></div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-around; height: 80px; border-radius: 12px; background: #0d0c0b; padding: 12px 0; box-sizing: border-box;">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="48" variant="progress" hint-size="35px,48px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">48</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="32" variant="progress" hint-size="23px,32px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">32</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="24" variant="progress" hint-size="17px,24px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">24</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="MonthMark" size="16" variant="progress" hint-size="12px,16px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">16</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-radius: 12px; background: #0d0c0b;"><dc-import name="MonthMark" size="26" variant="progress" hint-size="19px,26px"></dc-import><span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">Deckcember</span></div>
+      <div style="height: 150px; border-radius: 12px; background: #ecebe8; display: grid; place-items: center;"><dc-import name="MonthMark" size="110" variant="progress" fg="#161513" hint-size="80px,110px"></dc-import></div>
+    </section>
+    <section style="background: #161513; border: 1px solid #232120; border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 16px; opacity: .75;">
+      <div><h2 style="margin: 0; font-size: 15px; font-weight: 600;">Current · Calendar card</h2><p style="margin: 4px 0 0; font-size: 12px; color: #a19d97; min-height: 34px;">For comparison.</p></div>
+      <div style="height: 300px; border-radius: 12px; background: #0d0c0b; display: grid; place-items: center;"><dc-import name="LogoMark" size="240" variant="solid" hint-size="211px,240px"></dc-import></div>
+      <div style="display: flex; align-items: flex-end; justify-content: space-around; height: 80px; border-radius: 12px; background: #0d0c0b; padding: 12px 0; box-sizing: border-box;">
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="LogoMark" size="48" variant="solid" hint-size="42px,48px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">48</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="LogoMark" size="32" variant="solid" hint-size="28px,32px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">32</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="LogoMark" size="24" variant="mini" hint-size="21px,24px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">24</span></span>
+        <span style="display: flex; flex-direction: column; align-items: center; gap: 6px;"><dc-import name="LogoMark" size="16" variant="mini" hint-size="14px,16px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #8a857e;">16</span></span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-radius: 12px; background: #0d0c0b;"><dc-import name="LogoMark" size="26" variant="solid" hint-size="23px,26px"></dc-import><span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">Deckcember</span></div>
+      <div style="height: 150px; border-radius: 12px; background: #ecebe8; display: grid; place-items: center;"><dc-import name="LogoMark" size="110" variant="solid" fg="#161513" hint-size="97px,110px"></dc-import></div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":980}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

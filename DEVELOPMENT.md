@@ -2,6 +2,8 @@
 
 A handoff for anyone (human or AI) picking up the code. The user guide is in `README.md`.
 
+**Redesign in progress:** the new "Control Room" look (tokens, layout, logo and every screen and state) is specified in [`design/`](design/README.md). Start with `design/README.md` for the reading order and suggested stages; `design/DESIGN-SPEC.md` is the spec. Where this file describes the old Midnight Vault theme (code map §1, §16), the design spec replaces it.
+
 ## Shape of the project
 - **`the-commander-pod/deckcember`** (public): this repo. The whole app is **`index.html`**: one file of vanilla HTML, CSS and JS, with no build step and no dependencies apart from Google Fonts, plus transformers.js (speech recognition for the Final Short), which is loaded from jsDelivr only when it's first needed. It's served by GitHub Pages from `main`, about a minute after each push.
 - **`the-commander-pod/deckcember-data`** (private): everything users create.

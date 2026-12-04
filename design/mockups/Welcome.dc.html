@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Welcome</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: #0d0c0b; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; color: #ecebe8;">
+  <div style="position: absolute; inset: 8px; background: #161513; border: 1px solid #232120; border-radius: 14px; display: grid; place-items: center;">
+    <div style="width: 440px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 14px;">
+      <svg aria-hidden="true" width="41" height="56" viewBox="0 0 64 88" fill="none"><rect x="4" y="4" width="56" height="80" rx="7" stroke="#ecebe8" stroke-width="5"></rect><circle cx="32" cy="44" r="12" fill="#ff5a4e"></circle></svg>
+      <h1 style="margin: 6px 0 0; font-size: 28px; font-weight: 600; letter-spacing: -0.02em;">Welcome to Deckcember</h1>
+      <p style="margin: 0; font-size: 15px; color: #a19d97;">Build a microbrew, record the script and export the Short. Connect the shared GitHub repo to get started.</p>
+      <div style="display: flex; gap: 8px; margin-top: 8px;"><button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: #ecebe8; color: #0d0c0b; font: 600 13px Geist, sans-serif; cursor: pointer; height: 40px; padding: 0 20px;">Set up</button><button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer; height: 40px;">Try it in this browser</button></div>
+      <p style="margin: 10px 0 0; font-size: 12px; color: #8a857e;">You’ll need write access to the-commander-pod/deckcember-data and a fine-grained token. The README walks through it.</p>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

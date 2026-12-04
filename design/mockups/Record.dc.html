@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control Room · Record</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+a{color:#ecebe8}a:hover{color:#fff}
+.rc-btn:hover{background:#24211f}
+.rc-item:hover{background:#2a2724}
+</style>
+</helmet>
+<div style="height: 900px; background: #0d0c0b; color: #ecebe8; font-family: Geist, Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45; padding: 8px; box-sizing: border-box; display: flex;">
+  <main style="position: relative; flex: 1; min-width: 0; background: #161513; border: 1px solid #232120; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden; box-shadow: {{stageShadow}}; transition: box-shadow .2s;">
+
+    <!-- Same header as Build; the day list folds away for the stage -->
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 14px 28px 14px 14px; border-bottom: 1px solid #232120;">
+      <button aria-label="Show days" class="rc-btn" style="width: 34px; height: 34px; border-radius: 8px; border: 1px solid #2a2724; background: #1b1917; color: #a19d97; display: grid; place-items: center; cursor: pointer; opacity: {{chromeOp}};"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="2" y="2.5" width="12" height="11" rx="2"></rect><path d="M6 2.5v11"></path></svg></button>
+      <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+        <img src="/_blob/4fccbaf22e6a0556a830ca9dd57399c0" alt="" style="width: 34px; height: 34px; border-radius: 8px; object-fit: cover; display: block;">
+        <div>
+          <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; letter-spacing: .02em;">DAY 04 · <span style="color: #ecebe8;">SPENCER</span> · EDITED 3:41 PM</div>
+          <h1 style="margin: 4px 0 0; font-size: 20px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em;">Clockwork</h1>
+        </div>
+      </div>
+      <nav aria-label="Stage" style="display: flex; align-items: center; background: #0c0b0a; border: 1px solid #262320; border-radius: 10px; padding: 3px; margin-left: auto; opacity: {{chromeOp}};">
+        <a href="Main.dc.html" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; color: #c9c5bf; text-decoration: none; font-weight: 500; font-size: 13px;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>Build</a>
+        <a href="#" aria-current="page" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; background: #2a2724; color: #ecebe8; text-decoration: none; font-weight: 500; font-size: 13px;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>Record</a>
+        <a href="Export.dc.html" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; color: #c9c5bf; text-decoration: none; font-weight: 500; font-size: 13px;"><span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #ff5a4e; box-sizing: border-box;"></span>Export</a>
+      </nav>
+    </header>
+
+    <!-- Stage: teleprompter + cards -->
+    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0,1fr) 340px;">
+      <section aria-label="Script" style="position: relative; overflow: hidden;">
+        <div style="position: absolute; top: 14px; right: 16px; z-index: 1; display: flex; align-items: center; gap: 4px; background: #1b1917; border: 1px solid #262320; border-radius: 8px; padding: 2px 2px 2px 10px; font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; opacity: {{chromeOp}};">
+          <span title="Estimated from the script" style="margin-right: 6px;">~41 s read</span>
+          <button aria-label="Smaller text" class="rc-btn" style="width: 28px; height: 26px; font: 500 12px/1 Geist, sans-serif; border: 0; background: none; color: #a19d97; border-radius: 6px; cursor: pointer;">A−</button>
+          <button aria-label="Larger text" class="rc-btn" style="width: 28px; height: 26px; font: 500 15px/1 Geist, sans-serif; border: 0; background: none; color: #a19d97; border-radius: 6px; cursor: pointer;">A+</button>
+        </div>
+        <span aria-hidden="true" style="position: absolute; left: 0; top: 214px; width: 4px; height: 46px; border-radius: 0 2px 2px 0; background: {{lineColor}};"></span>
+        <sc-if value="{{isCount}}" hint-placeholder-val="{{false}}">
+          <span role="timer" aria-label="Recording starts in 3" style="position: absolute; left: 22px; top: 213px; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font: 600 22px/1 'Geist Mono', monospace; color: #fff; background: #e0453b; box-shadow: 0 0 0 7px rgba(255,90,78,.2); z-index: 2;">3</span>
+        </sc-if>
+        <div style="padding: 44px 8% 0; max-width: 820px; font-family: 'Atkinson Hyperlegible', Inter, sans-serif; font-size: 34px; line-height: 1.35;">
+          <sc-for list="{{tele}}" as="t" hint-placeholder-count="4">
+            <div style="opacity: {{t.op}}; padding-bottom: 30px;">
+              <div style="display: flex; gap: 12px; align-items: baseline; font: 500 12px/1 'Geist Mono', monospace; letter-spacing: .08em; color: {{t.lblColor}}; margin-bottom: 12px;">{{t.lbl}}<span style="color: #8a857e; letter-spacing: 0;">{{t.secs}}</span></div>
+              <div style="max-width: 30ch; white-space: pre-line;"><sc-for list="{{t.parts}}" as="p" hint-placeholder-count="2"><span style="text-decoration: {{p.deco}}; text-decoration-color: #ff5a4e; text-decoration-thickness: 2px; text-underline-offset: 6px;">{{p.t}}</span></sc-for></div>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <aside aria-label="On screen now" style="border-left: 1px solid #232120; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px;">
+        <img src="/_blob/6c037d79fed35c52e2a1be6647d2e5ea" alt="Karn, Gilded Guardian" style="width: 220px; height: 307px; border-radius: 11px; object-fit: cover; display: block; box-shadow: 0 20px 40px -18px rgba(0,0,0,.9);">
+        <span style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97;">On screen · Commander</span>
+      </aside>
+    </div>
+
+    <!-- Transport -->
+    <footer style="border-top: 1px solid #232120; background: #121110; padding: 12px 20px 14px; display: flex; flex-direction: column; gap: 10px;">
+      <div style="position: relative; background: #0a0908; border: 1px solid #1f1d1b; border-radius: 8px; height: 92px; overflow: hidden;">
+        <div style="position: absolute; left: 0; right: 0; top: 0; height: 20px; display: flex; font: 500 11px/20px 'Geist Mono', monospace; color: #a19d97;">
+          <sc-for list="{{labels}}" as="l" hint-placeholder-count="6"><span style="flex: {{l.flex}} 1 0; min-width: 0; padding-left: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 1px solid #3a3632; color: {{l.color}};">{{l.t}}</span></sc-for>
+        </div>
+        <span aria-hidden="true" style="position: absolute; top: 20px; bottom: 0; left: {{curX}}%; width: {{curW}}%; background: rgba(236,235,232,.04);"></span>
+        <sc-for list="{{beatLines}}" as="m" hint-placeholder-count="7">
+          <span aria-hidden="true" style="position: absolute; top: 20px; bottom: 0; left: {{m.x}}%; border-left: 1px dotted #3a3632;"></span>
+          <span aria-hidden="true" style="position: absolute; bottom: 0; left: {{m.x}}%; width: 2px; height: 7px; margin-left: -1px; background: #ff5a4e;"></span>
+        </sc-for>
+        <svg aria-hidden="true" viewBox="0 0 900 100" preserveAspectRatio="none" style="position: absolute; left: 0; right: 0; top: 22px; bottom: 8px; width: 100%; height: calc(100% - 30px);">
+          <path d="M0 50H900" stroke="#3a3632" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+          <path d="{{wavePlayed}}" stroke="#a19d97" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+          <path d="{{waveRest}}" stroke="{{restColor}}" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+          <path d="{{waveRec}}" stroke="#ff5a4e" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+        </svg>
+        <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: {{headX}}%; width: 2px; background: {{headColor}};"></span>
+        <span aria-hidden="true" style="position: absolute; top: 18px; bottom: 4px; left: 0.6%; width: 6px; border: 2px solid #c9c5bf; border-right: 0; border-radius: 3px 0 0 3px;"></span>
+        <span aria-hidden="true" style="position: absolute; top: 18px; bottom: 4px; right: 0.6%; width: 6px; border: 2px solid #c9c5bf; border-left: 0; border-radius: 0 3px 3px 0;"></span>
+      </div>
+      <div style="display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); align-items: center; gap: 16px; min-height: 40px;">
+        <div role="status" aria-live="polite" style="min-width: 0; font-size: 13px; color: #a19d97; display: flex; align-items: center; gap: 10px;">
+          <sc-if value="{{showMeter}}" hint-placeholder-val="{{false}}">
+            <span aria-label="Input level −14 dB" style="position: relative; width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #22382b 0 70%, #3d3220 70% 90%, #42221f 90%); overflow: hidden;"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{meterW}}%; background: linear-gradient(90deg, #5fb381 0 84px, #e0a35a 84px 108px, #ff5a4e 108px);"></span><span style="position: absolute; top: 0; bottom: 0; left: 76%; width: 2px; background: #ecebe8; opacity: .8;"></span></span>
+            <span style="font: 500 12px/1 'Geist Mono', monospace;">{{meterDb}}</span>
+            <span>{{meterNote}}</span>
+          </sc-if>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <sc-if value="{{isRead}}" hint-placeholder-val="{{true}}">
+            <button aria-label="Play from cursor (P)" class="rc-btn" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2e2b28; background: #1b1917; color: #ecebe8; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7.5-4.5z"></path></svg></button>
+            <button style="height: 40px; padding: 0 18px; border-radius: 20px; border: 1.5px solid rgba(255,90,78,.7); background: transparent; color: #ecebe8; font: 600 14px Geist, sans-serif; display: inline-flex; align-items: center; gap: 10px; cursor: pointer;"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #ff5a4e;"></span>Arm<span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97; border: 1px solid #2e2b28; border-radius: 4px; padding: 3px 5px;">↵</span></button>
+          </sc-if>
+          <sc-if value="{{isArmed}}" hint-placeholder-val="{{false}}">
+            <button style="height: 40px; padding: 0 14px; border-radius: 20px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif; cursor: pointer;">Disarm <span style="font: 500 11px/1 'Geist Mono', monospace;">Esc</span></button>
+            <button style="height: 40px; padding: 0 18px; border-radius: 20px; border: 0; background: #e0453b; color: #fff; font: 600 14px Geist, sans-serif; display: inline-flex; align-items: center; gap: 10px; cursor: pointer;"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #fff;"></span>Punch in at beat 2 · 0:08<span style="font: 500 11px/1 'Geist Mono', monospace; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 4px; padding: 3px 5px;">↵</span></button>
+          </sc-if>
+          <sc-if value="{{isLive}}" hint-placeholder-val="{{false}}">
+            <button style="height: 40px; padding: 0 22px; border-radius: 20px; border: 0; background: #e0453b; color: #fff; font: 600 14px Geist, sans-serif; display: inline-flex; align-items: center; gap: 10px; cursor: pointer; opacity: {{pauseOp}};"><span aria-hidden="true" style="display: inline-flex; gap: 3px;"><span style="width: 3px; height: 11px; border-radius: 1px; background: #fff;"></span><span style="width: 3px; height: 11px; border-radius: 1px; background: #fff;"></span></span>Pause<span style="font: 500 11px/1 'Geist Mono', monospace; color: #fff; border: 1px solid rgba(255,255,255,.4); border-radius: 4px; padding: 3px 5px;">↵</span></button>
+          </sc-if>
+        </div>
+        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 4px;">
+          <span style="font: 500 15px/1 'Geist Mono', monospace; color: {{timeColor}}; margin-right: 10px;">{{timeNow}} <span style="color: #8a857e;">{{timeTotal}}</span></span>
+          <sc-if value="{{showTools}}" hint-placeholder-val="{{true}}">
+            <button aria-label="Microphone" class="rc-btn" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: {{micBg}}; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"></rect><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"></path></svg></button>
+            <button class="rc-btn" style="height: 32px; padding: 0 10px; border-radius: 7px; border: 0; background: {{soundBg}}; color: #a19d97; font: 500 13px Geist, sans-serif; cursor: pointer;">Sound</button>
+            <button aria-label="Recording options" title="Recording options" class="rc-btn" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"></circle><circle cx="8" cy="8" r="1.3"></circle><circle cx="12.5" cy="8" r="1.3"></circle></svg></button>
+            <button aria-label="Keyboard shortcuts" class="rc-btn" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: {{keysBg}}; color: #a19d97; font: 600 13px 'Geist Mono', monospace; cursor: pointer;">?</button>
+          </sc-if>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Popovers, opened from the transport tools -->
+    <sc-if value="{{popMic}}" hint-placeholder-val="{{false}}">
+      <div role="dialog" aria-label="Microphone" style="position: absolute; right: 150px; bottom: 76px; width: 340px; background: #1f1d1b; border: 1px solid #34302c; border-radius: 12px; box-shadow: 0 24px 50px -16px rgba(0,0,0,.95); padding: 6px; z-index: 5;">
+        <div style="padding: 10px 10px 6px; font-size: 13px; font-weight: 600;">Microphone</div>
+        <sc-for list="{{mics}}" as="m" hint-placeholder-count="3">
+          <button role="radio" aria-checked="{{m.on}}" class="rc-item" style="display: flex; align-items: center; gap: 10px; width: 100%; height: 36px; padding: 0 10px; border-radius: 7px; border: 0; background: none; color: #ecebe8; font: 13px Geist, sans-serif; cursor: pointer; text-align: left;"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; box-sizing: border-box; border: {{m.ring}};"></span>{{m.name}}</button>
+        </sc-for>
+        <div style="display: flex; align-items: center; gap: 10px; padding: 10px; margin-top: 4px; border-top: 1px solid #34302c;">
+          <span style="position: relative; flex: 1; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #22382b 0 70%, #3d3220 70% 90%, #42221f 90%); overflow: hidden;"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 58%; background: #5fb381;"></span></span>
+          <span style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97;">−18 dB</span>
+        </div>
+        <p style="margin: 0 10px 8px; font-size: 12px; color: #a19d97;">Aim for peaks around −12 to −6 dB. Echo cancellation, noise suppression and auto-gain stay off so Polish gets the raw voice.</p>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{popSound}}" hint-placeholder-val="{{false}}">
+      <div role="dialog" aria-label="Sound" style="position: absolute; right: 70px; bottom: 76px; width: 380px; background: #1f1d1b; border: 1px solid #34302c; border-radius: 12px; box-shadow: 0 24px 50px -16px rgba(0,0,0,.95); padding: 16px; z-index: 5; display: flex; flex-direction: column; gap: 14px;">
+        <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; cursor: pointer;"><input type="checkbox" checked="checked" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span style="flex: 1;">Polish audio</span><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 9px; background: #5fb381; position: relative; display: inline-block;"><span style="position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #0d0c0b;"></span></span></label>
+        <p style="margin: -8px 0 0; font-size: 12px; color: #a19d97;">Hum and rumble removal, de-essing, leveling and a true-peak limit. Applied on playback and export only; the take is never changed.</p>
+        <div style="display: grid; grid-template-columns: 72px minmax(0,1fr); align-items: center; gap: 10px 12px; font-size: 13px;">
+          <span>Style</span>
+          <div role="group" aria-label="Style" style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 2px; height: 32px; box-sizing: border-box; background: #080807; border: 1px solid #262320; border-radius: 8px; padding: 2px;">
+            <button style="border-radius: 6px; border: 0; background: none; color: #a19d97; font: 500 12px Geist, sans-serif;">Natural</button>
+            <button aria-pressed="true" style="border-radius: 6px; border: 0; background: #2a2724; color: #ecebe8; font: 500 12px Geist, sans-serif;">Broadcast</button>
+            <button style="border-radius: 6px; border: 0; background: none; color: #a19d97; font: 500 12px Geist, sans-serif;">Clear &amp; Punchy</button>
+          </div>
+          <span>Loudness</span>
+          <div role="group" aria-label="Loudness in LUFS" style="display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 2px; height: 32px; box-sizing: border-box; background: #080807; border: 1px solid #262320; border-radius: 8px; padding: 2px;">
+            <button style="border-radius: 6px; border: 0; background: none; color: #a19d97; font: 500 12px 'Geist Mono', monospace;">−14</button>
+            <button aria-pressed="true" style="border-radius: 6px; border: 0; background: #2a2724; color: #ecebe8; font: 500 12px 'Geist Mono', monospace;">−16</button>
+            <button style="border-radius: 6px; border: 0; background: none; color: #a19d97; font: 500 12px 'Geist Mono', monospace;">−18</button>
+            <button style="border-radius: 6px; border: 0; background: none; color: #a19d97; font: 500 12px 'Geist Mono', monospace;">−20</button>
+          </div>
+        </div>
+        <div style="height: 1px; background: #34302c; margin: 0 -16px;"></div>
+        <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer;"><input type="checkbox" checked="checked" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span style="flex: 1;">Reduce breaths<span style="display: block; font-size: 12px; color: #a19d97;">10 softened by 12 dB in this take</span></span><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 9px; background: #5fb381; position: relative; display: inline-block;"><span style="position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #0d0c0b;"></span></span></label>
+        <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer;"><input type="checkbox" checked="checked" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span style="flex: 1;">Remove key clicks<span style="display: block; font-size: 12px; color: #a19d97;">Silences the Space presses that mark beats</span></span><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 9px; background: #5fb381; position: relative; display: inline-block;"><span style="position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #0d0c0b;"></span></span></label>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{popKeys}}" hint-placeholder-val="{{false}}">
+      <div role="dialog" aria-label="Keyboard shortcuts" style="position: absolute; right: 20px; bottom: 76px; width: 320px; background: #1f1d1b; border: 1px solid #34302c; border-radius: 12px; box-shadow: 0 24px 50px -16px rgba(0,0,0,.95); padding: 14px 16px; z-index: 5; display: flex; flex-direction: column; gap: 8px;">
+        <div style="font-size: 13px; font-weight: 600; margin-bottom: 2px;">Shortcuts</div>
+        <sc-for list="{{keys}}" as="k" hint-placeholder-count="9">
+          <div style="display: grid; grid-template-columns: 96px minmax(0,1fr); align-items: center; gap: 10px; font-size: 13px; color: #a19d97;">
+            <span style="display: flex; gap: 4px;"><sc-for list="{{k.caps}}" as="c" hint-placeholder-count="1"><kbd style="display: inline-flex; align-items: center; height: 22px; padding: 0 6px; box-sizing: border-box; font: 500 11px/1 'Geist Mono', monospace; color: #ecebe8; background: #161513; border: 1px solid #34302c; border-bottom-width: 2px; border-radius: 5px;">{{c.k}}</kbd></sc-for></span>
+            <span>{{k.what}}</span>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"mode":{"editor":"enum","options":["read","armed","count","rec"],"default":"read"},"pop":{"editor":"enum","options":["none","mic","sound","keys"],"default":"none"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const mode = this.props.mode ?? 'read', pop = this.props.pop ?? 'none';
+    const live = mode === 'rec' || mode === 'count';
+    const split = (s, names) => {
+      let parts = [{t: s, deco: 'none'}];
+      names.forEach(n => {
+        parts = parts.flatMap(p => {
+          if (p.deco !== 'none' || p.t.indexOf(n) < 0) return [p];
+          const i = p.t.indexOf(n);
+          return [{t: p.t.slice(0, i), deco: 'none'}, {t: n, deco: 'underline'}, {t: p.t.slice(i + n.length), deco: 'none'}];
+        });
+      });
+      return parts;
+    };
+    const tele = [
+      {lbl: '01 · TITLE', secs: '~2 s', op: 0.25, lblColor: '#a19d97', parts: split('Today is Day 4 and the prompt is Clockwork.', [])},
+      {lbl: '02 · COMMANDER', secs: '~10 s', op: 1, lblColor: '#ff5a4e', parts: split('I can’t think “clockwork” and not think about my beloveds, the Kaladesh Gearhulks.\nKarn, Gilded Guardian gives us a solid theme to build around that can feature my favorite constructs.', ['Karn, Gilded Guardian'])},
+      {lbl: '03 · GEARHULKS', secs: '~8 s', op: 0.5, lblColor: '#a19d97', parts: split('While we’re obviosly playing the Kaladesh gearhulks. We’ll also be playing the Aetherdrift gearhulks…', [])}
+    ];
+    const marks = [0.6, 3.4, 14.0, 22.6, 31.4, 39.6, 47.6];
+    const names = ['Title', 'Commander', 'Gearhulks', 'Small, multicolored', 'Flicker', 'Finishers'];
+    const total = 48.2, punch = 8.2, recNow = 13.6;
+    const labels = [{t: '', flex: marks[0], color: '#a19d97'}].concat(names.map((n, i) => ({t: '0' + (i + 1) + ' ' + n, flex: marks[i + 1] - marks[i], color: i === 1 ? '#ecebe8' : '#a19d97'}))).concat([{t: '', flex: total - marks[6], color: '#a19d97'}]);
+    // Mirrored, sample-dense waveform like the current app: one 1px line per sample around a centre line.
+    const N = 900; let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let played = '', rest = '', rec = '';
+    for (let i = 0; i < N; i++) {
+      const t = (i + 0.5) / N * total;
+      const gap = marks.some(m => Math.abs(t - m) < 0.4) || t < 0.45 || t > 47.75;
+      const word = Math.pow(Math.abs(Math.sin(t * 9.1) * Math.sin(t * 2.7 + 1.3)), 0.6);
+      const breath = Math.sin(t * 0.9) > 0.93 ? 0.08 : 1;
+      const a = gap ? 0.015 : Math.max(0.015, word * breath * (0.35 + 0.65 * rnd()) * 0.92);
+      const h = (a * 46).toFixed(1), seg = 'M' + i + ' ' + (50 - h).toFixed(1) + 'V' + (50 + +h).toFixed(1);
+      if (mode === 'rec' && t >= punch && t < recNow) rec += seg; else if (t < punch) played += seg; else rest += seg;
+    }
+    const beatLines = marks.map(m => ({x: (m / total * 100).toFixed(2)}));
+    const meter = {armed: [62, '−14 dB', 'Mic open. Check your level, then press Enter.'], count: [48, '−17 dB', ''], rec: [70, '−12 dB', '']}[mode];
+    return {
+      tele, labels, beatLines, wavePlayed: played, waveRest: rest, waveRec: rec || 'M0 50', restColor: mode === 'rec' ? '#2e2b28' : '#5a554e',
+      curX: (marks[1] / total * 100).toFixed(2), curW: ((marks[2] - marks[1]) / total * 100).toFixed(2),
+      isRead: mode === 'read', isArmed: mode === 'armed', isLive: live, isCount: mode === 'count',
+      pauseOp: mode === 'count' ? 0.5 : 1,
+      stageShadow: mode === 'rec' ? 'inset 0 0 0 2px #ff5a4e, inset 0 0 70px rgba(255,90,78,.12)' : (mode === 'read' ? 'none' : 'inset 0 2px 0 #ff5a4e'),
+      chromeOp: live ? 0.35 : 1,
+      lineColor: live ? '#ff5a4e' : '#ecebe8',
+      headX: ((mode === 'rec' ? recNow : punch) / total * 100).toFixed(1), headColor: mode === 'rec' ? '#ff5a4e' : '#ecebe8',
+      showMeter: !!meter, meterW: meter ? meter[0] : 0, meterDb: meter ? meter[1] : '', meterNote: meter ? meter[2] : '',
+      timeNow: mode === 'rec' ? '0:13.6' : '0:08.2', timeTotal: mode === 'rec' ? '' : '/ 0:48.2', timeColor: mode === 'rec' ? '#ff5a4e' : '#ecebe8',
+      showTools: !live,
+      popMic: pop === 'mic', popSound: pop === 'sound', popKeys: pop === 'keys',
+      micBg: pop === 'mic' ? '#2a2724' : 'transparent', soundBg: pop === 'sound' ? '#2a2724' : 'transparent', keysBg: pop === 'keys' ? '#2a2724' : 'transparent',
+      mics: [{name: 'MacBook Pro Microphone', on: 'false', ring: '1.5px solid #5a554e'}, {name: 'Shure MV7 (USB)', on: 'true', ring: '4px solid #ecebe8'}, {name: 'AirPods Pro', on: 'false', ring: '1.5px solid #5a554e'}],
+      keys: [
+        {caps: [{k: 'Space'}, {k: '↓'}], what: 'Next beat (marks it while recording)'}, {caps: [{k: '↑'}], what: 'Previous beat'},
+        {caps: [{k: '↵'}], what: 'Arm · Record · Pause'}, {caps: [{k: 'Esc'}], what: 'Disarm'}, {caps: [{k: 'P'}], what: 'Play from the cursor'},
+        {caps: [{k: ','}, {k: '.'}], what: 'Nudge 1 s · with ⇧ 0.1 s'}, {caps: [{k: 'I'}, {k: 'O'}], what: 'Trim start · end at the cursor'},
+        {caps: [{k: 'Home'}], what: 'Back to the start'}, {caps: [{k: '⌘Z'}], what: 'Undo the last recording'}
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

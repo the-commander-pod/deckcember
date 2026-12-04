@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deckcember mark</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<svg role="img" aria-label="Deckcember" width="{{w}}" height="{{h}}" viewBox="0 0 72 82" style="display: block;">
+  <sc-if value="{{isSolid}}" hint-placeholder-val="{{true}}">
+    <path d="{{solidPath}}" fill="{{fg}}" fill-rule="evenodd"></path>
+    <path d="{{rings}}" fill="{{fg}}"></path>
+  </sc-if>
+  <sc-if value="{{isOutline}}" hint-placeholder-val="{{false}}">
+    <path d="{{cardPath}}" fill="none" stroke="{{fg}}" stroke-width="3"></path>
+    <path d="{{boxesPath}}" fill="none" stroke="{{fg}}" stroke-width="2"></path>
+    <path d="{{ringHoles}}" fill="none" stroke="{{fg}}" stroke-width="1.5"></path>
+    <path d="{{rings}}" fill="{{fg}}"></path>
+  </sc-if>
+</svg>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"size":{"editor":"int","default":192,"min":12,"max":600},"variant":{"editor":"enum","options":["solid","outline","mini"],"default":"solid"},"fg":{"editor":"color","default":"#ecebe8","options":["#ecebe8","#161513","#ffffff"]},"$preview":{"width":169,"height":192}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const size = Number(this.props.size ?? 192), variant = this.props.variant ?? 'solid';
+    const rr = (x, y, w, h, r) => 'M' + (x + r) + ' ' + y + 'H' + (x + w - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w) + ' ' + (y + r) + 'V' + (y + h - r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + w - r) + ' ' + (y + h) + 'H' + (x + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + x + ' ' + (y + h - r) + 'V' + (y + r) + 'A' + r + ' ' + r + ' 0 0 1 ' + (x + r) + ' ' + y + 'Z';
+    // A squat card, closer to a desk calendar page: title box, image box, text box and a cut-out holo stamp, with two rings through punched holes.
+    const isMini = variant === 'mini';
+    const card = rr(4, 12, 64, 66, 6);
+    const holes = rr(16, 15, 10, 6, 3) + rr(46, 15, 10, 6, 3);
+    const rings = rr(19, 3, 4, 16, 2) + rr(49, 3, 4, 16, 2);
+    const boxes = isMini ? rr(10, 25, 52, 32, 2.5) : rr(10, 25, 52, 7, 2.5) + rr(10, 35, 52, 22, 2) + rr(10, 60, 52, 9, 2);
+    const holo = isMini ? rr(30, 62, 12, 7, 3.5) : rr(31.5, 71.5, 9, 4, 2);
+    return {
+      w: Math.round(size * 72 / 82), h: size,
+      isSolid: variant !== 'outline', isOutline: variant === 'outline',
+      solidPath: card + holes + boxes + holo,
+      cardPath: card, boxesPath: boxes + holo, ringHoles: holes, rings,
+      fg: this.props.fg ?? '#ecebe8'
+    };
+  }
+}
+</script>
+</body>
+</html>

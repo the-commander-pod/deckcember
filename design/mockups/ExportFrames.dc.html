@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export · Frames modal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+.ef-frame:hover .ef-thumb{box-shadow:0 0 0 2px #8a857e}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: #0d0c0b; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; color: #ecebe8;">
+  <dc-import name="Export" hint-size="1440px,1240px"></dc-import>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,.6);"></div>
+
+  <div role="dialog" aria-label="Frames" style="position: absolute; left: 50%; top: 110px; width: 1040px; margin-left: -520px; background: #1b1917; border: 1px solid #34302c; border-radius: 16px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.95); overflow: hidden;">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px 24px; border-bottom: 1px solid #2a2724;">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600;">Frames</h2>
+      <span style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97;">13</span>
+      <span style="font-size: 13px; color: #a19d97;">1080×1920, in script order. Click one to see it full size.</span>
+      <span style="flex: 1;"></span>
+      <button style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; display: inline-flex; align-items: center; gap: 8px; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v7M4 6.5 7 9.5l3-3M2.5 12h9"></path></svg>Download .zip</button>
+      <button aria-label="Close (Esc)" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3.5 3.5 7 7M10.5 3.5l-7 7"></path></svg></button>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 22px 14px; padding: 22px 24px 24px;">
+      <sc-for list="{{frames}}" as="f" hint-placeholder-count="13">
+        <a href="ExportFrameViewer.dc.html" class="ef-frame" style="display: block; text-decoration: none; color: #ecebe8;">
+          <div class="ef-thumb" style="position: relative; width: 126px; height: 224px; border-radius: 8px; overflow: hidden; background: #000; transition: box-shadow .12s;">
+            <img src="/_blob/4fccbaf22e6a0556a830ca9dd57399c0" alt="" style="position: absolute; left: -60%; top: 6%; width: 220%; height: 72%; object-fit: cover; filter: blur(7px); opacity: .72;">
+            <sc-if value="{{f.isTitle}}" hint-placeholder-val="{{false}}">
+              <span style="position: absolute; left: 0; right: 0; top: 46%; text-align: center; font: 700 15px/1 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #fff;">Clockwork</span>
+            </sc-if>
+            <sc-for list="{{f.cards}}" as="c" hint-placeholder-count="1">
+              <img src="{{c.src}}" alt="" style="position: absolute; left: 19px; top: {{c.top}}px; width: 88px; height: 123px; border-radius: 4px; object-fit: cover; box-shadow: 0 -2px 6px rgba(0,0,0,.4);">
+            </sc-for>
+          </div>
+          <div style="display: flex; gap: 6px; margin-top: 8px; font-size: 12px; min-width: 0;">
+            <span style="font-family: 'Geist Mono', monospace; color: #a19d97;">{{f.n}}</span>
+            <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{f.label}}</span>
+          </div>
+        </a>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = '/_blob/';
+    const groups = [
+      ['Commander', [['6c037d79fed35c52e2a1be6647d2e5ea', 'Karn, Gilded Guardian']]],
+      ['Gearhulks', [['48945b35d7751d47ff9f15c35243ff09', 'Noxious Gearhulk'], ['bc9f4a61ce812ebf087b11faea50c594', 'Riptide Gearhulk']]],
+      ['Small, multicolored', [['918e8262ad23c416f00286c2c1eb20e5', 'Baleful Strix'], ['db706f924151563bd6a45f4cca4a38aa', 'Enthusiastic Mechanaut'], ['4cd55508fde4e9d59851ab97c02159c3', 'Mendicant Core, Guidelight']]],
+      ['Flicker', [['5f3fac598119f9bf958e66497ef022fd', 'Ephemerate'], ['aa4943474b7cfa5d019ad87a236689d9', 'Ghostly Flicker'], ['3755229622cc28046c5fbf4b3160476f', 'Conjurer’s Closet']]],
+      ['Finishers', [['9dad43310f9a6b0593e309d27077a0fc', 'Cyberdrive Awakener'], ['fc64dba5a337824e0a95c23a69ee4b7c', 'Tezzeret, Master of the Bridge']]]
+    ];
+    const frames = [{label: 'Background', cards: [], isTitle: false}, {label: 'Title', cards: [], isTitle: true}];
+    const H = 224, CH = 123, STEP = 21;
+    groups.forEach(([, cards]) => {
+      const total = CH + STEP * (cards.length - 1), start = Math.round((H - total) / 2);
+      cards.forEach((c, k) => {
+        frames.push({label: c[1], isTitle: false, cards: cards.slice(0, k + 1).map((x, i) => ({src: B + x[0], top: start + STEP * i}))});
+      });
+    });
+    frames.forEach((f, i) => { f.n = String(i + 1).padStart(2, '0'); });
+    return {frames};
+  }
+}
+</script>
+</body>
+</html>

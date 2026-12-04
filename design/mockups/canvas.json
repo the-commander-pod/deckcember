@@ -1,0 +1,402 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Console.dc.html": {
+   "expand": "fill",
+   "h": 1740,
+   "title": "C \u00b7 Studio Console",
+   "w": 1440,
+   "x": 3040,
+   "y": 0
+  },
+  "Export.dc.html": {
+   "expand": "fill",
+   "h": 1240,
+   "title": "A \u00b7 Export",
+   "w": 1440,
+   "x": 1520,
+   "y": 2100
+  },
+  "Main.dc.html": {
+   "expand": "fill",
+   "h": 1520,
+   "title": "A \u00b7 Control Room",
+   "w": 1440,
+   "x": 0,
+   "y": 0
+  },
+  "Record.dc.html": {
+   "h": 900,
+   "title": "A \u00b7 Record",
+   "w": 1440,
+   "x": 0,
+   "y": 2100
+  },
+  "Session.dc.html": {
+   "expand": "fill",
+   "h": 1260,
+   "title": "B \u00b7 Session",
+   "w": 1440,
+   "x": 1520,
+   "y": 0
+  },
+  "Components.dc.html": {
+   "h": 1900,
+   "title": "Components and tokens",
+   "w": 1440,
+   "x": 0,
+   "y": 0,
+   "page": "components"
+  },
+  "ExportBackground.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Background \u00b7 side sheet",
+   "page": "export-overlays"
+  },
+  "ExportFrames.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Frames \u00b7 modal",
+   "page": "export-overlays"
+  },
+  "ExportFrameViewer.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Frame \u00b7 full size",
+   "page": "export-overlays"
+  },
+  "ExportReview.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Review timing \u00b7 modal",
+   "page": "export-overlays"
+  },
+  "ExportVoice.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Voice-over \u00b7 popover",
+   "page": "export-overlays"
+  },
+  "RecordArmed.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Armed \u00b7 mic open",
+   "page": "record-states"
+  },
+  "RecordCount.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Count-in \u00b7 3-2-1",
+   "page": "record-states"
+  },
+  "RecordLive.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Recording",
+   "page": "record-states"
+  },
+  "RecordMic.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Microphone \u00b7 popover",
+   "page": "record-states"
+  },
+  "RecordSound.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Sound \u00b7 popover",
+   "page": "record-states"
+  },
+  "RecordKeys.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Shortcuts \u00b7 popover",
+   "page": "record-states"
+  },
+  "BuildSearch.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Search open",
+   "page": "build-states"
+  },
+  "BuildAddTo.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Add to \u00b7 category picker",
+   "page": "build-states"
+  },
+  "BuildHover.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Card hover",
+   "page": "build-states"
+  },
+  "BuildArchive.dc.html": {
+   "x": 4560,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Past year \u00b7 read-only",
+   "page": "build-states"
+  },
+  "BuildArt.dc.html": {
+   "x": 0,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Art picker \u00b7 modal",
+   "page": "build-states"
+  },
+  "BuildFind.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Find card \u00b7 dialog",
+   "page": "build-states"
+  },
+  "BuildConflict.dc.html": {
+   "x": 3040,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Changed somewhere else \u00b7 dialog",
+   "page": "build-states"
+  },
+  "Admin.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 2300,
+   "title": "Admin page",
+   "page": "settings-admin",
+   "expand": "fill"
+  },
+  "Settings.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Settings \u00b7 modal",
+   "page": "settings-admin"
+  },
+  "Welcome.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 900,
+   "title": "Welcome \u00b7 first run",
+   "page": "settings-admin"
+  },
+  "AdminFill.dc.html": {
+   "x": 1520,
+   "y": 1020,
+   "w": 1440,
+   "h": 900,
+   "title": "Fill from a list \u00b7 modal",
+   "page": "settings-admin"
+  },
+  "TabletBuild.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 834,
+   "h": 1194,
+   "title": "Tablet \u00b7 Build",
+   "page": "small-screens"
+  },
+  "PhoneBuild.dc.html": {
+   "x": 914,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone \u00b7 Build",
+   "page": "small-screens"
+  },
+  "PhoneDays.dc.html": {
+   "x": 1384,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone \u00b7 day list drawer",
+   "page": "small-screens"
+  },
+  "PhoneRecord.dc.html": {
+   "x": 1854,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone \u00b7 Record",
+   "page": "small-screens"
+  },
+  "PhoneRecordLive.dc.html": {
+   "x": 2324,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "Phone \u00b7 Recording",
+   "page": "small-screens"
+  },
+  "Logo.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "Final mark \u00b7 card and record dot",
+   "page": "logo"
+  },
+  "LogoMark.dc.html": {
+   "x": 1520,
+   "y": 1340,
+   "w": 169,
+   "h": 192,
+   "title": "Exploration \u00b7 calendar card component",
+   "page": "logo"
+  },
+  "LogoMonth.dc.html": {
+   "x": 0,
+   "y": 1340,
+   "w": 1440,
+   "h": 980,
+   "title": "Exploration \u00b7 31 in a card",
+   "page": "logo"
+  },
+  "MonthMark.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 140,
+   "h": 192,
+   "title": "MonthMark \u00b7 the mark component",
+   "page": "logo"
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-12-04T01:30:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "notes": {
+  "t1": {
+   "kind": "title1",
+   "maxW": 4480,
+   "text": "Deckcember \u00b7 Build tab \u00b7 three directions",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  },
+  "t2": {
+   "kind": "title1",
+   "maxW": 2960,
+   "text": "Option A \u00b7 Record and Export",
+   "w": 240,
+   "x": 0,
+   "y": 1800
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Session.dc.html",
+  "Console.dc.html",
+  "Record.dc.html",
+  "Export.dc.html",
+  "Components.dc.html",
+  "ExportBackground.dc.html",
+  "ExportFrames.dc.html",
+  "ExportFrameViewer.dc.html",
+  "ExportReview.dc.html",
+  "ExportVoice.dc.html",
+  "RecordArmed.dc.html",
+  "RecordCount.dc.html",
+  "RecordLive.dc.html",
+  "RecordMic.dc.html",
+  "RecordSound.dc.html",
+  "RecordKeys.dc.html",
+  "BuildSearch.dc.html",
+  "BuildAddTo.dc.html",
+  "BuildHover.dc.html",
+  "BuildArchive.dc.html",
+  "BuildArt.dc.html",
+  "BuildFind.dc.html",
+  "BuildConflict.dc.html",
+  "Admin.dc.html",
+  "Settings.dc.html",
+  "Welcome.dc.html",
+  "AdminFill.dc.html",
+  "TabletBuild.dc.html",
+  "PhoneBuild.dc.html",
+  "PhoneDays.dc.html",
+  "PhoneRecord.dc.html",
+  "PhoneRecordLive.dc.html",
+  "Logo.dc.html",
+  "LogoMark.dc.html",
+  "LogoMonth.dc.html",
+  "MonthMark.dc.html"
+ ],
+ "pages": [
+  {
+   "id": "screens",
+   "name": "Screens"
+  },
+  {
+   "id": "components",
+   "name": "Components"
+  },
+  {
+   "id": "export-overlays",
+   "name": "Export overlays"
+  },
+  {
+   "id": "record-states",
+   "name": "Record states"
+  },
+  {
+   "id": "build-states",
+   "name": "Build states"
+  },
+  {
+   "id": "settings-admin",
+   "name": "Settings & Admin"
+  },
+  {
+   "id": "small-screens",
+   "name": "Tablet & phone"
+  },
+  {
+   "id": "logo",
+   "name": "Logo"
+  }
+ ],
+ "title": "Deckcember visual explorations"
+}

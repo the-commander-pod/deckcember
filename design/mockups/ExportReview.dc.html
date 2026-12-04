@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Export · Review timing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+.rv-row:hover{background:#211f1d}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: #0d0c0b; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; color: #ecebe8;">
+  <dc-import name="Export" hint-size="1440px,1240px"></dc-import>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,.6);"></div>
+
+  <div role="dialog" aria-label="Review timing" style="position: absolute; left: 40px; right: 40px; top: 36px; bottom: 36px; background: #1b1917; border: 1px solid #34302c; border-radius: 16px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.95); display: flex; flex-direction: column; overflow: hidden;">
+
+    <div style="display: flex; align-items: center; gap: 12px; padding: 14px 16px 12px 24px; border-bottom: 1px solid #2a2724;">
+      <h2 style="margin: 0; font-size: 17px; font-weight: 600;">Review timing</h2>
+      <span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #a19d97;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>13 frames on their words · 1 moved by you · 6.3 s of pauses cut</span>
+      <span style="flex: 1;"></span>
+      <button aria-label="More timing options" title="Re-detect cues · Reset moved frames" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"></circle><circle cx="8" cy="8" r="1.3"></circle><circle cx="12.5" cy="8" r="1.3"></circle></svg></button>
+      <button style="height: 32px; padding: 0 14px; border-radius: 8px; border: 0; background: #ecebe8; color: #0d0c0b; font: 600 13px Geist, sans-serif; cursor: pointer;">Done</button>
+    </div>
+
+    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0,1fr);">
+
+      <!-- Preview -->
+      <div style="border-right: 1px solid #2a2724; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 14px;">
+        <div style="position: relative; width: 260px; height: 462px; border-radius: 12px; overflow: hidden; background: #000;">
+          <img src="/_blob/4fccbaf22e6a0556a830ca9dd57399c0" alt="" style="position: absolute; left: -60%; top: 6%; width: 220%; height: 72%; object-fit: cover; filter: blur(12px); opacity: .72;">
+          <img src="/_blob/918e8262ad23c416f00286c2c1eb20e5" alt="Baleful Strix" style="position: absolute; left: 50px; top: 96px; width: 160px; height: 223px; border-radius: 7px; object-fit: cover;">
+          <img src="/_blob/db706f924151563bd6a45f4cca4a38aa" alt="Enthusiastic Mechanaut" style="position: absolute; left: 50px; top: 139px; width: 160px; height: 223px; border-radius: 7px; object-fit: cover; box-shadow: 0 -3px 10px rgba(0,0,0,.5);">
+        </div>
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <button aria-label="Play (Space)" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2e2b28; background: #24211f; color: #ecebe8; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7.5-4.5z"></path></svg></button>
+          <span style="font: 500 15px/1 'Geist Mono', monospace;">0:23.4 <span style="color: #8a857e;">/ 0:42.6</span></span>
+        </div>
+        <div style="font-size: 12px; color: #a19d97; text-align: center;">Frame 07 · Enthusiastic Mechanaut</div>
+      </div>
+
+      <!-- Waveform + cue list -->
+      <div style="min-width: 0; display: flex; flex-direction: column; padding: 20px 24px 0; gap: 16px;">
+        <div style="position: relative; height: 150px; background: #0a0908; border: 1px solid #1f1d1b; border-radius: 10px; overflow: hidden;">
+          <!-- marker rows -->
+          <div style="position: absolute; left: 0; right: 0; top: 6px; height: 64px;">
+            <sc-for list="{{marks}}" as="m" hint-placeholder-count="13">
+              <span title="{{m.label}} · {{m.t}}" style="position: absolute; left: {{m.x}}%; top: {{m.y}}px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; font: 600 10px/1 'Geist Mono', monospace; background: {{m.bg}}; color: {{m.fg}}; border: {{m.border}}; cursor: grab;">{{m.n}}</span>
+            </sc-for>
+          </div>
+          <!-- stems -->
+          <sc-for list="{{marks}}" as="m" hint-placeholder-count="13">
+            <span aria-hidden="true" style="position: absolute; left: {{m.x}}%; top: {{m.stemTop}}px; bottom: 0; width: 1px; background: {{m.stem}};"></span>
+          </sc-for>
+          <!-- shortened pauses -->
+          <sc-for list="{{pauses}}" as="p" hint-placeholder-count="6">
+            <span aria-hidden="true" style="position: absolute; left: {{p.x}}%; width: {{p.w}}%; top: 70px; bottom: 0; background: repeating-linear-gradient(135deg, rgba(161,157,151,.16) 0 3px, transparent 3px 7px);"></span>
+          </sc-for>
+          <svg aria-hidden="true" viewBox="0 0 900 100" preserveAspectRatio="none" style="position: absolute; left: 0; top: 74px; width: 100%; height: 68px;">
+            <path d="M0 50H900" stroke="#3a3632" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+            <path d="{{wavePlayed}}" stroke="#a19d97" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+            <path d="{{waveRest}}" stroke="#5a554e" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+          </svg>
+          <span aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 54.9%; width: 2px; background: #ecebe8;"></span>
+        </div>
+
+        <div style="flex: 1; min-height: 0; overflow: auto; border: 1px solid #262320; border-radius: 10px;">
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
+            <thead>
+              <tr style="text-align: left; color: #a19d97; font-size: 12px;">
+                <th style="padding: 9px 12px; font-weight: 500; width: 36px; border-bottom: 1px solid #262320;">#</th>
+                <th style="padding: 9px 12px; font-weight: 500; border-bottom: 1px solid #262320;">Frame</th>
+                <th style="padding: 9px 12px; font-weight: 500; border-bottom: 1px solid #262320;">Heard as</th>
+                <th style="padding: 9px 12px; font-weight: 500; width: 110px; border-bottom: 1px solid #262320;">Cut at</th>
+                <th style="padding: 9px 12px; font-weight: 500; width: 40px; border-bottom: 1px solid #262320;"><span style="position: absolute; left: -9999px;">Reset</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <sc-for list="{{marks}}" as="m" hint-placeholder-count="13">
+                <tr class="rv-row" style="background: {{m.rowBg}};">
+                  <td style="padding: 6px 12px; font-family: 'Geist Mono', monospace; color: #a19d97; border-bottom: 1px solid #211f1d;">{{m.n}}</td>
+                  <td style="padding: 6px 12px; border-bottom: 1px solid #211f1d;">{{m.label}}</td>
+                  <td style="padding: 6px 12px; color: #a19d97; border-bottom: 1px solid #211f1d;">{{m.heard}}</td>
+                  <td style="padding: 4px 12px; border-bottom: 1px solid #211f1d;"><input aria-label="Cut time for {{m.label}}" value="{{m.t}}" style="width: 72px; height: 26px; box-sizing: border-box; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 6px; padding: 0 8px; color: #ecebe8; font: 12px 'Geist Mono', monospace; outline: none;"></td>
+                  <td style="padding: 4px 8px; border-bottom: 1px solid #211f1d;"><sc-if value="{{m.moved}}" hint-placeholder-val="{{false}}"><button aria-label="Put {{m.label}} back" title="Put it back" style="width: 26px; height: 26px; border-radius: 6px; border: 0; background: #2a2724; color: #ecebe8; cursor: pointer;">↺</button></sc-if></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; gap: 18px; padding: 12px 24px; border-top: 1px solid #2a2724; font-size: 12px; color: #a19d97;">
+      <label style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: #ecebe8; cursor: pointer;"><input type="checkbox" checked="checked" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 9px; background: #5fb381; position: relative; display: inline-block;"><span style="position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #0d0c0b;"></span></span>Tighten pauses</label>
+      <span><span style="display: inline-block; width: 18px; height: 10px; vertical-align: -1px; background: repeating-linear-gradient(135deg, rgba(161,157,151,.4) 0 2px, transparent 2px 5px); border-radius: 2px;"></span> shortened pause, skipped when playing</span>
+      <span style="flex: 1;"></span>
+      <span>Drag a marker to move a cut · double-click it to put it back · Space plays</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = 42.6;
+    const cues = [
+      ['Background', 0.0, '—'], ['Title', 0.4, '“the prompt is Clockwork”'], ['Karn, Gilded Guardian', 6.1, 'Karn, Gilded Guardian'],
+      ['Noxious Gearhulk', 11.2, 'Kaladesh gearhulks'], ['Riptide Gearhulk', 13.9, 'Aetherdrift gearhulks'],
+      ['Baleful Strix', 21.0, 'Baleful Strix'], ['Enthusiastic Mechanaut', 23.1, 'Enthusiast Mechanaut'], ['Mendicant Core, Guidelight', 25.0, 'Mendicant Core Guidelight'],
+      ['Ephemerate', 28.9, 'ephemerate'], ['Ghostly Flicker', 30.4, 'ghostly flicker'], ['Conjurer’s Closet', 32.1, 'conjurer’s closet'],
+      ['Cyberdrive Awakener', 36.0, 'Cyberdrive Awakener'], ['Tezzeret, Master of the Bridge', 38.3, 'Tezzeret Master of the bridge']
+    ];
+    let lastX = [-99, -99, -99];
+    const marks = cues.map(([label, t, heard], i) => {
+      const x = t / T * 100, moved = i === 8, cur = i === 6;
+      let row = 0; while (row < 2 && x - lastX[row] < 3.2) row++;
+      lastX[row] = x;
+      const m = Math.floor(t / 60), s = (t % 60).toFixed(1).padStart(4, '0');
+      return {n: String(i + 1).padStart(2, '0'), label, heard: moved ? heard + ' · moved by you' : heard, t: m + ':' + s,
+        x: Math.max(1.4, Math.min(98.6, x)), y: row * 22, stemTop: row * 22 + 20,
+        bg: cur ? '#ecebe8' : (moved ? '#0a0908' : '#2a2724'), fg: cur ? '#0d0c0b' : '#ecebe8',
+        border: moved ? '1.5px dashed #ecebe8' : '0', stem: cur ? 'rgba(236,235,232,.55)' : 'rgba(236,235,232,.16)',
+        moved, rowBg: cur ? '#24211f' : 'transparent'};
+    });
+    const pauses = [[4.3, 1.4], [10.4, 1.3], [19.9, 1.2], [27.6, 1.0], [34.8, 1.1], [40.6, 0.9]].map(([t, w]) => ({x: t / T * 100, w: w / T * 100}));
+    // Same mirrored, sample-dense waveform as Record.
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    let played = '', rest = '';
+    for (let i = 0; i < 900; i++) {
+      const t = (i + .5) / 900 * T;
+      const quiet = pauses.some(p => { const a = p.x / 100 * T, b = a + p.w / 100 * T; return t >= a && t <= b; }) || t < .3;
+      const word = Math.pow(Math.abs(Math.sin(t * 9.1) * Math.sin(t * 2.7 + 1.3)), 0.6);
+      const amp = quiet ? 0.015 : Math.max(0.015, word * (0.35 + 0.65 * rnd()) * 0.92);
+      const h = amp * 46, seg = 'M' + i + ' ' + (50 - h).toFixed(1) + 'V' + (50 + h).toFixed(1);
+      if (t < 23.4) played += seg; else rest += seg;
+    }
+    return {marks, pauses, wavePlayed: played, waveRest: rest};
+  }
+}
+</script>
+</body>
+</html>

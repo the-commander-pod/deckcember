@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Studio Console · Build</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Doto:wght@600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#161514}
+a{color:#e9e6e0}a:hover{color:#fff}
+textarea::placeholder{color:#8a857d}
+.co-day:hover{background:#1b1b1a}
+.co-key:active{transform:translateY(1px);box-shadow:0 1px 0 #8f897f,inset 0 1px 0 rgba(255,255,255,.6)}
+</style>
+</helmet>
+<div style="min-height: 1740px; background: #161514; padding: 14px; box-sizing: border-box; font-family: 'Space Grotesk', Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45; color: #2b2925;">
+
+  <!-- The case -->
+  <div style="min-height: 1712px; background: linear-gradient(180deg, #cdc8bf 0%, #c3bdb3 100%); border-radius: 24px; box-shadow: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -2px 0 rgba(0,0,0,.12), 0 30px 60px -30px rgba(0,0,0,.8); display: flex; flex-direction: column;">
+
+    <!-- Top deck: brand, stage keys, record -->
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; padding: 18px 24px 16px; border-bottom: 1px solid #aea79c; box-shadow: 0 1px 0 rgba(255,255,255,.45);">
+      <div style="display: flex; align-items: center; gap: 12px; min-width: 228px;">
+        <svg aria-hidden="true" width="34" height="12" viewBox="0 0 34 12"><rect x="0" y="0" width="6" height="6" fill="#2b2925"></rect><rect x="6" y="6" width="6" height="6" fill="#e5562f"></rect><rect x="12" y="0" width="6" height="6" fill="#2b2925"></rect><rect x="18" y="6" width="6" height="6" fill="#2b2925"></rect><rect x="24" y="0" width="6" height="6" fill="#2b2925"></rect></svg>
+        <div>
+          <div style="font-weight: 700; font-size: 15px; letter-spacing: .02em;">DECKCEMBER</div>
+          <div style="font: 400 10px/1.2 'Space Mono', monospace; letter-spacing: .12em; color: #4f4b45;">DKC-2026 · MICROBREW UNIT</div>
+        </div>
+      </div>
+
+      <nav aria-label="Stage" style="display: flex; gap: 18px; align-items: flex-end;">
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+          <span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #3fbf6f; box-shadow: 0 0 6px #3fbf6f;"></span>
+          <a href="#" aria-current="page" class="co-key" style="display: grid; place-items: center; width: 86px; height: 36px; border-radius: 10px; background: #a8a298; color: #1d1c1a; text-decoration: none; font: 700 12px/1 'Space Grotesk', sans-serif; letter-spacing: .08em; box-shadow: inset 0 2px 3px rgba(0,0,0,.25), inset 0 -1px 0 rgba(255,255,255,.3);">BUILD</a>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+          <span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #3fbf6f; box-shadow: 0 0 6px #3fbf6f;"></span>
+          <a href="#" class="co-key" style="display: grid; place-items: center; width: 86px; height: 36px; border-radius: 10px; background: linear-gradient(180deg, #ebe7e0, #d6d1c8); color: #2b2925; text-decoration: none; font: 700 12px/1 'Space Grotesk', sans-serif; letter-spacing: .08em; box-shadow: 0 3px 0 #8f897f, inset 0 1px 0 rgba(255,255,255,.8);">RECORD</a>
+        </div>
+        <div style="display: flex; flex-direction: column; align-items: center; gap: 6px;">
+          <span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: #e5562f; box-shadow: 0 0 6px #e5562f;"></span>
+          <a href="#" class="co-key" style="display: grid; place-items: center; width: 86px; height: 36px; border-radius: 10px; background: linear-gradient(180deg, #ebe7e0, #d6d1c8); color: #2b2925; text-decoration: none; font: 700 12px/1 'Space Grotesk', sans-serif; letter-spacing: .08em; box-shadow: 0 3px 0 #8f897f, inset 0 1px 0 rgba(255,255,255,.8);">EXPORT</a>
+        </div>
+      </nav>
+
+      <div style="display: flex; align-items: center; gap: 16px; margin-left: auto;">
+        <div style="background: #0b0b0a; border-radius: 10px; padding: 8px 14px; box-shadow: inset 0 2px 6px rgba(0,0,0,.6); display: flex; align-items: baseline; gap: 10px;">
+          <span style="font: 800 26px/1 Doto, 'Space Mono', monospace; color: #e9e6e0; letter-spacing: .02em;">00:56</span>
+          <span style="font: 400 11px/1 'Space Mono', monospace; color: #e5562f;">/60 SHORT</span>
+        </div>
+        <span style="display: inline-flex; align-items: center; gap: 7px; font: 400 11px/1 'Space Mono', monospace; letter-spacing: .08em; color: #3b3833;"><span style="width: 7px; height: 7px; border-radius: 50%; background: #3fbf6f; box-shadow: 0 0 5px #3fbf6f;"></span>SAVED</span>
+        <button aria-label="Settings" class="co-key" style="width: 36px; height: 36px; border-radius: 50%; border: 0; background: linear-gradient(180deg, #ebe7e0, #d6d1c8); color: #2b2925; display: grid; place-items: center; box-shadow: 0 3px 0 #8f897f, inset 0 1px 0 rgba(255,255,255,.8); cursor: pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"></circle><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path></svg></button>
+      </div>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; padding: 20px 24px 24px; flex: 1; align-items: flex-start;">
+
+      <!-- Left: year keys, switch, day screen -->
+      <aside style="flex: 1 1 236px; max-width: 248px; min-width: 220px; display: flex; flex-direction: column; gap: 16px;">
+        <div style="display: flex; align-items: center; justify-content: space-between;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="display: flex; flex-direction: column; border-radius: 12px; overflow: hidden; box-shadow: 0 3px 0 #8f897f;">
+              <button aria-label="Next year" disabled="disabled" style="width: 34px; height: 22px; border: 0; border-bottom: 1px solid #a9a297; background: linear-gradient(180deg, #ebe7e0, #dcd7ce); color: #8a857d; display: grid; place-items: center;"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2.5 6.5 2.5-2.5 2.5 2.5"></path></svg></button>
+              <button aria-label="Previous year" style="width: 34px; height: 22px; border: 0; background: linear-gradient(180deg, #dcd7ce, #d0cbc1); color: #2b2925; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2.5 3.5 2.5 2.5 2.5-2.5"></path></svg></button>
+            </div>
+            <div>
+              <div style="font: 400 10px/1 'Space Mono', monospace; letter-spacing: .12em; color: #4f4b45;">YEAR</div>
+              <div style="font: 800 22px/1.1 Doto, 'Space Mono', monospace; color: #2b2925;">2026</div>
+            </div>
+          </div>
+          <label style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px; cursor: pointer;">
+            <span style="font: 400 10px/1 'Space Mono', monospace; letter-spacing: .12em; color: #4f4b45;">ALL · MINE</span>
+            <span aria-hidden="true" style="width: 46px; height: 20px; border-radius: 10px; background: #a49e94; box-shadow: inset 0 2px 3px rgba(0,0,0,.3); position: relative; display: block;"><span style="position: absolute; left: 3px; top: 3px; width: 20px; height: 14px; border-radius: 7px; background: linear-gradient(180deg, #f0ece5, #d4cfc6); box-shadow: 0 1px 2px rgba(0,0,0,.35);"></span></span>
+            <input type="checkbox" aria-label="Show only my days" style="position: absolute; opacity: 0; width: 1px; height: 1px;">
+          </label>
+        </div>
+
+        <nav aria-label="Days" style="background: #0b0b0a; border-radius: 16px; padding: 10px 6px; box-shadow: inset 0 3px 8px rgba(0,0,0,.6), 0 1px 0 rgba(255,255,255,.4);">
+          <sc-for list="{{days}}" as="d" hint-placeholder-count="31">
+            <a href="#" class="co-day" style="display: grid; grid-template-columns: 30px minmax(0,1fr) 10px; align-items: center; column-gap: 10px; height: 32px; padding: 0 10px 0 8px; border-radius: 8px; text-decoration: none; color: #e9e6e0; background: {{d.bg}};">
+              <span style="font: 800 15px/1 Doto, 'Space Mono', monospace; color: {{d.numColor}};">{{d.n}}</span>
+              <span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: {{d.weight}}; color: {{d.textColor}};">{{d.p}}</span>
+              <span title="{{d.statusLabel}}" style="width: 6px; height: 6px; border-radius: 50%; background: {{d.dot}}; box-shadow: {{d.glow}};"></span>
+            </a>
+          </sc-for>
+        </nav>
+        <a href="#" style="align-self: flex-start; font: 400 11px/1 'Space Mono', monospace; letter-spacing: .1em; color: #3b3833; text-decoration: none; padding: 4px 2px;">ADMIN →</a>
+      </aside>
+
+      <!-- Main screen -->
+      <main style="flex: 999 1 640px; min-width: 0; background: #0b0b0a; border-radius: 20px; box-shadow: inset 0 3px 10px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.45); color: #e9e6e0; padding: 24px 28px 32px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px;">
+
+        <div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 28px;">
+          <div>
+            <div style="font: 400 12px/1 'Space Mono', monospace; letter-spacing: .1em; color: #9d988f;">DAY <span style="color: #e5562f;">04</span> · DEC · HOST SPENCER</div>
+            <h1 style="margin: 10px 0 0; font: 800 44px/1 Doto, 'Space Mono', monospace; letter-spacing: .01em;">CLOCKWORK</h1>
+          </div>
+          <div style="margin-left: auto; display: flex; gap: 22px; font: 400 11px/1.6 'Space Mono', monospace; color: #9d988f; letter-spacing: .06em;">
+            <div>CARDS<br><span style="font: 800 20px/1.2 Doto, monospace; color: #e9e6e0;">10/10</span></div>
+            <div>VOICE<br><span style="font: 800 20px/1.2 Doto, monospace; color: #e9e6e0;">00:48</span></div>
+            <div>EDITED<br><span style="font-family: 'Space Grotesk', sans-serif; font-size: 13px; color: #e9e6e0; letter-spacing: 0;">3:41 PM · Spencer</span></div>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 10px; border: 1px solid #2c2b29; border-radius: 22px; padding: 0 8px 0 16px; height: 44px;">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="#9d988f" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3 3"></path></svg>
+          <label for="co-search" style="position: absolute; left: -9999px;">Add a card</label>
+          <input id="co-search" placeholder="add a card…" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #e9e6e0; font: 14px 'Space Mono', monospace;">
+          <span style="font: 400 11px/1 'Space Mono', monospace; color: #9d988f; letter-spacing: .06em;">→ FLICKER</span>
+          <span style="font: 400 11px/1 'Space Mono', monospace; color: #e5562f; border: 1px solid #5a2a1c; border-radius: 12px; padding: 5px 9px;">⌘K</span>
+        </div>
+
+        <sc-for list="{{beats}}" as="b" hint-placeholder-count="6">
+          <article style="display: grid; grid-template-columns: 56px minmax(0,1fr); column-gap: 8px; padding-top: 18px; border-top: 1px dotted #3a3936;">
+            <div style="font: 800 24px/1 Doto, 'Space Mono', monospace; color: {{b.ixColor}};">{{b.ix}}</div>
+            <div style="display: flex; flex-direction: column; gap: 12px; min-width: 0;">
+              <div style="display: flex; align-items: baseline; gap: 12px;">
+                <h3 style="margin: 0; font-size: 16px; font-weight: 600;">{{b.name}}</h3>
+                <span style="font: 400 11px/1 'Space Mono', monospace; color: #9d988f; letter-spacing: .06em;">{{b.count}}</span>
+                <span style="margin-left: auto; font: 400 12px/1 'Space Mono', monospace; color: #9d988f;">{{b.time}}</span>
+              </div>
+              <div style="display: flex; flex-wrap: wrap; gap: 14px 18px; align-items: flex-start;">
+                <sc-if value="{{b.hasCards}}" hint-placeholder-val="{{true}}">
+                  <div style="display: flex; gap: 8px; flex: 0 0 auto;">
+                    <sc-for list="{{b.cards}}" as="c" hint-placeholder-count="2">
+                      <figure style="margin: 0; width: 100px;">
+                        <img src="{{c.src}}" alt="{{c.name}}" style="width: 100px; height: 140px; border-radius: 6px; object-fit: cover; display: block;">
+                        <sc-if value="{{c.used}}" hint-placeholder-val="{{false}}">
+                          <figcaption style="font: 400 10px/1.2 'Space Mono', monospace; color: #e5562f; margin-top: 6px; letter-spacing: .04em;">{{c.used}}</figcaption>
+                        </sc-if>
+                      </figure>
+                    </sc-for>
+                  </div>
+                </sc-if>
+                <label style="flex: 1 1 280px; min-width: 0; display: block;">
+                  <span style="position: absolute; left: -9999px;">{{b.name}} script</span>
+                  <textarea rows="{{b.rows}}" value="{{b.script}}" style="width: 100%; box-sizing: border-box; resize: none; background: #151514; border: 1px solid #262523; border-radius: 12px; padding: 12px 14px; color: #e9e6e0; font: 15px/1.6 'Space Grotesk', sans-serif; outline: none;"></textarea>
+                </label>
+              </div>
+            </div>
+          </article>
+        </sc-for>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; padding-top: 18px; border-top: 1px dotted #3a3936;">
+          <div style="flex: 1 1 300px; min-width: 0;">
+            <label for="co-desc" style="display: flex; gap: 10px; align-items: baseline; font: 400 11px/1 'Space Mono', monospace; letter-spacing: .1em; color: #9d988f; margin-bottom: 8px;">DESCRIPTION <span style="color: #e5562f;">● MISSING</span></label>
+            <textarea id="co-desc" rows="3" placeholder="A sentence or two for the Discord post…" style="width: 100%; box-sizing: border-box; resize: none; background: #151514; border: 1px solid #262523; border-radius: 12px; padding: 12px 14px; color: #e9e6e0; font: 14px/1.55 'Space Grotesk', sans-serif; outline: none;"></textarea>
+          </div>
+          <div style="flex: 1 1 300px; min-width: 0;">
+            <label for="co-notes" style="display: block; font: 400 11px/1 'Space Mono', monospace; letter-spacing: .1em; color: #9d988f; margin-bottom: 8px;">NOTES</label>
+            <textarea id="co-notes" rows="3" placeholder="Ideas, alternates, reminders…" style="width: 100%; box-sizing: border-box; resize: none; background: #151514; border: 1px solid #262523; border-radius: 12px; padding: 12px 14px; color: #e9e6e0; font: 14px/1.55 'Space Grotesk', sans-serif; outline: none;"></textarea>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1740}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const B = '/_blob/';
+    const prompts = ['Origin','Shadow','Feast','Clockwork','Trickery','Harvest','Tide','Relic','Swarm','Gambit','Ember','Mirror','Hollow','Wander','Rot','Crown','Echo','Forge','Chaos','Tether','Solstice','Hoard','Whisper','Gift','Revel','Rebound','Venom','Mimic','Tempest','Legacy','Reset'];
+    const st = ['published','published','ready','recorded'];
+    const dots = {published: '#a48fd6', recorded: '#3fbf6f', ready: '#e9e6e0', idea: '#3a3936'};
+    const labels = {published: 'Published', recorded: 'Recorded', ready: 'Ready to record', idea: 'Idea'};
+    const days = prompts.map((p, i) => {
+      const n = i + 1, mine = n % 2 === 1, sel = n === 4, today = n === 3, s = st[i] || 'idea';
+      return {
+        n: String(n).padStart(2, '0'), p,
+        numColor: today ? '#e5562f' : (mine ? '#e9e6e0' : '#8a857e'),
+        textColor: mine || sel ? '#e9e6e0' : '#b5b0a8',
+        weight: sel ? 600 : 400,
+        bg: sel ? '#24231f' : 'transparent',
+        dot: dots[s], glow: s === 'idea' ? 'none' : '0 0 5px ' + dots[s], statusLabel: labels[s]
+      };
+    });
+    const c = (id, name, used) => ({src: B + id, name, used: used || ''});
+    const beats = [
+      {ix: '01', name: 'Title', count: '', time: '2.4 s', hasCards: false, rows: 1, cards: [],
+       script: 'Today is Day 4 and the prompt is Clockwork.'},
+      {ix: '02', name: 'Commander', count: 'KARN', time: '9.8 s', hasCards: true, rows: 5,
+       cards: [c('6c037d79fed35c52e2a1be6647d2e5ea', 'Karn, Gilded Guardian')],
+       script: 'I can’t think “clockwork” and not think about my beloveds, the Kaladesh Gearhulks.\n\nKarn, Gilded Guardian gives us a solid theme to build around that can feature my favorite constructs.'},
+      {ix: '03', name: 'Gearhulks', count: '2 CARDS', time: '7.9 s', hasCards: true, rows: 5,
+       cards: [c('48945b35d7751d47ff9f15c35243ff09', 'Noxious Gearhulk'), c('bc9f4a61ce812ebf087b11faea50c594', 'Riptide Gearhulk')],
+       script: 'While we’re obviosly playing the Kaladesh gearhulks. We’ll also be playing the Aetherdrift gearhulks, which synergize more nicely with our commander by being multi-colored.'},
+      {ix: '04', name: 'Small, multicolored', count: '3 CARDS', time: '8.1 s', hasCards: true, rows: 5,
+       cards: [c('918e8262ad23c416f00286c2c1eb20e5', 'Baleful Strix'), c('db706f924151563bd6a45f4cca4a38aa', 'Enthusiastic Mechanaut'), c('4cd55508fde4e9d59851ab97c02159c3', 'Mendicant Core, Guidelight')],
+       script: 'We’ll also lean even further into our commander’s draw ability with small, multi-colored artifacts like Baleful Strix, Enthusiast Mechanaut and Mendicant Core Guidelight'},
+      {ix: '05', name: 'Flicker', count: '3 CARDS', time: '7.3 s', hasCards: true, rows: 5,
+       cards: [c('5f3fac598119f9bf958e66497ef022fd', 'Ephemerate', 'USED 25·D27 +1'), c('aa4943474b7cfa5d019ad87a236689d9', 'Ghostly Flicker', 'USED 24·D20'), c('3755229622cc28046c5fbf4b3160476f', 'Conjurer’s Closet', 'USED 24·D20')],
+       script: 'Flicker effects, like ephemerate, ghostly flicker and conjurer’s closet will let us take advantage of our gearhulks’ and commander’s ETBs.'},
+      {ix: '06', name: 'Finishers', count: '2 CARDS', time: '7.1 s', hasCards: true, rows: 5,
+       cards: [c('9dad43310f9a6b0593e309d27077a0fc', 'Cyberdrive Awakener'), c('fc64dba5a337824e0a95c23a69ee4b7c', 'Tezzeret, Master of the Bridge')],
+       script: 'Lastly, Cyberdrive Awakener and Tezzeret Master of the bridge will help us finish a game by either flying over our opponents, or draining their life-totals.'}
+    ].map((b, i) => ({...b, ixColor: i === 4 ? '#e5562f' : '#5e5a55'}));
+    return {days, beats};
+  }
+}
+</script>
+</body>
+</html>

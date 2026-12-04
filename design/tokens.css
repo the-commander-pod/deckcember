@@ -1,0 +1,77 @@
+/* Deckcember · Control Room design tokens.
+   Drop-in replacement for the "Midnight Vault" :root block at the top of index.html.
+   Values match design/DESIGN-SPEC.md and the Components board. */
+:root {
+  color-scheme: dark;
+
+  /* Surfaces, darkest to lightest */
+  --ink: #0d0c0b;          /* app background, behind the sidebar and panel */
+  --well-deep: #080807;    /* segmented controls, year selector */
+  --bar: #0c0b0a;          /* search bar, stage switch track */
+  --well: #0f0e0d;         /* text fields and text areas */
+  --panel: #161513;        /* the inset main panel */
+  --card: #1b1917;         /* beat cards, rail sections, modals, side sheets */
+  --raised: #1f1d1b;       /* secondary buttons, popovers */
+  --hover: #24211f;        /* hover rows, toasts */
+  --selected: #2a2724;     /* selected segment, current day, active stage */
+
+  /* Lines */
+  --line-soft: #211f1d;    /* table row rules */
+  --line-panel: #232120;   /* panel border, header and footer rules */
+  --line: #262320;         /* card borders */
+  --line-field: #2a2724;   /* field borders */
+  --line-control: #2e2b28; /* button borders */
+  --line-strong: #34302c;  /* popover, modal and toast borders, dividers inside them */
+  --line-dashed: #3a3632;  /* dotted add slots, beat dividers in the waveform */
+  --focus: #8a857e;        /* focused field border; :focus-visible outline uses --text */
+
+  /* Text */
+  --text: #ecebe8;
+  --text-body: #dcd9d4;    /* long read-only text (archive scripts, post preview) */
+  --text-soft: #c9c5bf;    /* inactive stage tabs */
+  --dim: #a19d97;          /* secondary text, labels, icons */
+  --faint: #8a857e;        /* numbers, hints; also the not-mine day numbers */
+  --placeholder: #857f77;
+
+  /* Signal. Red is only for: today, recording/armed, what is missing or next, destructive. */
+  --red: #ff5a4e;
+  --red-fill: #e0453b;     /* Arm/Record/Pause fills, count-in chip */
+  --red-text: #ff8a80;     /* destructive buttons, missing-field links */
+  --green: #5fb381;        /* done, saved, success */
+  --amber: #e0a35a;        /* warning */
+
+  /* Day status */
+  --st-idea: #3a3632;
+  --st-drafting: #e0a35a;
+  --st-ready: #7fb0cf;
+  --st-recorded: #5fb381;
+  --st-published: #a48fd6;
+
+  /* Type */
+  --font-ui: Geist, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --font-read: "Atkinson Hyperlegible", Geist, sans-serif;   /* teleprompter only */
+  /* sizes: 26 page title · 17 section/modal title · 15 beat and card titles · 14 body and fields · 13 small · 12 mono labels · 11 keycaps */
+
+  /* Radius */
+  --r-key: 5px;      /* keycaps, ⌘K hint */
+  --r-ctl: 6px;      /* small buttons, segments, icon buttons */
+  --r-field: 8px;    /* fields, buttons, segmented tracks */
+  --r-bar: 10px;     /* search bar, stage switch, waveform */
+  --r-card: 12px;    /* beat cards, rail sections, popovers */
+  --r-panel: 14px;   /* the inset main panel */
+  --r-modal: 16px;   /* modals and dialogs */
+
+  /* Control heights: 28 · 32 · 36 · 40 (recording buttons) · 42 (search bar) */
+  --h-sm: 28px; --h-md: 32px; --h-lg: 36px; --h-xl: 40px;
+
+  /* Layout */
+  --side: 264px;          /* sidebar max width (min 220) */
+  --rail: 340px;          /* right rail max width (min 260) */
+  --panel-gap: 8px;       /* margin around the inset panel */
+  --sheet: 520px;         /* side sheet width */
+
+  --shadow-pop: 0 24px 50px -16px rgba(0,0,0,.95);
+  --shadow-modal: 0 30px 70px -20px rgba(0,0,0,.95);
+  --scrim: rgba(0,0,0,.6);
+}

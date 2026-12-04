@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Deckcember logo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1100px; box-sizing: border-box; background: #0d0c0b; color: #ecebe8; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; padding: 48px 56px 56px; display: flex; flex-direction: column; gap: 24px;">
+  <header style="display: flex; align-items: baseline; justify-content: space-between;">
+    <div>
+      <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; letter-spacing: .04em;">DECKCEMBER · MARK · FINAL</div>
+      <h1 style="margin: 8px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em;">Card and record dot</h1>
+    </div>
+    <p style="margin: 0; max-width: 520px; font-size: 13px; color: #a19d97;">A card with the record light in the middle: the deck and the recording, nothing else. The red is the same red as today and on air in the app.</p>
+  </header>
+
+  <section style="display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 16px;">
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 16px; height: 420px; display: grid; place-items: center;"><dc-import name="MonthMark" variant="dot" size="300" hint-size="218px,300px"></dc-import></div>
+    <div style="background: #ecebe8; border-radius: 16px; height: 420px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;"><dc-import name="MonthMark" variant="dot" size="220" fg="#161513" hint-size="160px,220px"></dc-import><span style="font-size: 12px; color: #4f4b45;">On light</span></div>
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 16px; height: 420px; padding: 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; font-size: 13px; color: #c9c5bf;">
+      <h2 style="margin: 0 0 4px; font-size: 15px; font-weight: 600; color: #ecebe8;">Construction</h2>
+      <div>Card 56 × 80 with 7 corner radius, about a real card’s proportions.</div>
+      <div>Outline is 4.5 units at large sizes and 7 at 32px and below, so it stays at least 1.5px on screen.</div>
+      <div>Dot is 24 units across, centred.</div>
+      <div>Dot <span style="font-family: 'Geist Mono', monospace;">#ff5a4e</span> · card <span style="font-family: 'Geist Mono', monospace;">#ecebe8</span> on dark, <span style="font-family: 'Geist Mono', monospace;">#161513</span> on light.</div>
+      <div>One colour use: keep the dot, drop the red.</div>
+      <div style="margin-top: auto; color: #a19d97;">One component, MonthMark with variant dot. Its other variants are kept on the canvas as the exploration.</div>
+    </div>
+  </section>
+
+  <section style="background: #161513; border: 1px solid #232120; border-radius: 16px; padding: 24px 32px; display: flex; flex-direction: column; gap: 16px;">
+    <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Sizes</h2>
+    <div style="display: flex; align-items: flex-end; gap: 44px;"><div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><dc-import name="MonthMark" variant="dot" size="160" hint-size="116px,160px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;">160px</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><dc-import name="MonthMark" variant="dot" size="96" hint-size="70px,96px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;">96px</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><dc-import name="MonthMark" variant="dot" size="64" hint-size="47px,64px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;">64px</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><dc-import name="MonthMark" variant="dot" size="40" hint-size="29px,40px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;">40px</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><dc-import name="MonthMark" variant="dot" size="24" hint-size="17px,24px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;">24px</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><dc-import name="MonthMark" variant="dot" size="18" hint-size="13px,18px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;">18px</span></div><div style="display: flex; flex-direction: column; align-items: center; gap: 10px;"><dc-import name="MonthMark" variant="dot" size="16" hint-size="12px,16px"></dc-import><span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;">16px</span></div></div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Sidebar</h2>
+      <div style="background: #0d0c0b; border-radius: 12px; padding: 16px 12px; width: 248px; box-sizing: border-box;">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 0 10px;"><dc-import name="MonthMark" variant="dot" size="18" hint-size="13px,18px"></dc-import><span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">Deckcember</span></div>
+      </div>
+    </div>
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">App icon and favicon</h2>
+      <div style="display: flex; align-items: flex-end; gap: 24px;">
+        <div style="width: 120px; height: 120px; border-radius: 27px; background: #161513; border: 1px solid #34302c; display: grid; place-items: center;"><dc-import name="MonthMark" variant="dot" size="76" hint-size="55px,76px"></dc-import></div>
+        <div style="width: 64px; height: 64px; border-radius: 14px; background: #161513; border: 1px solid #34302c; display: grid; place-items: center;"><dc-import name="MonthMark" variant="dot" size="40" hint-size="29px,40px"></dc-import></div>
+        <div style="display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 8px 8px 0 0; background: #24211f; font-size: 12px;"><dc-import name="MonthMark" variant="dot" size="16" hint-size="12px,16px"></dc-import>Deckcember</div>
+      </div>
+    </div>
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Lockup</h2>
+      <div style="display: flex; align-items: center; gap: 16px; padding: 12px 0;"><dc-import name="MonthMark" variant="dot" size="64" hint-size="47px,64px"></dc-import><div style="font-size: 34px; font-weight: 600; letter-spacing: -0.03em; line-height: 1;">Deckcember</div></div>
+      <p style="margin: 0; font-size: 12px; color: #a19d97;">Mark height is about twice the wordmark’s cap height. Leave half a mark’s width clear around it.</p>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

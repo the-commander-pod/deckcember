@@ -6,29 +6,42 @@
 <meta name="color-scheme" content="dark">
 <title>Deckcember</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<link rel="icon" href="design/logo/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="design/logo/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="design/logo/apple-touch-icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
-/* ---------- tokens ---------- */
+/* ---------- tokens: Control Room (design/tokens.css, spec in design/DESIGN-SPEC.md) ---------- */
 :root{
-  /* Midnight Vault: a warm, late-night studio — candlelit brass on deep ink */
-  --ink:#0e0d12; --surface:#16141c; --raised:#1e1b26; --hover:#26222f; --line:#2e2a38;
-  --text:#efe9dd; --dim:#a49c8c; --faint:#948da0;
-  --accent:#d9a441; --accent-hi:#f2ce7e; --accent-ink:#1c1405;
-  --red:#e5484d; --red-fill:#c9363b; --red-text:#ff6b70; --line-strong:#5f596d; --st-idea:#6f6880; --st-drafting:#d9a441; --st-ready:#7fb4d6; --st-recorded:#4fa37a; --st-published:#a98bd9;
-  --r-panel:12px; --r-ctl:6px; --r-modal:16px;
-  /* type: 40 display · 20 title · 15 section · 14 body · 13 small · 12 mono and labels. space: 4 8 12 16 24 32 48 */
-  --font-ui:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-  --font-display:Fraunces,Georgia,serif; --font-mono:"JetBrains Mono",ui-monospace,Menlo,monospace; --font-read:"Atkinson Hyperlegible",Inter,sans-serif;
-  --shadow-card:0 12px 30px -12px rgba(0,0,0,.8);
-  --side:284px; --tile:148px;
+  color-scheme:dark;
+  /* surfaces, darkest to lightest */
+  --ink:#0d0c0b; --well-deep:#080807; --bar:#0c0b0a; --well:#0f0e0d; --panel:#161513; --card:#1b1917; --raised:#1f1d1b; --hover:#24211f; --selected:#2a2724;
+  /* lines */
+  --line-soft:#211f1d; --line-panel:#232120; --line:#262320; --line-field:#2a2724; --line-control:#2e2b28; --line-strong:#34302c; --line-dashed:#3a3632; --focus:#8a857e;
+  /* text */
+  --text:#ecebe8; --text-body:#dcd9d4; --text-soft:#c9c5bf; --dim:#a19d97; --faint:#8a857e; --placeholder:#857f77;
+  /* signal: red only for today, armed/recording, what's missing or next, and destructive actions */
+  --red:#ff5a4e; --red-fill:#e0453b; --red-text:#ff8a80; --green:#5fb381; --amber:#e0a35a;
+  --st-idea:#3a3632; --st-drafting:#e0a35a; --st-ready:#7fb0cf; --st-recorded:#5fb381; --st-published:#a48fd6;
+  /* type: 26 page title · 17 section/modal title · 15 beat and card titles · 14 body · 13 small · 12 mono labels · 11 keycaps */
+  --font-ui:Geist,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --font-mono:"Geist Mono","JetBrains Mono",ui-monospace,Menlo,monospace;
+  --font-read:"Atkinson Hyperlegible",Geist,sans-serif;   /* teleprompter only */
+  --r-key:5px; --r-ctl:6px; --r-field:8px; --r-bar:10px; --r-card:12px; --r-panel:14px; --r-modal:16px;
+  --h-sm:28px; --h-md:32px; --h-lg:36px; --h-xl:40px;
+  --side:264px; --rail:340px; --panel-gap:8px; --sheet:520px;
+  --shadow-pop:0 24px 50px -16px rgba(0,0,0,.95); --shadow-modal:0 30px 70px -20px rgba(0,0,0,.95); --scrim:rgba(0,0,0,.6);
+  /* older names still used by screens that haven't been restyled yet (Build, Record, Export, Admin: later stages) */
+  --surface:var(--card); --accent:var(--text); --accent-hi:var(--text); --accent-ink:var(--ink);
+  --shadow-card:0 6px 16px -8px rgba(0,0,0,.9); --tile:148px;
 }
 *{box-sizing:border-box}
 /* The app is always dark: tell the browser, so native scrollbars, menus and pickers match even when the OS is in light mode. */
-:root{color-scheme:dark;scrollbar-color:#3a3546 transparent}
+:root{scrollbar-color:#34302c transparent}
 *{scrollbar-width:thin}
 ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
-::-webkit-scrollbar-thumb{background:#3a3546;border-radius:12px;border:3px solid transparent;background-clip:padding-box}
-::-webkit-scrollbar-thumb:hover{background-color:#524b61}
+::-webkit-scrollbar-thumb{background:#34302c;border-radius:12px;border:3px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background-color:#4a4540}
 ::-webkit-scrollbar-corner{background:transparent}
 [hidden]{display:none !important}
 html,body{margin:0;height:100%;background:var(--ink);color:var(--text);font:14px/1.45 var(--font-ui);-webkit-font-smoothing:antialiased}
@@ -43,7 +56,7 @@ button.icon{padding:5px;background:transparent;border-color:transparent;color:va
 button.icon:hover{color:var(--text);background:var(--raised)}
 button:disabled{opacity:.4;cursor:default}
 input,select,textarea{background:var(--raised);border:1px solid var(--line-strong);border-radius:var(--r-ctl);padding:7px 10px;outline:none}
-input:hover,textarea:hover,select:hover{border-color:#7a7389}
+input:hover,textarea:hover,select:hover{border-color:var(--line-control)}
 input:focus,select:focus,textarea:focus{border-color:var(--accent)}
 textarea{width:100%;resize:vertical;line-height:1.55;display:block}
 ::placeholder{color:var(--faint);opacity:1}
@@ -57,74 +70,105 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .hint{font-size:12px;color:var(--dim)}
 .eyebrow{font:500 12px/1 var(--font-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--dim)}   /* only the page kicker ("Day 01 · December 2026") */
 .label{font:600 13px/1.3 var(--font-ui);color:var(--dim)}
-.admnav{position:sticky;top:0;z-index:4;display:flex;gap:2px;flex-wrap:wrap;margin:-10px 0 16px;padding:8px 0;background:rgba(14,13,18,.92);backdrop-filter:blur(8px)}
+.admnav{position:sticky;top:0;z-index:4;display:flex;gap:2px;flex-wrap:wrap;margin:-10px 0 16px;padding:8px 0;background:rgba(13,12,11,.92);backdrop-filter:blur(8px)}
 .admnav button{font-size:13px}
 .admin .beat{scroll-margin-top:64px}
 .tokrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;flex:1}
 button.tok{font:500 12px/1 var(--font-mono);padding:5px 7px;color:var(--accent-hi);background:transparent}   /* a group's name inside a section */
-.warn{color:var(--accent)}
+.warn{color:var(--amber)}
 
-/* ---------- shell ---------- */
-#app{display:grid;grid-template-columns:var(--side) 1fr;grid-template-rows:48px 1fr;height:100vh}
-#app.noside{grid-template-columns:0 1fr}
+/* ---------- shell: sidebar, inset panel, header (spec §3–4) ---------- */
+#app{display:grid;grid-template-columns:clamp(220px,22vw,var(--side)) minmax(0,1fr);height:100vh;height:100dvh}
+#app.noside{grid-template-columns:0 minmax(0,1fr)}
 #app.noside aside{display:none}
-header.top{grid-column:1/3;display:flex;align-items:center;gap:6px;padding:0 12px 0 18px;border-bottom:1px solid var(--line);background:var(--surface)}
-.brand{font:600 20px/1 var(--font-display);letter-spacing:0}
-.yearpick{font:600 15px/1 var(--font-display);color:var(--dim);background:transparent;border:none;padding:4px 6px;margin:0 auto 0 2px;cursor:pointer;border-radius:6px}
-.yearpick:has(+ .archbadge:not([hidden])){margin-right:0}
-.archbadge{margin:0 auto 0 6px;font:600 12px/1 var(--font-ui);color:var(--dim);border:1px solid var(--line-strong);border-radius:99px;padding:4px 9px}
-.yearpick:hover{color:var(--text);background:var(--raised)}
-.sync{background:transparent;border-color:transparent;color:var(--dim);font-size:12px;padding:5px 9px}
-.sync:hover{background:var(--raised);color:var(--text)}
-.sync .led{width:7px;height:7px;border-radius:50%;background:var(--st-recorded)}
-.sync.busy .led{background:var(--accent)} .sync.err .led{background:var(--red)} .sync.err{color:var(--red)}
-#adminBtn.on{color:var(--accent)}
+#app.noside main{margin-left:var(--panel-gap)}
 
-aside{border-right:1px solid var(--line);overflow:hidden auto;background:var(--surface)}
-.side-h{position:sticky;top:0;z-index:2;background:var(--surface);padding:14px 12px 13px;border-bottom:1px solid var(--line)}
-.filters{display:flex;gap:6px;flex-wrap:wrap}
-.chip{font-size:13px;padding:5px 11px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--dim)}
-.chip:hover{background:var(--raised);color:var(--text)}
-.chip.on{background:var(--text);color:var(--ink);border-color:var(--text)}
-.day{display:grid;grid-template-columns:24px 28px 1fr auto;align-items:center;column-gap:8px;height:54px;padding:0 12px 0 8px;cursor:pointer;border-left:2px solid transparent}
-.day:hover{background:var(--raised)}
-.day.sel{background:var(--hover);border-left-color:var(--accent)}
-.day .n{font:500 13px/1 var(--font-mono);color:var(--dim);text-align:right}
-.day .av{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--raised);box-shadow:0 0 0 2px var(--surface),0 0 0 3.5px var(--ring,var(--st-idea));overflow:hidden}
-.day .av img{width:100%;height:100%;object-fit:cover}
-.day .av .dotonly{width:8px;height:8px;border-radius:50%;background:var(--ring,var(--st-idea))}
-.day .txt{min-width:0}
-.day .p{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.day .c{font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px/1 var(--font-ui);background:var(--raised);color:var(--dim)}
+aside{display:flex;flex-direction:column;gap:14px;padding:14px 12px 12px;min-height:0;min-width:0;background:var(--ink)}
+.side-logo{display:flex;align-items:center;gap:10px;padding:4px 10px 0;font:600 18px/1 var(--font-ui);letter-spacing:-.02em}
+.side-logo svg{width:13px;height:18px;flex:none}
+.side-ctl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.yearsel{display:flex;align-items:center;justify-content:space-between;height:32px;background:var(--well-deep);border:1px solid var(--line);border-radius:var(--r-field);padding:2px}
+.yearsel button{width:26px;height:26px;padding:0;justify-content:center;border:0;border-radius:var(--r-ctl);background:none;color:var(--dim)}
+.yearsel button:hover:not(:disabled){background:var(--selected);color:var(--text)}
+.yearsel button:disabled{opacity:1;color:#4a4642}
+.yearsel button svg.i{width:12px;height:12px}
+.yearsel .y{font:500 13px/1 var(--font-mono);color:var(--text)}
+.segs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;height:32px;background:var(--well-deep);border:1px solid var(--line);border-radius:var(--r-field);padding:2px}
+.segs button{justify-content:center;padding:0 8px;border:0;border-radius:var(--r-ctl);background:none;color:var(--dim);font:500 13px/1 var(--font-ui)}
+.segs button:hover{background:none;color:var(--text)}
+.segs button[aria-pressed=true]{background:var(--selected);color:var(--text)}
+.segs button:disabled{opacity:.45}
+
+#days{display:flex;flex-direction:column;gap:1px;flex:1;min-height:0;overflow:hidden auto;margin:0 -4px;padding:0 4px}
+.day{display:grid;grid-template-columns:16px 22px minmax(0,1fr) 6px;align-items:center;column-gap:10px;flex:none;height:34px;padding:0 10px;border-radius:7px;cursor:pointer;color:var(--text)}
+.day:hover{background:#1d1b19}
+.day.sel{background:var(--hover);box-shadow:inset 0 0 0 1px var(--line-strong)}
+.day .n{font:500 12px/1 var(--font-mono);color:var(--faint)}
+.day.mine .n{color:var(--text)}
+.day.today .n{color:var(--red)}
+.day .av{width:22px;height:22px;border-radius:50%;overflow:hidden;display:block}
+.day .av img{width:100%;height:100%;object-fit:cover;display:block}
+.day .av.empty{border:1px dashed var(--line-dashed)}
+.day .txt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:500}
+.day.sel .txt{font-weight:600}
+.day .txt .c{color:var(--faint);font-weight:400}
+.day .sd{width:6px;height:6px;border-radius:50%;background:var(--ring,var(--st-idea))}
 .st-idea{--ring:var(--st-idea)} .st-drafting{--ring:var(--st-drafting)} .st-ready{--ring:var(--st-ready)} .st-recorded{--ring:var(--st-recorded)} .st-published{--ring:var(--st-published)}
-.muted-status .day .av{--ring:var(--line)}
+.muted-status .day .sd{--ring:var(--line-dashed)}
+.side-empty{padding:8px 10px;font-size:13px;color:var(--faint)}
 
-main{overflow:auto;position:relative;grid-column:2;grid-row:2}
-.wrap{max-width:1160px;margin:0 auto;padding:32px 32px 120px}
+.side-foot{display:flex;align-items:center;gap:4px;padding:10px 4px 0 10px;border-top:1px solid var(--line-soft)}
+.side-foot button{border:0;background:none;color:var(--dim);border-radius:var(--r-ctl)}
+.side-foot button:hover{background:var(--raised);color:var(--text)}
+.side-foot #adminBtn{font:500 12px/1 var(--font-ui);padding:7px 8px}
+.side-foot #adminBtn.on{color:var(--text);background:var(--selected)}
+.side-foot #settingsBtn{padding:6px}
+.sync{gap:7px;font-size:12px;padding:5px 6px 5px 0;min-width:0}
+.sync:hover{background:none !important}
+.sync .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync .led{width:6px;height:6px;border-radius:50%;flex:none;background:var(--green)}
+.sync.busy .led{background:var(--dim)} .sync.err .led{background:var(--red)} .sync.err{color:var(--red-text)}
 
-/* ---------- brew header ---------- */
-.bhead{position:relative;margin:-32px -32px 0;padding:30px 32px 0;overflow:hidden}
-.bhead .art{position:absolute;inset:0;background-size:cover;background-position:center 30%;filter:blur(22px) brightness(.7) saturate(1.2);transform:scale(1.15);opacity:0;transition:opacity .4s}
-.bhead .art.on{opacity:1}
-.bhead::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(14,13,18,.15) 0%,rgba(14,13,18,.55) 55%,var(--ink) 100%);pointer-events:none}
-.bhead > .in{position:relative;z-index:1}
-.ptitle{font:600 40px/1.1 var(--font-display);margin:8px 0 10px;letter-spacing:-.4px;font-variation-settings:"opsz" 96}
-.bmeta{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--dim)}
-.bmeta .sep{width:3px;height:3px;border-radius:50%;background:var(--faint)}
-.bmeta .host{color:var(--text);font-weight:600}
-.spill{position:relative;display:inline-flex;align-items:center;gap:7px;padding:3px 10px 3px 9px;border-radius:99px;background:var(--raised);color:var(--text);font-size:13px}
-.spill .d{width:7px;height:7px;border-radius:50%;background:var(--ring)}
-.spill{cursor:help}
-.todaytag{color:var(--accent-hi);position:relative} .todaytag::after{content:"";position:absolute;left:0;right:0;bottom:-4px;height:2px;border-radius:2px;background:var(--accent)}
-.spill.static{background:transparent;padding-left:0}
-.count{font:500 12px/1 var(--font-mono);padding:5px 9px;border-radius:99px;background:var(--raised);color:var(--dim)}
-.count.ok{color:var(--st-recorded)}
+main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;min-width:0;overflow:auto;position:relative;
+  background:var(--panel);border:1px solid var(--line-panel);border-radius:var(--r-panel);box-shadow:0 1px 0 rgba(255,255,255,.03) inset}
+.wrap{padding:24px 28px 120px}
+.brew .wrap{max-width:none}
+.admin.wrap{max-width:1160px;margin:0 auto;padding:32px 32px 120px}
+
+/* the header, the same on Build, Record and Export */
+.bhead{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;padding:20px 28px 18px;border-bottom:1px solid var(--line-panel)}
+.bhead .who-l{display:flex;align-items:center;gap:14px;min-width:0}
+.bhead .thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;display:block;flex:none;background:var(--card)}
+.bhead .thumb.empty{border:1px dashed var(--line-dashed);background:none}
+.bhead .eyebrow{letter-spacing:.02em}
+.bhead .eyebrow .host{color:var(--text)}
+.menubtn{display:none !important;width:36px;height:36px;justify-content:center;flex:none;border:1px solid var(--line-field) !important;background:var(--card) !important;border-radius:var(--r-field)}
+.menubtn:hover{color:var(--text)}
+.ptitle{font:600 26px/1.1 var(--font-ui);letter-spacing:-.02em;margin:6px 0 0;overflow-wrap:anywhere}
+.stages{display:flex;align-items:center;margin-left:auto;background:var(--bar);border:1px solid var(--line);border-radius:var(--r-bar);padding:3px}
+.stages button{gap:8px;padding:7px 14px 7px 11px;border:0;border-radius:7px;background:none;color:var(--text-soft);font:500 13px/1.2 var(--font-ui)}
+.stages button:hover{background:var(--raised);color:var(--text)}
+.stages button[aria-current=page]{background:var(--selected);color:var(--text)}
+.stages .mk{width:14px;height:14px;flex:none;display:grid;place-items:center}
+.stages .mk svg{width:14px;height:14px;stroke:var(--green);fill:none;stroke-width:1.8}
+.stages .mk.next::before{content:"";width:8px;height:8px;border-radius:50%;border:1.5px solid var(--red);box-sizing:border-box}
+.stages .mk:empty:not(.next){display:none}
 .lock{display:inline-flex;align-items:center;gap:5px;color:var(--dim)}
-.tabs{display:flex;gap:2px;margin:22px 0 22px;border-bottom:1px solid var(--line);position:relative;z-index:1}
-.tabs button{border:none;background:none;border-bottom:2px solid transparent;border-radius:0;padding:9px 14px;color:var(--dim);font-weight:600}
-.tabs button:hover{color:var(--text);background:none}
-.tabs button.on{color:var(--text);border-bottom-color:var(--accent)}
+
+/* past years: a strip under the header */
+.archstrip{display:flex;align-items:center;gap:12px;padding:10px 28px;background:var(--card);border-bottom:1px solid var(--line-panel);font-size:13px;color:var(--text-soft)}
+.archstrip b{color:var(--text);font-weight:600}
+.archstrip .lockic{color:var(--dim);display:inline-flex}
+.archstrip button{margin-left:auto;flex:none;height:var(--h-md);font-size:13px;font-weight:500;border-color:var(--line-control)}
+
+/* Record keeps the panel and the header; the day list folds away behind "Show days" */
+.recshell{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.recshell::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:6;transition:box-shadow .2s}
+.recshell:has(.stage.armed)::after{box-shadow:inset 0 2px 0 var(--red)}
+.recshell:has(.stage.live)::after{box-shadow:inset 0 0 0 2px var(--red),inset 0 0 70px rgba(255,90,78,.12)}
+.recshell > .bhead{transition:opacity .2s}
+.recshell:has(.stage.live,.stage.count) > .bhead,.recshell:has(.stage.live,.stage.count) .sizebar{opacity:.35;pointer-events:none}
+#app.staged .menubtn{display:inline-flex !important;width:34px;height:34px}
 
 /* ---------- build ---------- */
 .beat{background:linear-gradient(180deg,rgba(255,255,255,.012),transparent),var(--surface);border-radius:var(--r-panel);padding:16px 20px;margin-bottom:12px}
@@ -141,7 +185,7 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .beat textarea.desc{min-height:52px;max-width:860px}
 
 .tiles{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;padding:10px;margin:-10px;border-radius:var(--r-panel);border:1px dashed transparent;min-height:60px}
-.tiles.over{border-color:var(--accent);background:rgba(224,162,58,.05)}
+.tiles.over{border-color:var(--accent);background:rgba(236,235,232,.05)}
 .tile{width:var(--tile);position:relative;cursor:grab;flex:none}
 .tile .face{position:relative;border-radius:4.8%/3.45%;overflow:hidden;box-shadow:var(--shadow-card);transition:transform .15s}
 .tile:hover .face{transform:translateY(-2px)}
@@ -152,8 +196,8 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .tile .acts button{width:28px;height:28px;padding:0;justify-content:center;background:rgba(30,30,34,.9);border:none;color:#ddd}
 .tile .txt .unm{font-size:12px;color:var(--faint)}
 .tile .acts button:hover{background:var(--accent);color:var(--accent-ink)}
-.tile .rep{margin-top:7px;text-align:center;font:500 12px/1.2 var(--font-mono);color:var(--st-ready);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}
-.tile .rep.cmd{color:var(--accent)}
+.tile .rep{margin-top:7px;text-align:center;font:500 11px/1.2 var(--font-mono);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:help}
+.tile .rep.cmd{color:var(--amber)}
 .tile.drop-before::before{content:"";position:absolute;left:-8px;top:0;height:calc(var(--tile)*1.393);width:3px;border-radius:6px;background:var(--accent)}
 .tiles.drop-end::after{content:"";width:3px;height:calc(var(--tile)*1.393);border-radius:6px;background:var(--accent)}
 .tile.dragging{opacity:.35}
@@ -161,7 +205,7 @@ main{overflow:auto;position:relative;grid-column:2;grid-row:2}
 .cardpreview img{width:100%;display:block;border-radius:4.8%/3.45%;box-shadow:0 24px 60px -14px rgba(0,0,0,.85)}
 @keyframes pv{from{opacity:0;transform:scale(.97)}}
 .slot{position:relative;width:var(--tile);aspect-ratio:488/680;flex:none;border-radius:4.8%/3.45%;border:1.5px dashed var(--line-strong);color:var(--faint);cursor:pointer;outline:none;transition:border-color .15s,color .15s,background .15s}
-.slot:hover,.slot:focus-visible,.slot.open,.tiles.over .slot{border-color:var(--accent);color:var(--accent-hi);background:rgba(217,164,65,.05)}
+.slot:hover,.slot:focus-visible,.slot.open,.tiles.over .slot{border-color:var(--accent);color:var(--accent-hi);background:rgba(236,235,232,.05)}
 .slot-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:12px;font-weight:500;text-align:center;padding:8px}
 .slot-in svg.i{width:22px;height:22px}
 .slot-pop{position:absolute;top:calc(100% + 8px);left:0;width:300px;z-index:30;background:var(--raised);border:1px solid var(--line);border-radius:12px;padding:8px;box-shadow:0 18px 40px -10px rgba(0,0,0,.75);cursor:default;color:var(--text);font-weight:400}
@@ -183,21 +227,13 @@ details.notes[open] summary{margin-bottom:10px}
 .ro .plain.empty{color:var(--faint);font-style:italic}
 
 /* ---------- record (stage) ---------- */
-#app.staged{grid-template-columns:1fr;grid-template-rows:1fr}
-#app.staged header.top,#app.staged aside{display:none}
-#app.staged main{grid-column:1;grid-row:1;overflow:hidden}
-.stage{position:relative;height:100%;display:grid;grid-template-rows:56px 1fr auto;background:var(--ink);transition:box-shadow .2s}
-.stage.armed{box-shadow:inset 0 2px 0 var(--red)}
-.stage.live{box-shadow:inset 0 0 0 2px var(--red),inset 0 0 60px rgba(229,72,77,.10)}
-.stage-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 16px 0 24px;border-bottom:1px solid var(--line)}
-.st-l{display:flex;align-items:baseline;gap:12px;min-width:0}
-.st-title{font:600 20px/1.2 var(--font-display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.st-r{display:flex;align-items:center;gap:14px;justify-content:flex-end}
-.est{font:500 12px/1 var(--font-mono);color:var(--dim)} .est.long{color:var(--accent)}
-.modetag{font:600 12px/1 var(--font-mono);letter-spacing:.08em;padding:5px 9px;border-radius:99px}
-.modetag:empty{display:none}
-.modetag.armed,.modetag.count{color:var(--red);border:1px solid rgba(229,72,77,.5)}
-.modetag.rec{color:#fff;background:var(--red-fill);animation:pulse 1.6s ease-in-out infinite}
+.stage{position:relative;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;background:var(--panel)}
+/* text size floats at the top right of the teleprompter */
+.sizebar{position:absolute;top:14px;right:18px;z-index:4;display:flex;align-items:center;gap:4px;transition:opacity .2s}
+.sizebar .est{margin-right:8px}
+.sizebar button{height:28px;min-width:32px;padding:0 8px;justify-content:center;font:500 13px/1 var(--font-ui);color:var(--dim);background:var(--raised);border:1px solid var(--line-control);border-radius:var(--r-ctl)}
+.sizebar button:hover{color:var(--text)}
+.est{font:500 12px/1 var(--font-mono);color:var(--dim)} .est.long{color:var(--amber)}
 @keyframes pulse{50%{opacity:.6}}
 
 .stage-body{display:grid;grid-template-columns:1fr minmax(260px,32%);min-height:0}
@@ -206,7 +242,7 @@ details.notes[open] summary{margin-bottom:10px}
   -webkit-mask-image:linear-gradient(transparent 0,#000 18%,#000 72%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 18%,#000 72%,transparent 100%)}
 .readline{position:absolute;left:0;top:38%;width:4px;height:44px;margin-top:-2px;border-radius:0 2px 2px 0;background:var(--accent);opacity:.85;pointer-events:none}
 .cdchip{position:absolute;left:calc(8% - 64px);top:38%;margin-top:-6px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;
-  font:600 20px/1 var(--font-mono);color:#fff;background:var(--red-fill);box-shadow:0 0 0 6px rgba(229,72,77,.2);z-index:3}
+  font:600 20px/1 var(--font-mono);color:#fff;background:var(--red-fill);box-shadow:0 0 0 6px rgba(255,90,78,.2);z-index:3}
 .reel{padding:38vh 8% 70vh 8%;max-width:calc(30ch + 16%);font-family:var(--font-read)}
 .rbeat{padding:0 0 1.1em;cursor:pointer;opacity:.55;transition:opacity .25s}
 .rbeat.past{opacity:.2}
@@ -216,7 +252,7 @@ details.notes[open] summary{margin-bottom:10px}
 .rbeat .say{white-space:pre-wrap;line-height:1.35;max-width:30ch}
 .rbeat .say mark{background:none;color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-decoration-thickness:.08em;text-underline-offset:.18em}
 .rbeat .say.emptysay{color:var(--faint);font-style:italic}
-.rtitle{font:600 1.6em/1.05 var(--font-display);margin:0 0 .25em;letter-spacing:-.01em;font-variation-settings:"opsz" 144}
+.rtitle{font:600 1.6em/1.05 var(--font-ui);margin:0 0 .25em;letter-spacing:-.01em}
 .stage-cards{display:flex;align-items:center;justify-content:center;padding:24px;border-left:1px solid var(--line);min-height:0;overflow:hidden}
 .cards-in{display:grid;gap:12px;justify-content:center;align-content:center;opacity:0;transform:translateY(8px);transition:opacity .18s ease-out,transform .18s ease-out}
 .cards-in.on{opacity:1;transform:none}
@@ -235,7 +271,7 @@ details.notes[open] summary{margin-bottom:10px}
 .tmode{font:600 12px/1 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--dim);white-space:nowrap}
 .tmode.armed,.tmode.count,.tmode.rec{color:var(--red)} .tmode.play{color:var(--accent-hi)}
 .astatus{font-size:13px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;transition:opacity .6s}
-.astatus.fade{opacity:0} .astatus.base{color:var(--faint)} .astatus.warn{color:var(--accent);opacity:1} .astatus.success{color:var(--st-recorded)}
+.astatus.fade{opacity:0} .astatus.base{color:var(--faint)} .astatus.warn{color:var(--amber);opacity:1} .astatus.success{color:var(--st-recorded)}
 .astatus.bad.open{white-space:normal;overflow:visible}
 .linkbtn{background:none;border:none;padding:0;font-size:13px;color:var(--dim);text-decoration:underline;text-underline-offset:3px;cursor:pointer;flex:none} .linkbtn:hover{color:var(--text)}
 .astatus.bad{color:var(--red-text);opacity:1}
@@ -245,17 +281,17 @@ details.notes[open] summary{margin-bottom:10px}
 .tbar button.icon{width:32px;height:32px;padding:0;justify-content:center}
 .tcenter button.primary svg.i{width:15px;height:15px}
 .recbtn{background:var(--red-fill);border-color:transparent;color:#fff}
-.recbtn:hover{background:#f05a5f}
+.recbtn:hover{background:#ec5247}
 .recbtn .rd{width:10px;height:10px;border-radius:50%;background:#fff}
 .recbtn .pz{display:inline-flex;gap:3px} .recbtn .pz i{width:3px;height:11px;border-radius:1px;background:#fff}
-.lowchip{font:600 12px/1 var(--font-ui);color:var(--accent);border:1px solid rgba(217,164,65,.5);border-radius:99px;padding:5px 9px;margin-right:8px}
-.armbtn{background:transparent;border:1.5px solid rgba(229,72,77,.65);color:var(--text)}
-.armbtn:hover{background:rgba(229,72,77,.08);border-color:var(--red)}
+.lowchip{font:600 12px/1 var(--font-ui);color:var(--amber);border:1px solid rgba(224,163,90,.5);border-radius:99px;padding:5px 9px;margin-right:8px}
+.armbtn{background:transparent;border:1.5px solid rgba(255,90,78,.65);color:var(--text)}
+.armbtn:hover{background:rgba(255,90,78,.08);border-color:var(--red)}
 .armbtn .ring{width:10px;height:10px;border-radius:50%;border:2px solid var(--red)}
 .armbtn.solo{padding:0 20px}
 .tright{display:flex;align-items:center;gap:12px;justify-content:flex-end}
 .ttime{font:500 15px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--dim);min-width:118px;text-align:right}
-.ttime.read,.ttime.play{color:var(--accent-hi)} .ttime.rec{color:var(--red)} .ttime.over{color:var(--accent)}
+.ttime.read,.ttime.play{color:var(--accent-hi)} .ttime.rec{color:var(--red)} .ttime.over{color:var(--amber)}
 .meterbox{display:flex;align-items:center;gap:8px}
 .meter{position:relative;width:110px;height:8px;border-radius:6px;background:linear-gradient(90deg,#24412f 0 70%,#4a3d1f 70% 90%,#4a2224 90%);overflow:hidden}
 .meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#4fa37a 0 64px,#d9a441 64px 99px,#e5484d 99px)}
@@ -329,37 +365,37 @@ details.notes[open] summary{margin-bottom:10px}
 .shbar .ttime{min-width:0;text-align:left;font-size:13px}
 .shcues{max-height:290px;overflow:auto;border-top:1px solid var(--line)}
 .shrow{display:grid;grid-template-columns:26px minmax(0,1fr) 84px 74px 30px;align-items:center;gap:8px;padding:3px 2px;border-bottom:1px solid var(--raised);font-size:13px}
-.shrow.on{background:rgba(217,164,65,.08)}
+.shrow.on{background:rgba(236,235,232,.08)}
 .shrow .n{font:500 12px var(--font-mono);color:var(--dim);text-align:right}
 .shrow .lbl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:none;border:none;padding:4px 0;text-align:left;display:block;border-radius:6px}
 .shrow .lbl small{color:var(--dim);margin-right:6px}
 .shrow input{width:100%;padding:4px 6px;font:500 13px var(--font-mono);text-align:right}
 .how{font:500 12px/1 var(--font-mono);letter-spacing:.02em;text-transform:capitalize;color:var(--dim)}
-.how.heard{color:var(--st-recorded)} .how.moved{color:var(--accent)} .how.check{color:var(--red-text)}
+.how.heard{color:var(--st-recorded)} .how.moved{color:var(--amber)} .how.check{color:var(--red-text)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .shcheck{margin:8px 0 0;font-size:13px;line-height:1.45} 
 .shfoot{display:flex;gap:10px;align-items:center;margin-top:16px;flex-wrap:wrap}
 .shstatus{min-height:17px}
-.shsum.over{color:var(--accent)}
+.shsum.over{color:var(--amber)}
 .cliprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--raised)}
 .cliprow .cl{font-weight:600;width:56px}
 /* Export: the Short first, then Publish, then collapsed sections */
 .xwrap{max-width:1040px}
 .xcard{background:var(--surface);border-radius:var(--r-panel);padding:20px 22px;margin-bottom:16px}
 .xh{display:flex;align-items:baseline;gap:12px}
-.xh h2{margin:0;font:600 20px/1.3 var(--font-display)}
+.xh h2{margin:0;font:600 20px/1.3 var(--font-ui)}
 .xshort{display:grid;grid-template-columns:120px minmax(0,1fr);gap:24px;align-items:start}
 .xprev{width:120px}
 .xprev.empty{aspect-ratio:9/16;border-radius:6px;border:1.5px dashed var(--line-strong)}
 .xprevcv{width:120px;aspect-ratio:9/16;border-radius:6px;background:#000;display:block;cursor:pointer;transition:transform .12s,box-shadow .12s}
 .xprevcv:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.4)}
 .xmain{min-width:0;display:flex;flex-direction:column;gap:6px}
-.xtotal{font:600 20px/1 var(--font-mono);color:var(--text)} .xtotal small{font-size:12px;color:var(--faint);font-weight:500} .xtotal.over{color:var(--accent)}
+.xtotal{font:600 20px/1 var(--font-mono);color:var(--text)} .xtotal small{font-size:12px;color:var(--faint);font-weight:500} .xtotal.over{color:var(--amber)}
 .xcheck{margin:2px 0 0}
 .xacts{gap:8px;margin-top:12px;align-items:center;flex-wrap:wrap}
 .xstatus{min-height:17px}
 .xdesc{margin-top:5px;color:var(--text);font-size:13px;line-height:1.5} .xdesc .faintx{color:var(--faint)}
-.postpre .miss{color:var(--accent)}
+.postpre .miss{color:var(--red-text)}
 .xsecs{display:flex;flex-direction:column;gap:8px} .xsecs > .meta:empty{display:none}
 .xsec{background:var(--surface);border-radius:var(--r-panel)}
 .xsec > summary{display:flex;align-items:center;gap:10px;padding:13px 18px;cursor:pointer;list-style:none;border-radius:var(--r-panel)}
@@ -398,13 +434,13 @@ table.sched td input:focus{background:var(--raised)}
 table.sched td:nth-child(4){white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 table.sched input::-webkit-calendar-picker-indicator{display:none !important}
 table.sched .d{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ring);margin-right:8px}
-.beat.danger{border:1px solid rgba(229,72,77,.35)}
+.beat.danger{border:1px solid rgba(255,90,78,.35)}
 
 /* ---------- modals ---------- */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px}
 .modal{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-modal);padding:24px;width:min(560px,100%);max-height:90vh;overflow:auto;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)}
 .modal.wide{width:min(1100px,100%)}
-.modal h2{margin:0;font:600 20px/1.3 var(--font-display)}
+.modal h2{margin:0;font:600 20px/1.3 var(--font-ui)}
 .modal .mh{display:flex;align-items:center;gap:10px;margin-bottom:4px}
 .modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .modal .fld{margin-top:14px}
@@ -423,35 +459,22 @@ table.sched .d{display:inline-block;width:7px;height:7px;border-radius:50%;backg
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity .18s cubic-bezier(.2,.8,.2,1),transform .18s cubic-bezier(.2,.8,.2,1)}
 #toast button.icon{flex:none;padding:3px;color:var(--faint)} #toast button.icon:hover{color:var(--text)}
 #toast .dot{flex:none;width:7px;height:7px;border-radius:50%;background:var(--faint)}
-#toast.success .dot{background:var(--st-recorded)} #toast.warn .dot{background:var(--accent)} #toast.error .dot{background:var(--red)}
+#toast.success .dot{background:var(--st-recorded)} #toast.warn .dot{background:var(--amber)} #toast.error .dot{background:var(--red)}
 #toast button.act{flex:none;padding:3px 10px;font-size:13px;font-weight:600;color:var(--accent-hi);background:transparent;border-color:transparent}
 #toast button.act:hover{background:var(--hover)}
 /* one look for messages next to the thing they're about: info (dim), success (green ✓), warn (brass !), error (red ✕) */
-.msg.info{color:var(--dim)} .msg.success{color:var(--st-recorded)} .msg.warn{color:var(--accent)} .msg.error{color:var(--red-text)}
+.msg.info{color:var(--dim)} .msg.success{color:var(--st-recorded)} .msg.warn{color:var(--amber)} .msg.error{color:var(--red-text)}
 .msg.success:not(:empty)::before{content:"✓ "} .msg.warn:not(:empty)::before{content:"! ";font-weight:700} .msg.error:not(:empty)::before{content:"✕ "}
 .modal:has(.confirm){width:min(440px,100%)}
 .confirm h2{margin:0 0 8px} .confirm p{margin:0;line-height:1.5}
 .confirm input{width:100%;margin-top:14px}
-button.dangerbtn{background:var(--red-fill);color:#fff;border-color:transparent;font-weight:600} button.dangerbtn:hover{background:#d43f44}
+button.dangerbtn{background:var(--red-fill);color:#fff;border-color:transparent;font-weight:600} button.dangerbtn:hover{background:#ec5247}
 .welcome{max-width:560px;margin:12vh auto;text-align:center;color:var(--dim)}
-.welcome h2{color:var(--text);font-family:var(--font-display)}
+.welcome h2{color:var(--text);font-family:var(--font-ui)}
 
-/* ---------- Midnight Vault finish ---------- */
-body{background:radial-gradient(1100px 520px at 75% -12%,rgba(217,164,65,.07),transparent 70%),var(--ink)}
-header.top,aside,.side-h{background:rgba(22,20,28,.92)}
-header.top{backdrop-filter:blur(8px)}
-.bhead{padding-top:44px}
-.bhead .art.on{opacity:1}
-.tile:hover .face{box-shadow:var(--shadow-card),0 0 0 1px rgba(242,206,126,.45)}
-.tiles.over{background:rgba(217,164,65,.06)}
-.chip.on{background:var(--raised);border-color:var(--line-strong);color:var(--text)}
-.day.sel{background:linear-gradient(90deg,rgba(217,164,65,.10),transparent 80%)}
-.day .p{font-weight:500}
-.who{background:transparent;border:1px solid var(--line)}
-.count{background:transparent;border:1px solid var(--line)}
-.spill{background:rgba(255,255,255,.06)}
-.tabs button.on{color:var(--accent-hi)}
-.rtitle{font-weight:600;font-variation-settings:"opsz" 144}
+/* ---------- finish ---------- */
+.tile:hover .face{box-shadow:var(--shadow-card),0 0 0 2px var(--text)}
+.tiles.over{background:rgba(236,235,232,.04)}
 /* motion: 120 ms for presses and toggles, 160–180 ms for things that open, eased out */
 button:active:not(:disabled),.btnlike:active{transform:translateY(1px)}
 button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,border-color .12s,transform .06s}
@@ -462,34 +485,41 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
 .modal{animation:dk-pop .18s cubic-bezier(.2,.8,.2,1)}
 .pop:not([hidden]),.xmenu[open] .xmenu-pop{animation:dk-rise .16s cubic-bezier(.2,.8,.2,1)}
 .xsec[open] .xbody{animation:dk-fade .16s ease-out}
-/* tablets and below: the day list becomes a drawer */
-#menuBtn,#drawerScrim{display:none}
+/* the day list as a drawer: below 1024 px, and on the Record stage at any width ("Show days") */
+#drawerScrim{display:none}
+#app.staged{grid-template-columns:minmax(0,1fr)}
+#app.staged main{grid-column:1;margin-left:var(--panel-gap);overflow:hidden}
+#app.staged aside{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .2s cubic-bezier(.2,.8,.2,1);border-right:1px solid var(--line-panel)}
+#app.staged.drawer aside{transform:none;box-shadow:24px 0 48px rgba(0,0,0,.5)}
+#app.staged.drawer #drawerScrim{display:block;position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.55);animation:dk-fade .15s ease-out}
 @media (max-width:1023px){
-  #app{grid-template-columns:1fr}
-  header.top{grid-column:1;padding-left:8px}
-  #menuBtn{display:inline-flex}
-  aside{position:fixed;z-index:40;top:48px;bottom:0;left:0;width:min(320px,86vw);background:var(--surface);transform:translateX(-102%);transition:transform .2s cubic-bezier(.2,.8,.2,1);box-shadow:none}
+  #app,#app.noside{grid-template-columns:minmax(0,1fr)}
+  main{grid-column:1;margin-left:var(--panel-gap)}
+  .menubtn{display:inline-flex !important}
+  aside{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .2s cubic-bezier(.2,.8,.2,1);border-right:1px solid var(--line-panel)}
   #app.drawer aside{transform:none;box-shadow:24px 0 48px rgba(0,0,0,.5)}
-  #drawerScrim{position:fixed;inset:48px 0 0;z-index:39;background:rgba(8,7,11,.55)}
-  #app.drawer #drawerScrim{display:block;animation:dk-fade .15s ease-out}
-  main{grid-column:1}
-  #app.noside{grid-template-columns:1fr}
+  #app.drawer #drawerScrim{display:block;position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.55);animation:dk-fade .15s ease-out}
+  .day{height:40px}
+  .bhead{flex-wrap:nowrap}
+  .bhead .who-l{flex:1}
 }
 /* phones */
 @media (max-width:600px){
   :root{--tile:112px}
   .wrap{padding:20px 16px 96px}
-  .bhead{margin:-20px -16px 0;padding:22px 16px 0}
-  .ptitle{font-size:32px}
+  .bhead{flex-wrap:wrap;padding:14px 16px;gap:12px}
+  .bhead .thumb{display:none}
+  .ptitle{font-size:19px;margin-top:4px}
+  .stages{margin-left:0;flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}
+  .stages button{justify-content:center}
+  .archstrip{padding:10px 16px;flex-wrap:wrap}
+  main{margin:0;border-radius:0;border:0}
   .beat{padding:14px}
-  .sync .lbl{display:none} .bmeta .sep{display:none} .bmeta{gap:8px 12px}
-  .brand{font-size:15px}
   .xcard{padding:16px}
   .xsec > summary{flex-wrap:wrap;padding:12px 14px} .xsec .xsum{flex-basis:100%;order:3;padding-left:24px}
   .admin table.sched{min-width:560px} .admin section:has(table.sched){overflow-x:auto}
   .admnav{overflow-x:auto;flex-wrap:nowrap}
   /* the Record stage: one column, the transport stacks */
-  .stage-top{grid-template-columns:1fr auto;padding:0 8px 0 14px} .st-c,.est{display:none} .st-title{font-size:15px}
   .reel{padding:34vh 18px 60vh;max-width:none;font-size:24px !important}
   .rbeat .say{max-width:none}
   .transport{padding:8px 10px 10px}
@@ -512,17 +542,19 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
 </head>
 <body>
 <div id="app">
-  <header class="top">
-    <button class="icon" id="menuBtn" title="Days" aria-label="Show the days" aria-controls="sidebar" aria-expanded="false"></button>
-    <div class="brand">Deckcember</div>
-    <select id="year" class="yearpick" title="Deckcember year" aria-label="Deckcember year"></select><span id="archivebadge" class="archbadge" hidden>Archive</span>
-    <button class="sync" id="sync" title="Click to fetch the latest brews"><span class="led"></span><span class="lbl">…</span></button>
-    <button class="ghost" id="adminBtn" hidden title="Schedule, import and backup (owners only)">Admin</button>
-    <button class="icon" id="settingsBtn" title="Settings" aria-label="Settings"></button>
-  </header>
-  <aside id="sidebar" aria-label="Days">
-    <div class="side-h"><div class="filters" id="filters" role="group" aria-label="Filter by host"></div></div>
-    <div id="days"></div>
+  <aside id="sidebar" aria-label="Deckcember">
+    <div class="side-logo"><svg aria-hidden="true" viewBox="0 0 64 88" fill="none"><rect x="4" y="4" width="56" height="80" rx="8" stroke="#ecebe8" stroke-width="8"/><circle cx="32" cy="44" r="12" fill="#ff5a4e"/></svg>Deckcember</div>
+    <div class="side-ctl">
+      <div class="yearsel" role="group" aria-label="Year"><button id="yearPrev" title="Previous year"></button><span class="y" id="yearLbl"></span><button id="yearNext" title="Next year"></button></div>
+      <div class="segs" id="filters" role="group" aria-label="Show days"></div>
+    </div>
+    <nav id="days" aria-label="Days"></nav>
+    <div class="side-foot">
+      <button class="sync" id="sync" title="Click to fetch the latest brews"><span class="led"></span><span class="lbl">…</span></button>
+      <span class="spacer"></span>
+      <button id="adminBtn" hidden title="Schedule, import and backup (owners only)">Admin</button>
+      <button id="settingsBtn" title="Settings" aria-label="Settings"></button>
+    </div>
   </aside>
   <main id="main"></main>
   <div id="drawerScrim"></div>
@@ -942,48 +974,62 @@ function renderSync() {
   else if (st.saving.size || st.dirty.size) { el.className = 'sync busy'; lbl.textContent = 'Saving…'; }
   else { el.className = 'sync'; lbl.textContent = local ? 'Saved locally' : 'Saved'; }
 }
+// The year selector: ‹ 2026 ›, stepping through the years that have data. Changing year stays on the same day number.
 function renderYear() {
-  const sel = $('#year'); sel.replaceChildren(...yearsList().map(y => h('option', {value: y, selected: y === st.year}, String(y))));
-  const ab = $('#archivebadge'), arch = st.year < latestYear();   // a past year says so up top, not only in the brew's small print
-  ab.hidden = !arch; ab.textContent = st.isOwner && st.editArchive ? 'Archive · Editing' : 'Archive · Read-only';
+  const ys = yearsList(), i = ys.indexOf(st.year);
+  $('#yearLbl').textContent = st.year ?? '';
+  $('#yearPrev').disabled = i <= 0; $('#yearNext').disabled = i < 0 || i >= ys.length - 1;
 }
+function goYear(y) {
+  const day = st.path ? +st.path.match(/D(\d+)\.json$/)?.[1] : 0;
+  st.year = y; st.path = day ? pathFor(st.year, day) : null; st.tab = st.tab === 'record' ? 'build' : st.tab; renderAll();
+}
+// Your own days, by the name in Settings (the schedule's host names are typed by hand, so case and spaces don't count).
+const norm = s => (s || '').trim().toLowerCase();
+const isMine = host => !!cfg?.me && norm(host) === norm(cfg.me);
 function renderFilters() {
-  const f = $('#filters');
-  const opts = ['all', ...hosts()];
-  f.replaceChildren(...opts.map(o => h('button', {class: 'chip' + (st.filter === o ? ' on' : ''), 'aria-pressed': String(st.filter === o), onclick: () => { st.filter = o; renderFilters(); renderDays(); }}, o === 'all' ? 'Everyone' : o)));
+  const f = $('#filters'), noName = !cfg?.me?.trim();
+  if (noName && st.filter === 'mine') st.filter = 'all';
+  const seg = (k, l, tip) => h('button', {'aria-pressed': String(st.filter === k), title: tip, disabled: k === 'mine' && noName,
+    onclick: () => { st.filter = k; renderFilters(); renderDays(); }}, l);
+  f.replaceChildren(seg('all', 'All', 'Every day'), seg('mine', 'Mine', noName ? 'Add your name in Settings to see your days' : `Only ${cfg.me.trim()}’s days`));
 }
-const initial = name => (name || '?').trim()[0]?.toUpperCase() || '?';
 function renderDays() {
   const list = $('#days'); list.replaceChildren();
   // When every day in a year has the same status (e.g. an archive that's all published) the colour says nothing, so mute it.
   const statuses = new Set(Array.from({length: 31}, (_, i) => statusOf(st.brews[pathFor(st.year, i + 1)])));
   list.classList.toggle('muted-status', statuses.size === 1 && !statuses.has('idea'));
   for (let d = 1; d <= 31; d++) {
-    const p = pathFor(st.year, d), b = st.brews[p], info = dayInfo(st.year, d), status = statusOf(b);
+    const p = pathFor(st.year, d), b = st.brews[p], info = dayInfo(st.year, d), status = statusOf(b), mine = isMine(info.host);
     const now = new Date(), today = now.getMonth() === 11 && now.getFullYear() === st.year && now.getDate() === d;
-    if (st.filter !== 'all' && info.host !== st.filter) continue;
-    const cmd = (b?.commanders || []).map(c => c.faceName || c.name).join(' + ');
-    list.append(h('div', {class: 'day st-' + status + (p === st.path && st.view === 'brew' ? ' sel' : '') + (today ? ' today' : ''), onclick: () => select(p), title: STATUS_LABEL[status] + (today ? ' · Today' : ''),
-        tabindex: '0', role: 'button', 'aria-current': p === st.path && st.view === 'brew' ? 'true' : null,
+    if (st.filter === 'mine' && !mine) continue;
+    const cmd = (b?.commanders || []).map(c => c.faceName || c.name).join(' + '), sel = p === st.path && st.view === 'brew';
+    list.append(h('div', {class: 'day st-' + status + (sel ? ' sel' : '') + (today ? ' today' : '') + (mine ? ' mine' : ''), onclick: () => select(p),
+        tabindex: '0', role: 'button', 'aria-current': sel ? 'true' : null,
         'aria-label': `Day ${d}${today ? ' (today)' : ''}: ${info.prompt || 'no prompt'}${cmd ? ', ' + cmd : ''}${info.host ? ', ' + info.host : ''}, ${STATUS_LABEL[status]}`,
         onkeydown: e => {
           if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); select(p); }
           else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); (e.key === 'ArrowDown' ? e.currentTarget.nextElementSibling : e.currentTarget.previousElementSibling)?.focus(); }
         }},
-      h('div', {class: 'n'}, today ? h('span', {class: 'todaytag', title: 'Today'}, pad2(d)) : pad2(d)),
-      h('div', {class: 'av'}, dayAvatar(b)),
-      h('div', {class: 'txt'}, h('div', {class: 'p'}, info.prompt || h('span', {class: 'faint'}, '—')), h('div', {class: 'c'}, cmd || ' ')),
-      info.host && st.filter === 'all' ? h('div', {class: 'who', title: info.host}, initial(info.host)) : h('div')));   // a host filter already says whose day it is
+      h('span', {class: 'n', title: today ? 'Today' : null}, pad2(d)),
+      dayAvatar(b),
+      h('span', {class: 'txt', title: [info.prompt, cmd, info.host].filter(Boolean).join(' · ') || null}, info.prompt || h('span', {class: 'c'}, '—'), cmd ? h('span', {class: 'c'}, '  ' + cmd) : null),
+      h('span', {class: 'sd', title: STATUS_LABEL[status]})));
   }
-  if (!renderDays.scrolled) { renderDays.scrolled = true; setTimeout(() => list.querySelector('.day.today')?.scrollIntoView({block: 'center'})); }
+  if (!list.children.length) list.append(h('div', {class: 'side-empty'}, st.filter === 'mine' ? `No days for ${cfg?.me || 'you'} in ${st.year}.` : 'No days yet.'));
+  if (!renderDays.scrolled && list.querySelector('.day.today')) { renderDays.scrolled = true; setTimeout(() => list.querySelector('.day.today')?.scrollIntoView({block: 'center'})); }
 }
 function dayAvatar(b) {
   const c = (b?.commanders || []).find(x => !x.unresolved);
-  return c ? h('img', {src: c.art, alt: '', loading: 'lazy', draggable: 'false'}) : h('span', {class: 'dotonly'});
+  return c ? h('span', {class: 'av'}, h('img', {src: c.art, alt: '', loading: 'lazy', draggable: 'false'})) : h('span', {class: 'av empty'});
 }
 function select(p) { if (p !== st.path) st.tab = 'build'; st.path = p; st.view = 'brew'; st.recBeat = 0; setDrawer(false); renderDays(); renderMain(); $('main').scrollTop = 0; }
 // Below 1024 px the day list is a drawer: the ☰ button opens it, picking a day, the scrim or Esc closes it.
-function setDrawer(open) { $('#app').classList.toggle('drawer', open); $('#menuBtn').setAttribute('aria-expanded', String(open)); if (open) setTimeout(() => ($('#days .day.sel') || $('#days .day'))?.focus()); }
+function setDrawer(open) {
+  $('#app').classList.toggle('drawer', open);
+  document.querySelectorAll('.menubtn').forEach(x => x.setAttribute('aria-expanded', String(open)));
+  if (open) setTimeout(() => ($('#days .day.sel') || $('#days .day'))?.focus());
+}
 function renderAdminBtn() { const btn = $('#adminBtn'); btn.hidden = !st.isOwner; btn.classList.toggle('on', st.view === 'admin'); $('#app').classList.toggle('noside', st.view === 'admin' && st.isOwner); }
 
 function renderMain() {
@@ -994,40 +1040,70 @@ function renderMain() {
   if (st.view === 'admin' || !st.path) { stage.leave?.(); $('#app').classList.remove('staged'); }
   if (st.view === 'admin' && st.isOwner) { m.replaceChildren(adminView()); return; }
   st.view = 'brew';
-  if (!st.path) { m.replaceChildren(h('div', {class: 'welcome'}, h('p', {}, 'Pick a day on the left.'))); return; }
+  if (!st.path) { m.replaceChildren(h('div', {class: 'welcome'}, menuBtn(), h('p', {}, 'Pick a day on the left.'))); return; }
   const b = ensureBrew(st.path), ro = readOnly(b);
   st.viewDocs = {[st.path]: b};
   if (st.tab === 'export' && !st.isOwner) st.tab = 'build';
-  const n = keyCount(b), sep = () => h('span', {class: 'sep'});
-  const stt = statusOf(b);
-  const status = h('span', {class: 'spill st-' + stt, title: progressText(b), 'aria-label': `Status: ${STATUS_LABEL[stt]}. ${progressText(b)}`},
-    h('span', {class: 'd'}), STATUS_LABEL[stt],);
-  const head = h('div', {class: 'bhead'}, h('div', {class: 'art'}), h('div', {class: 'in'},
-    h('div', {class: 'eyebrow'}, `Day ${pad2(b.day)} · December ${b.year}`),
-    h('h1', {class: 'ptitle'}, b.prompt || h('span', {class: 'faint'}, 'No prompt yet')),
-    h('div', {class: 'bmeta'},
-      b.host ? [h('span', {class: 'host'}, b.host), sep()] : null,
-      status, sep(),
-      h('span', {class: 'count' + (n === 10 ? ' ok' : ''), title: 'Key cards (not counting the commander)'}, `${n}/10 cards`),
-      b.updated ? [sep(), h('span', {}, `Edited ${new Date(b.updated).toLocaleString([], {month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit'})}${b.updatedBy ? ' by ' + b.updatedBy : ''}`)] : null,
-      b.year < latestYear() ? [sep(), h('span', {class: 'lock', title: 'Past years are read-only. Owners can still edit them.'}, icon('lock'), st.editArchive && st.isOwner ? 'Editing the archive' : 'Archive · Read-only'),
-        st.isOwner ? h('button', {class: 'linkbtn ml-8', onclick: () => { st.editArchive = !st.editArchive; renderYear(); renderMain(); }}, st.editArchive ? 'Done' : 'Edit anyway') : null] : null)));
-  const tabList = [['build', 'Build'], ['record', 'Record'], ...(st.isOwner ? [['export', 'Export']] : [])];
-  const tabs = h('div', {class: 'tabs', role: 'tablist'}, ...tabList.map(([k, l]) =>
-    h('button', {class: st.tab === k ? 'on' : '', role: 'tab', 'aria-selected': String(st.tab === k), onclick: () => { if (k === 'record' && st.tab !== 'record') st.prevTab = st.tab; st.tab = k; renderMain(); }}, l)));
   if (st.tab === 'record' && stage.path === st.path && stage.busy()) return;   // a take is in progress: leave the stage alone
   stage.leave?.();
   $('#app').classList.toggle('staged', st.tab === 'record');
-  if (st.tab === 'record') { m.replaceChildren(recordView(b)); return; }
+  if (st.tab !== 'record') setDrawer(false);
+  const head = brewHeader(b);
+  if (st.tab === 'record') { m.replaceChildren(h('div', {class: 'recshell'}, head, recordView(b))); return; }
   const body = st.tab === 'build' ? buildView(b, ro) : exportView(b);
-  m.replaceChildren(h('div', {class: 'wrap'}, head, tabs, body));
-  setHeaderArt(head, b);
+  m.replaceChildren(h('div', {class: 'brew'}, head, archiveStrip(b), h('div', {class: 'wrap'}, body)));
 }
-// The brew header sits on the chosen background card's art, blurred and dimmed like the exported frames.
-function setHeaderArt(head, b) {
-  const c = bgCard(b), art = head.querySelector('.art');
-  if (!c || !art) return;
-  const im = new Image(); im.onload = () => { art.style.backgroundImage = `url("${c.art}")`; art.classList.add('on'); }; im.src = c.art;
+// ☰ / Show days: opens the day list as a drawer (below 1024 px, and on the Record stage).
+function menuBtn() {
+  return h('button', {class: 'icon menubtn', title: st.tab === 'record' ? 'Show days' : 'Days', 'aria-controls': 'sidebar', 'aria-expanded': String($('#app').classList.contains('drawer')),
+    onclick: () => setDrawer(!$('#app').classList.contains('drawer'))}, icon('menu'));
+}
+// "EDITED 3:41 PM" today, "EDITED DEC 2, 3:41 PM" on an earlier day (with the year when it isn't this one).
+function editedLabel(t) {
+  const d = new Date(t), now = new Date(), time = d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'});
+  if (d.toDateString() === now.toDateString()) return time;
+  return d.toLocaleDateString([], {month: 'short', day: 'numeric', ...(d.getFullYear() !== now.getFullYear() ? {year: 'numeric'} : {})}) + ', ' + time;
+}
+// Which stages are done, worked out from the brew like statusOf(): Build = ready to record, Record = a voice-over,
+// Export = published (a YouTube link). Until it's published, the first stage that isn't done gets the red "next" ring.
+function stageMarks(b, keys) {
+  const p = progressOf(b);
+  const done = {build: p.cmd && p.cards >= 10 && p.scripted === p.beats, record: p.audio, export: p.link || b.status === 'published'};
+  const next = done.export ? null : keys.find(k => !done[k]);   // a published brew has nothing next, even without a voice-over
+  return {done, next};
+}
+const CHECK_SVG = '<path d="m3 7.2 2.6 2.6L11 4.4"/>';
+function brewHeader(b) {
+  const tabList = [['build', 'Build'], ['record', 'Record'], ...(st.isOwner ? [['export', 'Export']] : [])];
+  const {done, next} = stageMarks(b, tabList.map(([k]) => k));
+  const mark = k => {
+    const el = h('span', {class: 'mk' + (k === next ? ' next' : ''), 'aria-hidden': 'true'});
+    if (done[k]) { const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', '0 0 14 14'); sv.innerHTML = CHECK_SVG; el.append(sv); }
+    return el;
+  };
+  const stages = h('nav', {class: 'stages', 'aria-label': 'Stage'}, ...tabList.map(([k, l]) =>
+    h('button', {'aria-current': st.tab === k ? 'page' : null, title: done[k] ? `${l} · Done` : k === next ? `${l} · Next` : l,
+      onclick: () => { if (st.tab === k) return; if (k === 'record') st.prevTab = st.tab; st.tab = k; renderMain(); }},
+      mark(k), l, done[k] ? h('span', {class: 'sr'}, ', done') : k === next ? h('span', {class: 'sr'}, ', next') : null)));
+  const c = bgCard(b);
+  const thumb = c ? h('img', {class: 'thumb', src: c.art, alt: '', draggable: 'false'}) : h('span', {class: 'thumb empty'});
+  return h('header', {class: 'bhead'},
+    menuBtn(),
+    h('div', {class: 'who-l'}, thumb,
+      h('div', {class: 'minw0'},
+        h('div', {class: 'eyebrow'}, `Day ${pad2(b.day)}`, b.host ? [' · ', h('span', {class: 'host'}, b.host)] : null, b.updated ? ` · Edited ${editedLabel(b.updated)}` : null),
+        h('h1', {class: 'ptitle'}, b.prompt || h('span', {class: 'faint'}, 'No prompt yet')))),
+    stages);
+}
+// Past years: a strip under the header says so, with Edit anyway for owners.
+function archiveStrip(b) {
+  if (b.year >= latestYear()) return null;
+  const editing = st.isOwner && st.editArchive;
+  return h('div', {class: 'archstrip', role: 'status'},
+    h('span', {class: 'lockic'}, icon('lock')),
+    h('span', {}, editing ? [h('b', {}, `Editing the Deckcember ${b.year} archive.`), ' Changes save as usual.']
+      : [h('b', {}, `Deckcember ${b.year} archive.`), ' Past years are read-only so nothing changes by accident.']),
+    st.isOwner ? h('button', {onclick: () => { st.editArchive = !st.editArchive; renderMain(); }}, editing ? 'Done editing' : 'Edit anyway') : null);
 }
 
 /* ========================================================================= build view */
@@ -2309,16 +2385,12 @@ function recordView(b) {
   const fmtFine = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
   // ---------- top strip
-  const beatNo = h('span', {class: 'eyebrow'});
-  const modeTag = h('span', {class: 'modetag'});
   const lowChip = h('span', {class: 'lowchip', hidden: true, role: 'status', title: 'Aim for peaks around −12 to −6 dB: raise your mic or interface gain'}, 'Low input');
-  const exitBtn = h('button', {class: 'icon', title: 'Exit (Esc)', onclick: exitStage}, icon('x'));
-  const top = h('div', {class: 'stage-top'},
-    h('div', {class: 'st-l'}, h('span', {class: 'eyebrow'}, `Day ${pad2(b.day)}`), h('span', {class: 'st-title'}, b.prompt || 'Untitled')),
-    h('div', {class: 'st-c'}, beatNo),
-    h('div', {class: 'st-r'}, lowChip, modeTag,
-      h('span', {class: 'est' + (total > 55 ? ' long' : ''), title: `Estimated at ${WPS} words per second. Shorts can be up to 60 s.`}, `~${Math.round(total)} s read`),
-      exitBtn));
+  // the reading estimate and text size float at the top right of the teleprompter (the header is the same as Build's)
+  const sizeBar = h('div', {class: 'sizebar'},
+    h('span', {class: 'est' + (total > 55 ? ' long' : ''), title: `Estimated at ${WPS} words per second. Shorts can be up to 60 s.`}, `~${Math.round(total)} s read`),
+    h('button', {title: 'Smaller text (−)', 'aria-label': 'Smaller text', onclick: () => setSize(-2)}, 'A−'),
+    h('button', {title: 'Larger text (+)', 'aria-label': 'Larger text', onclick: () => setSize(2)}, 'A+'));
 
   // ---------- teleprompter. The reading line lives on a frame that doesn't scroll.
   const list = h('div', {class: 'reel', style: `font-size:${size}px`});
@@ -2333,7 +2405,7 @@ function recordView(b) {
   const countChip = h('div', {class: 'cdchip', hidden: true});
   // A tap on the script while recording advances the beat — a trackpad tap is nearly silent.
   reelWrap.addEventListener('pointerdown', e => { if (mode === 'rec') { e.preventDefault(); nextBeat(); } });
-  const reelFrame = h('div', {class: 'reel-frame'}, reelWrap, h('div', {class: 'readline'}), countChip);
+  const reelFrame = h('div', {class: 'reel-frame'}, reelWrap, h('div', {class: 'readline'}), countChip, sizeBar);
   const cards = h('div', {class: 'stage-cards'});
 
   // ---------- transport
@@ -2354,7 +2426,7 @@ function recordView(b) {
   const setBtns = h('span', {class: 'setbtns'}, micBtn, soundBtn, takeBtn);
   const keysBtn = h('button', {class: 'icon keysbtn', title: 'Keyboard shortcuts (?)', onclick: e => { e.stopPropagation(); togglePop(keysPop, keysBtn); }}, '?');
   const right = h('div', {class: 'tright'}, timeEl, meterBox, ro ? null : setBtns, keysBtn);
-  const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, statusEl, detailsBtn), center, right));
+  const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, lowChip, statusEl, detailsBtn), center, right));
 
   // settings popover: set-once things live here, out of the way while performing
   const micSel = h('select', {'aria-label': 'Microphone', onchange: async e => { audio.fellBack = false; audio.deviceId = e.target.value; localStorage.setItem('dk:mic', audio.deviceId); if (audio.stream) { micClose(); try { await micOpen(); } catch (err) { setStatus(micError(err), true); } } }},
@@ -2433,7 +2505,7 @@ function recordView(b) {
   document.addEventListener('pointerdown', onDocDown);
   transport.append(micPop, soundPop, takePop, keysPop);
 
-  const root = h('div', {class: 'stage'}, top, h('div', {class: 'stage-body'}, reelFrame, cards), transport);
+  const root = h('div', {class: 'stage'}, h('div', {class: 'stage-body'}, reelFrame, cards), transport);
 
   // ---------- status: the take's details stay (dim); a message shows for 4 s, then gives way to them; errors stay
   let statusT;
@@ -2488,7 +2560,6 @@ function recordView(b) {
     [...list.children].forEach((el, k) => { el.classList.toggle('on', k === n); el.classList.toggle('past', k < n); });
     const el = list.children[n];
     if (el) reelWrap.scrollTo({top: el.offsetTop - reelWrap.clientHeight * 0.38, behavior: smooth ? 'smooth' : 'auto'});
-    beatNo.textContent = `Beat ${n + 1} / ${bs.length}`;
     if (changed) paintCards();
   }
   function nextBeat() {
@@ -2619,9 +2690,10 @@ function recordView(b) {
   }
   function paint() {
     root.classList.toggle('live', mode === 'rec'); root.classList.toggle('armed', mode === 'armed' || mode === 'count');
-    modeTag.textContent = mode === 'rec' ? '● REC' : mode === 'armed' || mode === 'count' ? 'ARMED' : '';
-    modeTag.className = 'modetag ' + mode;
-    exitBtn.hidden = mode === 'rec' || mode === 'count';   // no leaving mid-take by accident (Esc pauses first)
+    root.classList.toggle('count', mode === 'count');
+    // while counting in or recording, the header (stage switch, Show days) and text size step back and can't be used
+    const live = mode === 'rec' || mode === 'count';
+    root.parentElement?.querySelector(':scope > .bhead')?.toggleAttribute('inert', live); sizeBar.toggleAttribute('inert', live);
     if (mode !== 'rec') lowChip.hidden = true;
     const kids = [];
     if (mode === 'read') {
@@ -2804,7 +2876,7 @@ function recordView(b) {
   if (recKeysUp) document.removeEventListener('keyup', recKeysUp);
   recKeysUp = () => { if (mode === 'rec' && keyDownAt != null) { clicks.push([keyDownAt, duration()]); keyDownAt = null; } };
   recKeys = e => {
-    if (st.tab !== 'record' || document.querySelector('.scrim') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    if (st.tab !== 'record' || document.querySelector('.scrim') || $('#app').classList.contains('drawer') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;   // keys in the day drawer are for the drawer
     const k = e.key;
     if ((e.metaKey || e.ctrlKey) && (k === 'z' || k === 'Z')) { e.preventDefault(); doUndo(); return; }
     if (e.metaKey || e.ctrlKey) return;
@@ -3948,18 +4020,15 @@ function zip(files) {
 }
 
 /* ========================================================================= boot */
-$('#year').addEventListener('change', e => {   // stay on the same day number in the other year
-  const day = st.path ? +st.path.match(/D(\d+)\.json$/)?.[1] : 0;
-  st.year = +e.target.value; st.path = day ? pathFor(st.year, day) : null; st.tab = st.tab === 'record' ? 'build' : st.tab; renderAll();
-});
+$('#yearPrev').append(icon('left')); $('#yearNext').append(icon('right'));
+$('#yearPrev').addEventListener('click', () => { const ys = yearsList(), i = ys.indexOf(st.year); if (i > 0) goYear(ys[i - 1]); });
+$('#yearNext').addEventListener('click', () => { const ys = yearsList(), i = ys.indexOf(st.year); if (i >= 0 && i < ys.length - 1) goYear(ys[i + 1]); });
 $('#settingsBtn').addEventListener('click', settingsModal);
 $('#adminBtn').addEventListener('click', () => { st.view = st.view === 'admin' ? 'brew' : 'admin'; renderDays(); renderMain(); $('main').scrollTop = 0; });
 $('#sync').addEventListener('click', () => { if (cfg && !st.loading) loadAll(); });
 $('#settingsBtn').append(icon('gear'));
-$('#menuBtn').append(icon('menu'));
-$('#menuBtn').addEventListener('click', () => setDrawer(!$('#app').classList.contains('drawer')));
 $('#drawerScrim').addEventListener('click', () => setDrawer(false));
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#app').classList.contains('drawer')) { setDrawer(false); $('#menuBtn').focus(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#app').classList.contains('drawer')) { e.stopImmediatePropagation(); setDrawer(false); $('.menubtn')?.focus(); } });   // Esc closes the drawer and nothing else
 renderAll();
 if (cfg) loadAll(); else settingsModal();
 </script>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Build · Changed somewhere else</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+.bx-row:hover{background:#24211f}
+</style>
+</helmet>
+<div style="position: relative; width: 1440px; height: 900px; overflow: hidden; background: #0d0c0b; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; color: #ecebe8;">
+  <dc-import name="Main" state="normal" hint-size="1440px,1520px"></dc-import>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,.6);"></div>
+  <div role="alertdialog" aria-label="This brew changed somewhere else" style="position: absolute; left: 50%; top: 150px; width: 720px; margin-left: -360px; background: #1b1917; border: 1px solid #34302c; border-radius: 16px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.95); padding: 24px;">
+    <h2 style="margin: 0 0 6px; font-size: 17px; font-weight: 600;">This brew changed somewhere else</h2>
+    <p style="margin: 0 0 18px; font-size: 14px; color: #a19d97;">Keltson saved Day 04 at 3:52 PM while you were editing. Choose which version to keep. The other stays in the repo’s history.</p>
+    <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; margin-bottom: 8px;">05 · FLICKER · SCRIPT</div>
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 6px;"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #2a2724; display: grid; place-items: center; font-size: 11px;">K</span>Keltson’s · 3:52 PM</div>
+        <div style="width: 100%; box-sizing: border-box; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.55; color: #dcd9d4;">Flicker effects like Ephemerate, Ghostly Flicker and Conjurer’s Closet let us reuse our gearhulks’ ETBs <span style="background: rgba(127,176,207,.18); border-radius: 3px; padding: 0 2px;">over and over.</span></div>
+      </div>
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-bottom: 6px;"><span aria-hidden="true" style="width: 20px; height: 20px; border-radius: 50%; background: #2a2724; display: grid; place-items: center; font-size: 11px;">S</span>Yours · unsaved</div>
+        <div style="width: 100%; box-sizing: border-box; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 10px 12px; font-size: 13px; line-height: 1.55; color: #dcd9d4;">Flicker effects, like ephemerate, ghostly flicker and conjurer’s closet will let us take advantage of our gearhulks’ <span style="background: rgba(224,163,90,.18); border-radius: 3px; padding: 0 2px;">and commander’s ETBs.</span></div>
+      </div>
+    </div>
+    <p style="margin: 12px 0 0; font-size: 12px; color: #a19d97;">1 other field differs: Description.</p>
+    <div style="display: flex; align-items: center; gap: 8px; margin-top: 20px;">
+      <button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif; cursor: pointer;">Copy mine first</button>
+      <span style="flex: 1;"></span>
+      <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer;">Use Keltson’s</button>
+      <button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: #ecebe8; color: #0d0c0b; font: 600 13px Geist, sans-serif; cursor: pointer;">Keep mine</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

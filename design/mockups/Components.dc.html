@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control Room · Components</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+a{color:#ecebe8}a:hover{color:#fff}
+</style>
+</helmet>
+<div style="width: 1440px; min-height: 1900px; box-sizing: border-box; background: #0d0c0b; color: #ecebe8; font: 14px/1.45 Geist, Inter, system-ui, sans-serif; padding: 48px 56px 64px; display: flex; flex-direction: column; gap: 28px;">
+
+  <header style="display: flex; align-items: baseline; justify-content: space-between;">
+    <div>
+      <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; letter-spacing: .04em;">DECKCEMBER · CONTROL ROOM</div>
+      <h1 style="margin: 8px 0 0; font-size: 30px; font-weight: 600; letter-spacing: -0.02em;">Components and tokens</h1>
+    </div>
+    <p style="margin: 0; max-width: 460px; font-size: 13px; color: #a19d97;">Every overlay and screen is built from these. Red means recording, missing or destructive, and nothing else. The main action is light, not red.</p>
+  </header>
+
+  <!-- Tokens -->
+  <section style="display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px;">
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 14px; padding: 20px;">
+      <h2 style="margin: 0 0 14px; font-size: 15px; font-weight: 600;">Colour</h2>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px;">
+        <sc-for list="{{swatches}}" as="s" hint-placeholder-count="16">
+          <div>
+            <div style="height: 38px; border-radius: 8px; background: {{s.hex}}; border: 1px solid #2e2b28;"></div>
+            <div style="font-size: 12px; font-weight: 500; margin-top: 6px;">{{s.name}}</div>
+            <div style="font: 500 11px/1.3 'Geist Mono', monospace; color: #a19d97;">{{s.hex}}</div>
+          </div>
+        </sc-for>
+      </div>
+    </div>
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0 0 2px; font-size: 15px; font-weight: 600;">Type · Geist / Geist Mono</h2>
+      <div style="font-size: 26px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.1;">Page title 26</div>
+      <div style="font-size: 17px; font-weight: 600; letter-spacing: -0.01em;">Section 17</div>
+      <div style="font-size: 15px; font-weight: 600;">Beat and card titles 15</div>
+      <div style="font-size: 14px;">Body and fields 14</div>
+      <div style="font-size: 13px; color: #a19d97;">Small and secondary 13</div>
+      <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; letter-spacing: .02em;">MONO LABELS · TIMES 12</div>
+      <div style="font-size: 13px; color: #a19d97; margin-top: 4px;">Teleprompter keeps Atkinson Hyperlegible.</div>
+    </div>
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Radius, height, space</h2>
+      <div style="display: flex; gap: 10px; align-items: flex-end;">
+        <sc-for list="{{radii}}" as="r" hint-placeholder-count="6">
+          <div style="text-align: center;"><div style="width: 34px; height: 34px; background: #24211f; border: 1px solid #3a3632; border-radius: {{r.v}}px;"></div><div style="font: 500 11px/1.6 'Geist Mono', monospace; color: #a19d97;">{{r.v}}</div></div>
+        </sc-for>
+      </div>
+      <div style="font-size: 13px; color: #a19d97; line-height: 1.6;">5 keycap · 6 controls · 8 fields · 10 bars · 12 cards · 14 panel · 16 modals</div>
+      <div style="font-size: 13px; color: #a19d97; line-height: 1.6;">Control heights <span style="color: #ecebe8;">28 · 32 · 36 · 40</span><br>Space <span style="color: #ecebe8;">4 · 8 · 12 · 16 · 20 · 24 · 28</span></div>
+    </div>
+  </section>
+
+  <!-- Controls -->
+  <section style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 16px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Buttons</h2>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: #ecebe8; color: #0d0c0b; font: 600 13px Geist, sans-serif; cursor: pointer;">Primary</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer;">Secondary</button>
+        <button style="height: 36px; padding: 0 12px; border-radius: 8px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif; cursor: pointer;">Quiet</button>
+        <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(255,90,78,.45); background: none; color: #ff8a80; font: 500 13px Geist, sans-serif; cursor: pointer;">Remove recording</button>
+        <button disabled="disabled" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; opacity: .4;">Disabled</button>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+        <button style="height: 40px; padding: 0 18px; border-radius: 20px; border: 1.5px solid rgba(255,90,78,.7); background: none; color: #ecebe8; font: 600 14px Geist, sans-serif; display: inline-flex; align-items: center; gap: 10px; cursor: pointer;"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; border: 2px solid #ff5a4e;"></span>Arm</button>
+        <button style="height: 40px; padding: 0 18px; border-radius: 20px; border: 0; background: #e0453b; color: #fff; font: 600 14px Geist, sans-serif; display: inline-flex; align-items: center; gap: 10px; cursor: pointer;"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: #fff;"></span>Record</button>
+        <button aria-label="Play" style="width: 40px; height: 40px; border-radius: 50%; border: 1px solid #2e2b28; background: #1b1917; color: #ecebe8; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="currentColor"><path d="M4 2.5v9l7.5-4.5z"></path></svg></button>
+        <button aria-label="Settings" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: #24211f; color: #ecebe8; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="3.5" cy="8" r="1.3"></circle><circle cx="8" cy="8" r="1.3"></circle><circle cx="12.5" cy="8" r="1.3"></circle></svg></button>
+        <span style="font-size: 12px; color: #a19d97;">Icon button · 32 · hover shown</span>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #a19d97;">Primary 36 for the one main action per view · Secondary for the rest · Quiet inside toolbars · Destructive is outlined red, never filled · Arm/Record are the only red fills and only exist on Record.</p>
+    </div>
+
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Fields</h2>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+        <label style="display: block;"><span style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">YouTube link</span>
+          <input placeholder="https://youtu.be/…" style="width: 100%; height: 36px; box-sizing: border-box; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 0 12px; color: #ecebe8; font: 14px Geist, sans-serif; outline: none;"></label>
+        <label style="display: block;"><span style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Focused</span>
+          <input value="the-commander-pod/deckcember-data" style="width: 100%; height: 36px; box-sizing: border-box; background: #0f0e0d; border: 1px solid #8a857e; border-radius: 8px; padding: 0 12px; color: #ecebe8; font: 14px Geist, sans-serif; outline: none;"></label>
+      </div>
+      <label style="display: block;"><span style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px;">Script <span style="font-weight: 400; color: #a19d97;">· text area grows with its text</span></span>
+        <textarea rows="2" style="width: 100%; box-sizing: border-box; resize: none; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 10px 12px; color: #ecebe8; font: 14px/1.6 Geist, sans-serif; outline: none;">Flicker effects will let us take advantage of our gearhulks’ ETBs.</textarea></label>
+      <div style="display: flex; align-items: center; gap: 10px; background: #0c0b0a; border: 1px solid #262320; border-radius: 10px; padding: 0 8px 0 12px; height: 42px;">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a19d97" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3 3"></path></svg>
+        <span style="flex: 1; color: #857f77;">Search Scryfall</span>
+        <span style="font-size: 12px; color: #a19d97;">add to</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; background: #1f1d1b; border: 1px solid #2e2b28; font: 500 12px/1 Geist, sans-serif;">Flicker ▾</span>
+        <span style="display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 6px; border-radius: 5px; border: 1px solid #2e2b28; font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;"><span>⌘</span><span>K</span></span>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #a19d97;">Fields are recessed wells (#0f0e0d) with a 1px border that brightens on focus. Inline-editable names show no box until hover.</p>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px;">
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 14px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Toggles</h2>
+      <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; cursor: pointer;"><input type="checkbox" checked="checked" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 9px; background: #5fb381; position: relative; display: inline-block;"><span style="position: absolute; right: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #0d0c0b;"></span></span>Tighten pauses</label>
+      <label style="display: flex; align-items: center; gap: 10px; font-size: 13px; color: #a19d97; cursor: pointer;"><input type="checkbox" style="position: absolute; opacity: 0; width: 1px; height: 1px;"><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 9px; background: #2e2b28; position: relative; display: inline-block;"><span style="position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #a19d97;"></span></span>Polish as voice</label>
+      <div role="group" aria-label="Example segmented control" style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 2px; height: 32px; box-sizing: border-box; background: #080807; border: 1px solid #262320; border-radius: 8px; padding: 2px;">
+        <button style="border-radius: 6px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif;">Natural</button>
+        <button style="border-radius: 6px; border: 0; background: #2a2724; color: #ecebe8; font: 500 13px Geist, sans-serif;">Broadcast</button>
+        <button style="border-radius: 6px; border: 0; background: none; color: #a19d97; font: 500 13px Geist, sans-serif;">Clear</button>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #a19d97;">Segmented controls replace selects for 2–4 options.</p>
+    </div>
+
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 12px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Inline messages</h2>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #a19d97;"><span style="width: 16px; text-align: center;">·</span>Timing is checked the first time you download.</div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #ecebe8;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>All 13 frames land on their words</div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #ecebe8;"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; background: rgba(224,163,90,.18); color: #e0a35a; font: 700 11px/16px Geist, sans-serif; text-align: center;">!</span>2 frames to check: Ephemerate, Ghostly Flicker</div>
+      <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #ff8a80;"><span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; background: rgba(255,90,78,.18); color: #ff5a4e; font: 700 11px/16px Geist, sans-serif; text-align: center;">✕</span>Couldn’t save to GitHub. <a href="#" style="color: #ff8a80;">Details</a></div>
+      <p style="margin: 4px 0 0; font-size: 12px; color: #a19d97;">Info dim · success green · warning amber · error red. Same four levels as today.</p>
+    </div>
+
+    <div style="background: #161513; border: 1px solid #232120; border-radius: 14px; padding: 20px; display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0 0 4px; font-size: 15px; font-weight: 600;">Toasts</h2>
+      <sc-for list="{{toasts}}" as="t" hint-placeholder-count="4">
+        <div role="status" style="display: flex; align-items: center; gap: 10px; background: #24211f; border: 1px solid #34302c; border-radius: 10px; padding: 9px 10px 9px 12px; box-shadow: 0 12px 28px -12px rgba(0,0,0,.9); font-size: 13px;">
+          <span aria-hidden="true" style="width: 6px; height: 6px; border-radius: 50%; background: {{t.c}}; flex: none;"></span>
+          <span style="flex: 1; min-width: 0;">{{t.text}}</span>
+          <sc-if value="{{t.action}}" hint-placeholder-val="{{false}}"><button style="height: 26px; padding: 0 9px; border-radius: 6px; border: 0; background: #34302c; color: #ecebe8; font: 600 12px Geist, sans-serif; cursor: pointer;">{{t.action}}</button></sc-if>
+        </div>
+      </sc-for>
+      <p style="margin: 2px 0 0; font-size: 12px; color: #a19d97;">Top centre. Info and success 3 s, warnings 5 s, errors stay. Hover pauses.</p>
+    </div>
+  </section>
+
+  <!-- Overlay shells -->
+  <section style="display: grid; grid-template-columns: 300px 1fr 1fr; gap: 16px; align-items: start;">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Popover</h2>
+      <div style="background: #1f1d1b; border: 1px solid #34302c; border-radius: 12px; padding: 6px; box-shadow: 0 24px 50px -16px rgba(0,0,0,.9);">
+        <div style="padding: 8px 10px 6px; font-size: 12px; color: #a19d97;">Recording options</div>
+        <button style="display: block; width: 100%; text-align: left; height: 34px; padding: 0 10px; border-radius: 7px; border: 0; background: #2a2724; color: #ecebe8; font: 13px Geist, sans-serif;">Clear trim</button>
+        <button style="display: block; width: 100%; text-align: left; height: 34px; padding: 0 10px; border-radius: 7px; border: 0; background: none; color: #ecebe8; font: 13px Geist, sans-serif;">Upload a recording instead…</button>
+        <div style="height: 1px; background: #34302c; margin: 6px -6px;"></div>
+        <button style="display: block; width: 100%; text-align: left; height: 34px; padding: 0 10px; border-radius: 7px; border: 0; background: none; color: #ff8a80; font: 13px Geist, sans-serif;">Remove recording…</button>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #a19d97;">Raised #1f1d1b, 12 radius, 34px rows. Opens from its button, closes on Esc or outside click.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Confirm dialog</h2>
+      <div role="dialog" aria-label="Replace recording" style="background: #1b1917; border: 1px solid #34302c; border-radius: 16px; padding: 22px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.95);">
+        <h3 style="margin: 0 0 6px; font-size: 17px; font-weight: 600;">Record over this take?</h3>
+        <p style="margin: 0 0 20px; font-size: 14px; color: #a19d97;">Spencer’s 0:48 take will be replaced. The old one stays in the repo’s history.</p>
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif;">Cancel</button>
+          <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(255,90,78,.45); background: rgba(255,90,78,.1); color: #ff8a80; font: 600 13px Geist, sans-serif;">Record over it</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Typed confirm</h2>
+      <div role="dialog" aria-label="Start a new year" style="background: #1b1917; border: 1px solid #34302c; border-radius: 16px; padding: 22px; box-shadow: 0 30px 70px -20px rgba(0,0,0,.95);">
+        <h3 style="margin: 0 0 6px; font-size: 17px; font-weight: 600;">Start Deckcember 2027?</h3>
+        <p style="margin: 0 0 14px; font-size: 14px; color: #a19d97;">2026 becomes a read-only archive. Type <span style="font-family: 'Geist Mono', monospace; color: #ecebe8;">2027</span> to continue.</p>
+        <input value="202" aria-label="Type the year" style="width: 100%; height: 36px; box-sizing: border-box; background: #0f0e0d; border: 1px solid #8a857e; border-radius: 8px; padding: 0 12px; color: #ecebe8; font: 14px 'Geist Mono', monospace; outline: none; margin-bottom: 16px;">
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif;">Cancel</button>
+          <button disabled="disabled" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #ecebe8; color: #0d0c0b; font: 600 13px Geist, sans-serif; opacity: .4;">Start 2027</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start;">
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Modal</h2>
+      <div style="background: #1b1917; border: 1px solid #34302c; border-radius: 16px; overflow: hidden; box-shadow: 0 30px 70px -20px rgba(0,0,0,.95);">
+        <div style="display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px 22px; border-bottom: 1px solid #2a2724;">
+          <h3 style="margin: 0; font-size: 17px; font-weight: 600;">Title</h3>
+          <span style="font-size: 13px; color: #a19d97;">Optional context</span>
+          <span style="flex: 1;"></span>
+          <button style="height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif;">Header action</button>
+          <button aria-label="Close" style="width: 32px; height: 32px; border-radius: 7px; border: 0; background: none; color: #a19d97; display: grid; place-items: center;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m3.5 3.5 7 7M10.5 3.5l-7 7"></path></svg></button>
+        </div>
+        <div style="height: 120px; margin: 18px 22px; border: 1px dashed #34302c; border-radius: 10px; display: grid; place-items: center; font-size: 13px; color: #a19d97;">Body</div>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #a19d97;">Scrim rgba(0,0,0,.6). Used for Frames, Review timing, Art picker, Settings. Esc closes; focus stays inside.</p>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px;">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 600;">Side sheet</h2>
+      <div style="display: flex; height: 234px; border-radius: 14px; overflow: hidden; border: 1px solid #232120;">
+        <div style="flex: 1; background: #161513; opacity: .55;"></div>
+        <div style="width: 52%; background: #1b1917; border-left: 1px solid #34302c; box-shadow: -24px 0 50px -20px rgba(0,0,0,.9); display: flex; flex-direction: column;">
+          <div style="display: flex; align-items: center; padding: 14px 12px 12px 18px; border-bottom: 1px solid #2a2724;"><h3 style="margin: 0; font-size: 15px; font-weight: 600; flex: 1;">Background</h3><button aria-label="Close" style="width: 28px; height: 28px; border-radius: 7px; border: 0; background: none; color: #a19d97;">✕</button></div>
+          <div style="flex: 1; margin: 14px 18px; border: 1px dashed #34302c; border-radius: 10px; display: grid; place-items: center; font-size: 13px; color: #a19d97;">Body</div>
+        </div>
+      </div>
+      <p style="margin: 0; font-size: 12px; color: #a19d97;">520px from the right of the panel. No scrim: the page behind stays live so changes show as you make them.</p>
+    </div>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sw = (name, hex) => ({name, hex});
+    return {
+      swatches: [sw('Ink', '#0d0c0b'), sw('Panel', '#161513'), sw('Card', '#1b1917'), sw('Raised', '#1f1d1b'), sw('Well', '#0f0e0d'), sw('Selected', '#2a2724'), sw('Line', '#262320'), sw('Line strong', '#34302c'), sw('Text', '#ecebe8'), sw('Dim', '#a19d97'), sw('Faint', '#8a857e'), sw('Red · live', '#ff5a4e'), sw('Green · done', '#5fb381'), sw('Amber · warn', '#e0a35a'), sw('Blue · ready', '#7fb0cf'), sw('Violet · published', '#a48fd6')],
+      radii: [5, 6, 8, 10, 12, 16].map(v => ({v})),
+      toasts: [
+        {c: '#a19d97', text: 'Deleted “Finishers” and its 2 cards', action: 'Undo'},
+        {c: '#5fb381', text: 'Copied the Discord post', action: ''},
+        {c: '#e0a35a', text: 'Short is 61.2 s, over the 60 s limit', action: ''},
+        {c: '#ff5a4e', text: 'Couldn’t reach GitHub', action: 'Retry'}
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

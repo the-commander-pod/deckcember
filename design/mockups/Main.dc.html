@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Control Room · Build</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0d0c0b}
+a{color:#ecebe8}a:hover{color:#fff}
+textarea::placeholder{color:#857f77}
+.cr-day:hover{background:#1d1b19}
+.cr-card{transition:transform .12s}
+.cr-card:hover{transform:translateY(-2px)}
+.cr-acts{opacity:0;transition:opacity .12s}
+.cr-beat:hover .cr-acts,.cr-beat:focus-within .cr-acts,.cr-acts.show{opacity:1}
+.cr-ib:hover:not(:disabled){background:#2a2724;color:#ecebe8}
+.cr-name{field-sizing:content;min-width:80px;max-width:420px;background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px;margin-left:-7px;color:#ecebe8;font:600 15px/1.3 Geist,sans-serif;letter-spacing:-.01em;outline:none;transition:border-color .12s,background .12s}
+.cr-name:hover{border-color:#2e2b28}
+.cr-name:focus{border-color:#5a554e;background:#0f0e0d}
+.cr-res:hover{background:#24211f}
+.cr-tool:hover{background:rgba(0,0,0,.85)}
+</style>
+</helmet>
+<div style="min-height: 1520px; background: #0d0c0b; color: #ecebe8; font-family: Geist, Inter, system-ui, sans-serif; font-size: 14px; line-height: 1.45; display: flex; flex-wrap: wrap; align-items: stretch;">
+
+  <!-- Sidebar -->
+  <aside style="flex: 1 1 248px; max-width: 264px; min-width: 220px; display: flex; flex-direction: column; padding: 14px 12px 12px 12px; box-sizing: border-box; gap: 14px;">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 0;">
+      <svg aria-hidden="true" width="13" height="18" viewBox="0 0 64 88" fill="none"><rect x="4" y="4" width="56" height="80" rx="8" stroke="#ecebe8" stroke-width="8"></rect><circle cx="32" cy="44" r="12" fill="#ff5a4e"></circle></svg>
+      <span style="font-weight: 600; font-size: 18px; letter-spacing: -0.02em;">Deckcember</span>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 6px;">
+      <div role="group" aria-label="Year" style="display: flex; align-items: center; justify-content: space-between; height: 32px; box-sizing: border-box; background: #080807; border: 1px solid #262320; border-radius: 8px; padding: 2px;">
+        <button aria-label="Previous year" style="width: 26px; height: 26px; border-radius: 6px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7.5 2.5 4 6l3.5 3.5"></path></svg></button>
+        <span style="font: 500 13px/1 'Geist Mono', monospace; color: #ecebe8;">{{yearLabel}}</span>
+        <button aria-label="Next year" disabled="disabled" style="width: 26px; height: 26px; border-radius: 6px; border: 0; background: none; color: #4a4642; display: grid; place-items: center;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4.5 2.5 8 6 4.5 9.5"></path></svg></button>
+      </div>
+      <div role="group" aria-label="Show days" style="display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 2px; height: 32px; box-sizing: border-box; background: #080807; border: 1px solid #262320; border-radius: 8px; padding: 2px;">
+        <button aria-pressed="true" style="font: 500 13px/1 Geist, sans-serif; border-radius: 6px; border: 0; background: #2a2724; color: #ecebe8; cursor: pointer;">All</button>
+        <button aria-pressed="false" style="font: 500 13px/1 Geist, sans-serif; border-radius: 6px; border: 0; background: none; color: #a19d97; cursor: pointer;">Mine</button>
+      </div>
+    </div>
+
+    <nav aria-label="Days" style="display: flex; flex-direction: column; gap: 1px; flex: 1;">
+      <sc-for list="{{days}}" as="d" hint-placeholder-count="31">
+        <a href="#" class="cr-day" style="display: grid; grid-template-columns: 16px 22px minmax(0,1fr) 6px; align-items: center; column-gap: 10px; height: 34px; padding: 0 10px; border-radius: 7px; text-decoration: none; color: #ecebe8; background: {{d.bg}}; box-shadow: {{d.shadow}};">
+          <span style="font: 500 12px/1 'Geist Mono', monospace; color: {{d.numColor}};">{{d.n}}</span>
+          <sc-if value="{{d.av}}" hint-placeholder-val="{{false}}">
+            <img src="{{d.av}}" alt="" style="width: 22px; height: 22px; border-radius: 50%; object-fit: cover; display: block;">
+          </sc-if>
+          <sc-if value="{{d.noAv}}" hint-placeholder-val="{{true}}">
+            <span style="width: 22px; height: 22px; border-radius: 50%; border: 1px dashed #3a3632; box-sizing: border-box; display: block;"></span>
+          </sc-if>
+          <span style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: {{d.weight}};">{{d.p}}<span style="color: #8a857e; font-weight: 400;">{{d.cmd}}</span></span>
+          <span title="{{d.statusLabel}}" style="width: 6px; height: 6px; border-radius: 50%; background: {{d.dot}};"></span>
+        </a>
+      </sc-for>
+    </nav>
+
+    <div style="display: flex; align-items: center; gap: 4px; padding: 10px 4px 0 10px; border-top: 1px solid #1f1d1b;">
+      <span style="display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: #a19d97;"><span style="width: 6px; height: 6px; border-radius: 50%; background: #5fb381;"></span>Saved</span>
+      <span style="flex: 1;"></span>
+      <button style="font: 500 12px/1 Geist, sans-serif; background: none; border: 0; color: #a19d97; padding: 7px 8px; border-radius: 6px; cursor: pointer;">Admin</button>
+      <button aria-label="Settings" style="background: none; border: 0; color: #a19d97; padding: 6px; border-radius: 6px; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="2.2"></circle><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path></svg></button>
+    </div>
+  </aside>
+
+  <!-- Inset main panel -->
+  <main style="flex: 999 1 640px; min-width: 0; margin: 8px 8px 8px 0; background: #161513; border: 1px solid #232120; border-radius: 14px; box-shadow: 0 1px 0 rgba(255,255,255,.03) inset; display: flex; flex-direction: column; overflow: clip;">
+
+    <!-- Header -->
+    <header style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 24px; padding: 20px 28px 18px; border-bottom: 1px solid #232120;">
+      <div style="display: flex; align-items: center; gap: 14px; min-width: 0;">
+        <img src="/_blob/4fccbaf22e6a0556a830ca9dd57399c0" alt="" style="width: 44px; height: 44px; border-radius: 10px; object-fit: cover; display: block;">
+        <div style="min-width: 0;">
+          <div style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97; letter-spacing: .02em;">DAY 04 · <span style="color: #ecebe8;">SPENCER</span> · EDITED 3:41 PM</div>
+          <h1 style="margin: 6px 0 0; font-size: 26px; line-height: 1.1; font-weight: 600; letter-spacing: -0.02em;">Clockwork</h1>
+        </div>
+      </div>
+
+      <!-- Stage switch: status lives in the steps -->
+      <nav aria-label="Stage" style="display: flex; align-items: center; background: #0c0b0a; border: 1px solid #262320; border-radius: 10px; padding: 3px; margin-left: auto;">
+        <a href="#" aria-current="page" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; background: #2a2724; color: #ecebe8; text-decoration: none; font-weight: 500; font-size: 13px;">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>Build</a>
+        <a href="#" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; color: #c9c5bf; text-decoration: none; font-weight: 500; font-size: 13px;">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#5fb381" stroke-width="1.8"><path d="m3 7.2 2.6 2.6L11 4.4"></path></svg>Record</a>
+        <a href="#" style="display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px 7px 11px; border-radius: 7px; color: #c9c5bf; text-decoration: none; font-weight: 500; font-size: 13px;">
+          <span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #ff5a4e; box-sizing: border-box;"></span>Export</a>
+      </nav>
+    </header>
+
+    <sc-if value="{{isArchive}}" hint-placeholder-val="{{false}}">
+      <div role="status" style="display: flex; align-items: center; gap: 12px; padding: 10px 28px; background: #1b1917; border-bottom: 1px solid #232120; font-size: 13px; color: #c9c5bf;">
+        <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="#a19d97" stroke-width="1.5"><rect x="3" y="6.5" width="8" height="5.5" rx="1.2"></rect><path d="M4.8 6.5V4.8a2.2 2.2 0 0 1 4.4 0v1.7"></path></svg>
+        <span><b style="font-weight: 600; color: #ecebe8;">Deckcember 2025 archive.</b> Past years are read-only so nothing changes by accident.</span>
+        <span style="flex: 1;"></span>
+        <button style="height: 30px; padding: 0 12px; border-radius: 7px; border: 1px solid #2e2b28; background: #1f1d1b; color: #ecebe8; font: 500 13px Geist, sans-serif; cursor: pointer;">Edit anyway</button>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; flex-wrap: wrap; align-items: flex-start; flex: 1;">
+
+      <!-- Script / beats -->
+      <section aria-label="Script" style="flex: 999 1 560px; min-width: 0; padding: 20px 28px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;">
+
+        <sc-if value="{{notArchive}}" hint-placeholder-val="{{true}}">
+        <!-- One search for every card: pins to the top while you scroll -->
+        <div style="position: sticky; top: 8px; z-index: 3; box-shadow: 0 0 0 10px #161513, 0 14px 22px -8px rgba(0,0,0,.7); display: flex; align-items: center; gap: 10px; background: #0c0b0a; border: 1px solid {{searchBorder}}; border-radius: 10px; padding: 0 8px 0 12px; height: 42px;">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="#a19d97" stroke-width="1.5"><circle cx="7" cy="7" r="4.5"></circle><path d="m10.5 10.5 3 3"></path></svg>
+          <label for="cr-search" style="position: absolute; left: -9999px;">Add a card</label>
+          <input id="cr-search" placeholder="Search Scryfall" value="{{q}}" style="flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #ecebe8; font: 14px Geist, sans-serif;">
+          <span style="font-size: 12px; color: #a19d97;">add to</span>
+          <button style="display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1 Geist, sans-serif; background: {{pickBg}}; border: 1px solid #2e2b28; color: #ecebe8; height: 28px; box-sizing: border-box; padding: 0 10px; border-radius: 6px; cursor: pointer;">Flicker <svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m2.5 4 2.5 2.5L7.5 4"></path></svg></button>
+          <span style="display: inline-flex; align-items: center; height: 22px; box-sizing: border-box; padding: 0 6px; font: 500 11px/1 'Geist Mono', monospace; color: #a19d97; border: 1px solid #2e2b28; border-radius: 5px; gap: 3px;"><span>⌘</span><span>K</span></span>
+
+          <sc-if value="{{isSearch}}" hint-placeholder-val="{{false}}">
+            <div role="listbox" aria-label="Search results" style="position: absolute; left: -1px; right: -1px; top: 48px; background: #1f1d1b; border: 1px solid #34302c; border-radius: 12px; box-shadow: 0 24px 50px -16px rgba(0,0,0,.95); padding: 6px; z-index: 6;">
+              <sc-for list="{{results}}" as="r" hint-placeholder-count="5">
+                <div role="option" aria-selected="{{r.sel}}" class="cr-res" style="display: grid; grid-template-columns: 32px minmax(0,1fr) auto; align-items: center; column-gap: 12px; padding: 6px 10px; border-radius: 8px; background: {{r.bg}}; cursor: pointer;">
+                  <sc-if value="{{r.src}}" hint-placeholder-val="{{false}}"><img src="{{r.src}}" alt="" style="width: 32px; height: 44px; border-radius: 3px; object-fit: cover; display: block;"></sc-if>
+                  <sc-if value="{{r.noSrc}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="width: 32px; height: 44px; border-radius: 3px; background: {{r.tint}}; display: block;"></span></sc-if>
+                  <span style="min-width: 0;"><span style="display: block; font-size: 14px; font-weight: 500;">{{r.name}}</span><span style="display: block; font-size: 12px; color: #a19d97;">{{r.type}}</span></span>
+                  <span style="font: 500 11px/1.2 'Geist Mono', monospace; color: #a19d97; text-align: right;">{{r.tag}}</span>
+                </div>
+              </sc-for>
+              <div style="display: flex; gap: 14px; padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid #34302c; font-size: 12px; color: #a19d97;"><span>↑↓ choose</span><span>↵ add to Flicker</span><span>⇧↵ add and close</span><span>Tab change category</span><span style="flex: 1;"></span><span>Esc close</span></div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{isAddTo}}" hint-placeholder-val="{{false}}">
+            <div role="menu" aria-label="Add to" style="position: absolute; right: 36px; top: 40px; width: 240px; background: #1f1d1b; border: 1px solid #34302c; border-radius: 12px; box-shadow: 0 24px 50px -16px rgba(0,0,0,.95); padding: 6px; z-index: 6;">
+              <div style="padding: 6px 10px 4px; font-size: 12px; color: #a19d97;">Add cards to</div>
+              <sc-for list="{{targets}}" as="t" hint-placeholder-count="5">
+                <button role="menuitemradio" aria-checked="{{t.on}}" class="cr-res" style="display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border-radius: 7px; border: 0; background: {{t.bg}}; color: #ecebe8; font: 13px Geist, sans-serif; cursor: pointer; text-align: left;"><span style="flex: 1;">{{t.name}}</span><span style="font: 500 11px/1 'Geist Mono', monospace; color: #a19d97;">{{t.meta}}</span></button>
+              </sc-for>
+              <div style="height: 1px; background: #34302c; margin: 6px -6px;"></div>
+              <button class="cr-res" style="display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; padding: 0 10px; border-radius: 7px; border: 0; background: none; color: #ecebe8; font: 13px Geist, sans-serif; cursor: pointer;"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M6 1.5v9M1.5 6h9"></path></svg>New category…</button>
+            </div>
+          </sc-if>
+        </div>
+        </sc-if>
+
+        
+
+        <sc-for list="{{beats}}" as="b" hint-placeholder-count="6">
+          <article class="cr-beat" style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 14px 16px 16px;">
+            <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px; min-height: 28px;">
+              <span style="font: 500 12px/1 'Geist Mono', monospace; color: #8a857e; width: 20px;">{{b.ix}}</span>
+              <sc-if value="{{b.isCat}}" hint-placeholder-val="{{true}}">
+                <input class="cr-name" value="{{b.name}}" aria-label="Category name" placeholder="Category name">
+              </sc-if>
+              <sc-if value="{{b.isFixed}}" hint-placeholder-val="{{false}}">
+                <h3 style="margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.01em;">{{b.name}}</h3>
+              </sc-if>
+              <span style="flex: 1;"></span>
+              <sc-if value="{{b.isCat}}" hint-placeholder-val="{{true}}">
+                <div class="{{b.actsClass}}" style="display: flex; align-items: center; gap: 2px;">
+                  <button class="cr-ib" aria-label="Move category up" disabled="{{b.upDis}}" style="width: 28px; height: 28px; border-radius: 6px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 11.5v-9M3.5 6 7 2.5 10.5 6"></path></svg></button>
+                  <button class="cr-ib" aria-label="Move category down" disabled="{{b.downDis}}" style="width: 28px; height: 28px; border-radius: 6px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 2.5v9M3.5 8 7 11.5 10.5 8"></path></svg></button>
+                  <span aria-hidden="true" style="width: 1px; height: 16px; background: #2e2b28; margin: 0 4px;"></span>
+                  <button class="cr-ib" aria-label="Delete category" style="width: 28px; height: 28px; border-radius: 6px; border: 0; background: none; color: #a19d97; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M2.5 4h9M5.5 4V2.5h3V4M4 4l.6 7.5h4.8L10 4"></path></svg></button>
+                </div>
+              </sc-if>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
+              <sc-if value="{{b.hasCards}}" hint-placeholder-val="{{true}}">
+                <div style="display: flex; gap: 8px; flex: 0 0 auto; width: 344px; flex-wrap: wrap;">
+                  <sc-for list="{{b.cards}}" as="c" hint-placeholder-count="2">
+                    <figure style="margin: 0; width: 104px; position: relative;">
+                      <sc-if value="{{c.hover}}" hint-placeholder-val="{{false}}">
+                        <div style="position: absolute; left: 0; right: 0; top: 0; height: 145px; border-radius: 6px; box-shadow: 0 0 0 2px #ecebe8; z-index: 2; display: flex; align-items: flex-end; justify-content: center; gap: 4px; padding-bottom: 8px; box-sizing: border-box; background: linear-gradient(transparent 55%, rgba(0,0,0,.6));">
+                          <button class="cr-tool" style="height: 26px; padding: 0 9px; border-radius: 6px; border: 0; background: rgba(0,0,0,.7); color: #fff; font: 500 12px Geist, sans-serif; cursor: pointer;">Art</button>
+                          <button class="cr-tool" aria-label="Remove Riptide Gearhulk" style="width: 26px; height: 26px; border-radius: 6px; border: 0; background: rgba(0,0,0,.7); color: #fff; display: grid; place-items: center; cursor: pointer;"><svg aria-hidden="true" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m2 2 6 6M8 2 2 8"></path></svg></button>
+                        </div>
+                        <div role="tooltip" style="position: absolute; left: 112px; top: 0; width: 220px; background: #1f1d1b; border: 1px solid #34302c; border-radius: 10px; box-shadow: 0 18px 40px -14px rgba(0,0,0,.95); padding: 10px 12px; z-index: 3; font-size: 12px; color: #a19d97;"><b style="display: block; font-size: 13px; font-weight: 600; color: #ecebe8; margin-bottom: 2px;">Riptide Gearhulk</b>Drag to reorder or move to another category. <b style="color: #ecebe8; font-weight: 500;">Flip</b> appears here for double-faced cards.</div>
+                      </sc-if>
+                      <img class="cr-card" src="{{c.src}}" alt="{{c.name}}" style="width: 104px; height: 145px; border-radius: 6px; object-fit: cover; display: block; box-shadow: 0 6px 16px -8px rgba(0,0,0,.9);">
+                      <sc-if value="{{c.used}}" hint-placeholder-val="{{false}}">
+                        <figcaption style="font: 500 11px/1.2 'Geist Mono', monospace; color: #a19d97; margin-top: 6px;">{{c.used}}</figcaption>
+                      </sc-if>
+                    </figure>
+                  </sc-for>
+                  <sc-if value="{{b.addLabel}}" hint-placeholder-val="{{false}}">
+                    <button style="width: 104px; height: 145px; border-radius: 6px; border: 1px dashed #3a3632; background: none; color: #a19d97; font: 12px Geist, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 2v10M2 7h10"></path></svg>{{b.addLabel}}</button>
+                  </sc-if>
+                </div>
+              </sc-if>
+              <label style="flex: 1 1 280px; min-width: 0; display: block;">
+                <span style="position: absolute; left: -9999px;">{{b.name}} script</span>
+                <sc-if value="{{notArchive}}" hint-placeholder-val="{{true}}"><textarea rows="{{b.rows}}" value="{{b.script}}" style="width: 100%; box-sizing: border-box; resize: none; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 11px 13px; color: #ecebe8; font: 14px/1.6 Geist, sans-serif; outline: none;"></textarea></sc-if>
+                <sc-if value="{{isArchive}}" hint-placeholder-val="{{false}}"><div style="white-space: pre-line; padding: 2px 0; color: #dcd9d4; font: 14px/1.6 Geist, sans-serif;">{{b.script}}</div></sc-if>
+              </label>
+            </div>
+          </article>
+        </sc-for>
+
+        <sc-if value="{{notArchive}}" hint-placeholder-val="{{true}}"><button style="height: 44px; border: 1px dashed #34302c; border-radius: 12px; background: none; color: #a19d97; font: 500 13px Geist, sans-serif; display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7 2v10M2 7h10"></path></svg>Add category</button></sc-if>
+      </section>
+
+      <!-- Right rail: checklist, description, notes -->
+      <aside aria-label="Brew details" style="flex: 1 1 280px; max-width: 340px; min-width: 260px; padding: 20px 28px 40px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;">
+        <section style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 16px;">
+          <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px;">
+            <h2 style="margin: 0; font-size: 13px; font-weight: 600;">Ready to publish</h2>
+            <span style="font: 500 12px/1 'Geist Mono', monospace; color: #a19d97;">4 / 5</span>
+          </div>
+          <div aria-hidden="true" style="display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: 3px; margin-bottom: 14px;">
+            <span style="height: 4px; border-radius: 2px; background: #5fb381;"></span><span style="height: 4px; border-radius: 2px; background: #5fb381;"></span><span style="height: 4px; border-radius: 2px; background: #5fb381;"></span><span style="height: 4px; border-radius: 2px; background: #5fb381;"></span><span style="height: 4px; border-radius: 2px; background: #2e2b28;"></span>
+          </div>
+          <ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 9px; font-size: 13px;">
+            <sc-for list="{{checks}}" as="k" hint-placeholder-count="5">
+              <li style="display: flex; align-items: center; gap: 10px;">
+                <span aria-hidden="true" style="width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; background: {{k.bg}}; border: {{k.border}}; box-sizing: border-box;"><sc-if value="{{k.done}}" hint-placeholder-val="{{true}}"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="#0d0c0b" stroke-width="1.8"><path d="m2 5.2 2 2L8 3"></path></svg></sc-if></span>
+                <span style="flex: 1; color: {{k.color}};">{{k.label}}</span>
+                <span style="font: 500 12px/1 'Geist Mono', monospace; color: #8a857e;">{{k.meta}}</span>
+              </li>
+            </sc-for>
+          </ul>
+        </section>
+
+        <section style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 16px;">
+          <label for="cr-desc" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px;">Description</label>
+          <p style="margin: 0 0 10px; font-size: 12px; color: #a19d97;">For the Discord post. A sentence or two about the brew.</p>
+          <textarea id="cr-desc" rows="4" placeholder="To kick things off, we’re going back to Magic’s first planeswalker…" style="width: 100%; box-sizing: border-box; resize: none; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 10px 12px; color: #ecebe8; font: 13px/1.55 Geist, sans-serif; outline: none;"></textarea>
+        </section>
+
+        <section style="background: #1b1917; border: 1px solid #262320; border-radius: 12px; padding: 16px;">
+          <label for="cr-notes" style="display: block; font-size: 13px; font-weight: 600; margin-bottom: 10px;">Notes</label>
+          <textarea id="cr-notes" rows="5" placeholder="Ideas, alternates, reminders…" style="width: 100%; box-sizing: border-box; resize: none; background: #0f0e0d; border: 1px solid #2a2724; border-radius: 8px; padding: 10px 12px; color: #ecebe8; font: 13px/1.55 Geist, sans-serif; outline: none;"></textarea>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"state":{"editor":"enum","options":["normal","search","addto","hover","archive"],"default":"normal"},"$preview":{"width":1440,"height":1520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const state = this.props.state ?? 'normal', archive = state === 'archive';
+    const B = '/_blob/';
+    const prompts = ['Origin','Shadow','Feast','Clockwork','Trickery','Harvest','Tide','Relic','Swarm','Gambit','Ember','Mirror','Hollow','Wander','Rot','Crown','Echo','Forge','Chaos','Tether','Solstice','Hoard','Whisper','Gift','Revel','Rebound','Venom','Mimic','Tempest','Legacy','Reset'];
+    const cmds = ['Nicol Bolas','Orah, Skyclave Hierophant','Bosco, Just a Bear','Karn, Gilded Guardian'];
+    const avs = ['0c94179fbb76964e1378cc4351bde1db','62d2c9f425de09bdedec32a8ea396204','fef5289a402ff45aade794f31fc63ab4','043fd22c21d5cba1fd6d27947a8e93e3'];
+    const st = ['published','published','ready','recorded'];
+    const dots = {published: '#a48fd6', recorded: '#5fb381', ready: '#7fb0cf', idea: '#3a3632'};
+    const labels = {published: 'Published', recorded: 'Recorded', ready: 'Ready to record', idea: 'Idea'};
+    const days = prompts.map((p, i) => {
+      const n = i + 1, mine = n % 2 === 1, sel = n === 4, today = n === 3, s = st[i] || 'idea';
+      return {
+        n: String(n).padStart(2, '0'), p, cmd: cmds[i] ? '  ' + cmds[i] : '',
+        av: avs[i] ? B + avs[i] : '', noAv: !avs[i],
+        numColor: today ? '#ff5a4e' : (mine ? '#ecebe8' : '#8a857e'),
+        weight: sel ? 600 : 500,
+        bg: sel ? '#24211f' : 'transparent',
+        shadow: sel ? 'inset 0 0 0 1px #34302c' : 'none',
+        dot: dots[s], statusLabel: labels[s]
+      };
+    });
+    const c = (id, name, used) => ({src: B + id, name, used: used || ''});
+    const beats = [
+      {ix: '01', name: 'Title', count: '', time: '2.4 s', hasCards: false, rows: 1, cards: [], addLabel: '',
+       script: 'Today is Day 4 and the prompt is Clockwork.'},
+      {ix: '02', name: 'Commander', count: '', time: '9.8 s', hasCards: true, rows: 5, addLabel: 'Partner',
+       cards: [c('6c037d79fed35c52e2a1be6647d2e5ea', 'Karn, Gilded Guardian')],
+       script: 'I can’t think “clockwork” and not think about my beloveds, the Kaladesh Gearhulks.\n\nKarn, Gilded Guardian gives us a solid theme to build around that can feature my favorite constructs.'},
+      {ix: '03', name: 'Gearhulks', count: '2', time: '7.9 s', hasCards: true, rows: 5, addLabel: '',
+       cards: [c('48945b35d7751d47ff9f15c35243ff09', 'Noxious Gearhulk'), c('bc9f4a61ce812ebf087b11faea50c594', 'Riptide Gearhulk')],
+       script: 'While we’re obviosly playing the Kaladesh gearhulks. We’ll also be playing the Aetherdrift gearhulks, which synergize more nicely with our commander by being multi-colored.'},
+      {ix: '04', name: 'Small, multicolored', count: '3', time: '8.1 s', hasCards: true, rows: 5, addLabel: '',
+       cards: [c('918e8262ad23c416f00286c2c1eb20e5', 'Baleful Strix'), c('db706f924151563bd6a45f4cca4a38aa', 'Enthusiastic Mechanaut'), c('4cd55508fde4e9d59851ab97c02159c3', 'Mendicant Core, Guidelight')],
+       script: 'We’ll also lean even further into our commander’s draw ability with small, multi-colored artifacts like Baleful Strix, Enthusiast Mechanaut and Mendicant Core Guidelight'},
+      {ix: '05', name: 'Flicker', count: '3', time: '7.3 s', hasCards: true, rows: 5, addLabel: '',
+       cards: [c('5f3fac598119f9bf958e66497ef022fd', 'Ephemerate', 'Used 2025 D27 +1'), c('aa4943474b7cfa5d019ad87a236689d9', 'Ghostly Flicker', 'Used 2024 D20'), c('3755229622cc28046c5fbf4b3160476f', 'Conjurer’s Closet', 'Used 2024 D20')],
+       script: 'Flicker effects, like ephemerate, ghostly flicker and conjurer’s closet will let us take advantage of our gearhulks’ and commander’s ETBs.'},
+      {ix: '06', name: 'Finishers', count: '2', time: '7.1 s', hasCards: true, rows: 5, addLabel: '',
+       cards: [c('9dad43310f9a6b0593e309d27077a0fc', 'Cyberdrive Awakener'), c('fc64dba5a337824e0a95c23a69ee4b7c', 'Tezzeret, Master of the Bridge')],
+       script: 'Lastly, Cyberdrive Awakener and Tezzeret Master of the bridge will help us finish a game by either flying over our opponents, or draining their life-totals.'}
+    ];
+    beats.forEach((b, i) => { b.isCat = !archive && i >= 2; b.isFixed = archive || i < 2; b.actsClass = i === 4 && state === 'normal' ? 'cr-acts show' : 'cr-acts'; b.upDis = i === 2; b.downDis = i === beats.length - 1; if (archive) b.addLabel = ''; b.cards.forEach(cd => { cd.hover = state === 'hover' && cd.name === 'Riptide Gearhulk'; }); });
+    const res = (name, type, tag, src, tint, sel) => ({name, type, tag, src: src ? B + src : '', noSrc: !src, tint: tint || '#2a2724', sel: sel ? 'true' : 'false', bg: sel ? '#2a2724' : 'transparent'});
+    const results = [res('Flickerwisp', 'Creature — Elemental · 1WW', '', '', '#4a4636', true), res('Ghostly Flicker', 'Instant · 2U', 'IN FLICKER', 'aa4943474b7cfa5d019ad87a236689d9'), res('Flicker of Fate', 'Instant · 1W', '', '', '#4a4636'), res('Flickerform', 'Enchantment — Aura · 1W', '', '', '#4a4636'), res('Flickering Ward', 'Enchantment — Aura · W', '', '', '#4a4636')];
+    const tg = (name, meta, on) => ({name, meta, on: on ? 'true' : 'false', bg: on ? '#2a2724' : 'transparent'});
+    const targets = [tg('Commander', '1'), tg('Gearhulks', '2'), tg('Small, multicolored', '3'), tg('Flicker', '3 ✓', true), tg('Finishers', '2')];
+    const ck = (label, meta, done) => ({label, meta, done, bg: done ? '#5fb381' : 'transparent', border: done ? '0' : '1.5px solid #4a4540', color: done ? '#ecebe8' : '#a19d97'});
+    const checks = [ck('Commander', 'Karn', true), ck('Key cards', '10/10', true), ck('Script', '6/6', true), ck('Voice-over', '0:48', true), ck('Description', 'missing', false)];
+    return {days, beats, checks, results, targets,
+      yearLabel: archive ? '2025' : '2026', isArchive: archive, notArchive: !archive, isSearch: state === 'search', isAddTo: state === 'addto',
+      q: state === 'search' ? 'flicker' : '', searchBorder: state === 'search' || state === 'addto' ? '#5a554e' : '#262320', pickBg: state === 'addto' ? '#2a2724' : '#1f1d1b'};
+  }
+}
+</script>
+</body>
+</html>
