@@ -1,6 +1,6 @@
 # Deckcember redesign: "Control Room"
 
-The spec for restyling `index.html`. It replaces the Midnight Vault theme (brass, parchment, Fraunces) with a warm-neutral, audio-studio look, and reorganises Build, Export and the shell. Record's behaviour stays as it is.
+The spec for restyling `index.html`. **Built in December 2026; see "Changes since the spec" in `README.md` for where the app now differs from this document.** It replaces the Midnight Vault theme (brass, parchment, Fraunces) with a warm-neutral, audio-studio look, and reorganises Build, Export and the shell. Record's behaviour stays as it is.
 
 - **Visual source of truth:** the design canvas, https://claude.ai/artifact/C58h4V2RQm7oKY8n6yx1VG (pages: Screens, Components, Export overlays, Record states, Build states, Settings & Admin, Tablet & phone, Logo).
 - **In this folder:** `tokens.css` (drop-in `:root`), `logo/` (SVG and PNG), `mockups/` (the HTML source of every board, see `mockups/README.md`).

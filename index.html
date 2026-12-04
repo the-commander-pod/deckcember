@@ -32,9 +32,8 @@
   --h-sm:28px; --h-md:32px; --h-lg:36px; --h-xl:40px;
   --side:264px; --rail:340px; --panel-gap:8px; --sheet:520px;
   --shadow-pop:0 24px 50px -16px rgba(0,0,0,.95); --shadow-modal:0 30px 70px -20px rgba(0,0,0,.95); --scrim:rgba(0,0,0,.6);
-  /* older names still used by screens that haven't been restyled yet (Build, Record, Export, Admin: later stages) */
-  --surface:var(--card); --accent:var(--text); --accent-hi:var(--text); --accent-ink:var(--ink);
-  --shadow-card:0 6px 16px -8px rgba(0,0,0,.9); --tile:104px;
+  --shadow-card:0 6px 16px -8px rgba(0,0,0,.9);   /* card tiles */
+  --tile:104px;                                    /* card tile width in Build (96 on tablets, 72 on phones) */
 }
 *{box-sizing:border-box}
 /* The app is always dark: tell the browser, so native scrollbars, menus and pickers match even when the OS is in light mode. */
@@ -81,13 +80,13 @@ input[type=checkbox]:disabled{opacity:.4;cursor:default}
 input[type=checkbox]:focus-visible{outline:2px solid var(--text);outline-offset:2px}
 input[type=range]{accent-color:var(--text)}
 /* segmented control: buttons with aria-pressed (or .on) in a recessed track; segments share the width */
-.segs,.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;height:var(--h-md);background:var(--well-deep);border:1px solid var(--line);border-radius:var(--r-field);padding:2px}
-.segs button,.seg button{justify-content:center;gap:6px;padding:0 8px;border:0;border-radius:var(--r-ctl);background:none;color:var(--dim);font:500 13px/1 var(--font-ui)}
-.segs button:hover,.seg button:hover{background:none;color:var(--text)}
-.segs button[aria-pressed=true],.seg button.on,.seg button[aria-pressed=true]{background:var(--selected);color:var(--text)}
+.segs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;height:var(--h-md);background:var(--well-deep);border:1px solid var(--line);border-radius:var(--r-field);padding:2px}
+.segs button{justify-content:center;gap:6px;padding:0 8px;border:0;border-radius:var(--r-ctl);background:none;color:var(--dim);font:500 13px/1 var(--font-ui)}
+.segs button:hover{background:none;color:var(--text)}
+.segs button[aria-pressed=true]{background:var(--selected);color:var(--text)}
 .segs button:disabled{opacity:.45}
 /* keycaps */
-kbd,.kc{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:22px;min-width:22px;padding:0 6px;font:500 11px/1 var(--font-mono);color:var(--dim);background:none;border:1px solid var(--line-control);border-bottom-width:2px;border-radius:var(--r-key);white-space:nowrap}
+kbd{display:inline-flex;align-items:center;justify-content:center;gap:3px;height:22px;min-width:22px;padding:0 6px;font:500 11px/1 var(--font-mono);color:var(--dim);background:none;border:1px solid var(--line-control);border-bottom-width:2px;border-radius:var(--r-key);white-space:nowrap}
 kbd + kbd{margin-left:3px}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--text);margin:0 0 6px}
 svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -347,7 +346,7 @@ main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;m
 .sizebar button{width:28px;height:26px;padding:0;justify-content:center;font:500 12px/1 var(--font-ui);color:var(--dim);background:none;border:0;border-radius:var(--r-ctl)}
 .sizebar button:last-child{font-size:15px}
 .sizebar button:hover{color:var(--text);background:var(--hover)}
-.est{font:500 12px/1 var(--font-mono);color:var(--dim)} .est.long{color:var(--amber)}
+.est{font:500 12px/1 var(--font-mono);color:var(--dim)}
 
 /* teleprompter (Atkinson Hyperlegible) and the cards on screen */
 .stage-body{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:0}
@@ -419,8 +418,7 @@ main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;m
 .ponlyb{display:none !important}
 .setbtns{display:inline-flex;align-items:center;gap:4px}
 .tbar button.icon{width:32px;height:32px;padding:0}
-.tbar button.tool{height:32px;padding:0 10px;border:0;border-radius:7px;background:none;color:var(--dim)}
-.tbar button.tool:hover,.tbar button.icon:hover{background:var(--hover);color:var(--text)}
+.tbar button.icon:hover{background:var(--hover);color:var(--text)}
 .tbar button.on{background:var(--selected) !important;color:var(--text) !important}
 .tbar button.alert{position:relative}
 .tbar button.alert::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:var(--red)}
@@ -468,7 +466,6 @@ main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;m
 .popitem:hover{background:var(--selected)}
 .popitem.danger{color:var(--red-text)}
 .chk{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);cursor:pointer}
-.vo{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .btnlike.sm{font-size:13px;padding:5px 10px}
 /* Record keeps a compact header */
 @media (max-width:900px){.stage-body{grid-template-columns:1fr}.stage-cards{display:none}}
@@ -496,7 +493,7 @@ main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;m
 .xmain{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:14px}
 .xlen{display:flex;gap:2px;height:10px}
 .xlen span{border-radius:3px;min-width:3px}
-.xlen .clip{background:#4a4540} .xlen .voice{background:var(--text)} .xlen .spare{border:1px dashed var(--line-dashed)}
+.xlen .clip{background:#4a4540} .xlen .voice{background:var(--text)}
 .xcheck{display:flex;align-items:center;gap:10px;font-size:13px;background:#121110;border:1px solid var(--line-field);border-radius:var(--r-field);padding:10px 12px}
 .xcheck .linkbtn{font-size:12px}
 .xacts{gap:8px;align-items:center;margin-top:auto}
@@ -626,7 +623,6 @@ button.wide{width:100%;justify-content:center}
 .xmenu-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:5;min-width:200px;background:var(--raised);border:1px solid var(--line-strong);border-radius:var(--r-card);box-shadow:var(--shadow-pop);padding:6px;display:flex;flex-direction:column}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .cliprow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-bottom:1px solid var(--raised)}
-.cliprow .cl{font-weight:600;width:56px}
 
 /* ---------- admin (spec §9): header, a sticky section nav, cards up to 920px ---------- */
 .ahead{display:flex;align-items:center;gap:24px;padding:20px 28px 18px 20px;border-bottom:1px solid var(--line-panel)}
@@ -732,10 +728,6 @@ input.mono{font-family:var(--font-mono);font-size:13px}
 .modal .mh > button,.modal .mh > .xmenu,.modal .mh > label,.modal .mh > .spacer{align-self:center}
 .modal .actions{margin-top:20px}
 .modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.modal .fld{margin-top:14px}
-.modal .fld input,.modal .fld select{width:100%}
-.modal .res{margin-top:12px}
-.modal .res:empty{display:none}
 #toast{position:fixed;top:16px;left:50%;transform:translate(-50%,-6px);background:var(--hover);border:1px solid var(--line-strong);padding:9px 6px 9px 12px;border-radius:var(--r-bar);z-index:60;display:flex;align-items:center;gap:10px;max-width:min(460px,90vw);font-size:13px;box-shadow:0 12px 28px -12px rgba(0,0,0,.9);
   opacity:0;pointer-events:none;transition:opacity .12s ease-in,transform .18s cubic-bezier(.2,.8,.2,1)}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto;transition:opacity .18s cubic-bezier(.2,.8,.2,1),transform .18s cubic-bezier(.2,.8,.2,1)}
@@ -761,7 +753,7 @@ input.mono{font-family:var(--font-mono);font-size:13px}
 /* ---------- finish ---------- */
 /* motion: 120 ms for presses and toggles, 160–180 ms for things that open, eased out */
 button:active:not(:disabled),.btnlike:active{transform:translateY(1px)}
-button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,border-color .12s,transform .06s}
+button,.btnlike{transition:background-color .12s,color .12s,border-color .12s,transform .06s}
 @keyframes dk-fade{from{opacity:0}}
 @keyframes dk-enter{from{opacity:0;transform:translateY(6px)}}
 .wrap.enter,.stage.enter{animation:dk-enter .2s cubic-bezier(.2,.8,.2,1)}
@@ -859,13 +851,13 @@ main{transition:margin-left .22s cubic-bezier(.2,.8,.2,1)}
   .modal{padding:18px} .modal .mh{margin:-18px -18px 16px;padding-left:18px}
 }
 /* small layout helpers (instead of inline styles); spacing on the 4/8 scale */
-.mt-0{margin-top:0} .mt-8{margin-top:8px} .mt-12{margin-top:12px} .mt-16{margin-top:16px} .mt-24{margin-top:24px}
-.mb-0{margin-bottom:0} .mb-8{margin:0 0 8px} .mb-16{margin:0 0 16px} .m-0{margin:0} .ml-8{margin-left:8px} .indent{margin-left:26px}
-.faint{color:var(--faint)} .textc{color:var(--text)} .grow{flex:1;min-width:0} .minw0{min-width:0} .nowrap{flex-wrap:nowrap} .between{justify-content:space-between} .pad-sm{padding:4px 8px}
+.mt-0{margin-top:0} .mt-8{margin-top:8px} .mt-12{margin-top:12px} .mt-24{margin-top:24px}
+.m-0{margin:0}
+.faint{color:var(--faint)} .grow{flex:1;min-width:0} .minw0{min-width:0} .between{justify-content:space-between} .pad-sm{padding:4px 8px}
 .actions{justify-content:flex-end;gap:8px}
-.hintinline{font-weight:400;margin-left:6px} .pagehead{align-items:flex-end;margin-bottom:24px} .lead{margin:6px 0 16px}
-.tplrow{align-items:flex-start;gap:12px;margin-top:8px} .offscreen{position:fixed;opacity:0}
-.fbar{margin-top:12px;align-items:center;gap:12px} .inline-actions{gap:12px;align-items:center;margin-top:12px}
+.lead{margin:6px 0 16px}
+.offscreen{position:fixed;opacity:0}
+.inline-actions{gap:12px;align-items:center;margin-top:12px}
 .clipvideo{width:100%;max-height:70vh;border-radius:12px;background:#000;display:block;margin-top:12px}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important}}
 </style>
@@ -917,10 +909,6 @@ function statusOf(b) {
   if (p.cmd && p.cards >= 10 && p.scripted === p.beats && p.audio && p.desc) return 'ready';
   if (p.cmd || p.cards || p.custom || p.desc || p.audio) return 'started';
   return 'notstarted';
-}
-function progressText(b) {
-  const p = progressOf(b), ok = v => v ? '✓' : '—';
-  return `Commander ${ok(p.cmd)} · Cards ${p.cards}/10 · Scripts ${p.scripted}/${p.beats} · Description ${ok(p.desc)} · Voice-over ${ok(p.audio)} · YouTube link ${ok(p.link)}`;
 }
 
 /* ========================================================================= helpers */
@@ -3122,7 +3110,6 @@ function recordView(b) {
   const markerFor = beat => markers.find(m => m.beat === beat);
   const atEnd = () => duration() - cursor < 0.05;
   const headTime = () => mode === 'play' ? actx().currentTime - audio.play.t0 : mode === 'rec' ? duration() : cursor;
-  const fmtFine = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
   // ---------- top strip
   const lowChip = h('span', {class: 'lowchip', hidden: true, role: 'status', title: 'Aim for peaks around −12 to −6 dB: raise your mic or interface gain'}, 'Low input');
@@ -3199,7 +3186,7 @@ function recordView(b) {
     {
       stopPlay();
       if (b.audio) { b.audio.trim = trim; touch(bp); }
-      setStatus(trim ? `Trimmed · Keeps ${fmtFine(tS())}–${fmtFine(tE())} (${fmtFine(tE() - tS())})` : 'Trim cleared');
+      setStatus(trim ? `Trimmed · Keeps ${fmtClock(tS())}–${fmtClock(tE())} (${fmtClock(tE() - tS())})` : 'Trim cleared');
       if (cursor < tS() || cursor > tE()) cursor = tS();
     }
     paint();
@@ -3457,7 +3444,7 @@ function recordView(b) {
     if (dragging) { setCursor(t); if (beatAt(t) !== st.recBeat) go(beatAt(t)); }
     hoverT = Math.max(0, Math.min(duration(), t));
     const r = waveBox.getBoundingClientRect();
-    hoverTip.hidden = false; hoverTip.textContent = `${fmtFine(hoverT)} · ${pad2(beatAt(hoverT) + 1)} ${bs[beatAt(hoverT)]?.label || ''}`;
+    hoverTip.hidden = false; hoverTip.textContent = `${fmtClock(hoverT)} · ${pad2(beatAt(hoverT) + 1)} ${bs[beatAt(hoverT)]?.label || ''}`;
     hoverTip.style.left = Math.max(0, Math.min(r.width - hoverTip.offsetWidth, e.clientX - r.left - hoverTip.offsetWidth / 2)) + 'px';
     drawWave();
   });
@@ -3472,7 +3459,7 @@ function recordView(b) {
     if (!pcm) return uploaded() ? 'Record (replaces upload)' : 'Record';
     if (atEnd()) return `Continue from ${fmtTime(duration())}`;
     if (cursor < 0.05) return 'Re-record from the start';
-    return `Punch in at beat ${beatAt(cursor) + 1} · ${fmtFine(cursor)}`;
+    return `Punch in at beat ${beatAt(cursor) + 1} · ${fmtClock(cursor)}`;
   }
   function paint() {
     root.classList.toggle('live', mode === 'rec'); root.classList.toggle('armed', mode === 'armed' || mode === 'count');

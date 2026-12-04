@@ -15,7 +15,7 @@ A handoff for anyone (human or AI) picking up the code. The user guide is in `RE
 - **Users** connect with a fine-grained GitHub token scoped to `deckcember-data` (Contents: read/write). Repo **admins** (org owners) get Admin, Export, and editing of past years. Everyone else gets Build and Record for the current year, and a read-only archive.
 
 ## Code map (sections of `index.html`, in order)
-1. **CSS tokens:** the "Control Room" theme from `design/tokens.css`: warm-neutral surfaces (ink → panel → card → raised → selected), recessed wells for fields, one red (today, armed/recording, what's missing or next, destructive), green for done, amber for warnings. Fonts are Geist, Geist Mono, and Atkinson Hyperlegible for the teleprompter. A few older names (`--surface`, `--accent`…) are kept as aliases at the end of `:root`.
+1. **CSS tokens:** the "Control Room" theme from `design/tokens.css`: warm-neutral surfaces (ink → panel → card → raised → selected), recessed wells for fields, one red (today, armed/recording, what's missing or next, destructive), green for done, amber for warnings. Fonts are Geist, Geist Mono, and Atkinson Hyperlegible for the teleprompter. Beyond `design/tokens.css`, `:root` adds `--shadow-card` and `--tile` (the card tile width, smaller on tablets and phones).
 2. **Helpers:** `h()` builds DOM elements, plus `icon()`, `svgIcon()`, `img()`, `toast()`, `modal()` (focus stays inside; Esc closes the top one; focus returns afterwards) and `sideSheet()` (no scrim, anchored to the panel's right edge).
 3. **Scryfall:** `sf()` is rate-limited to about 10 requests/s. `toCard()`. `cardFromText()` parses dragged image URLs, card page URLs and ids.
 4. **Storage:**
