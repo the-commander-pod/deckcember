@@ -22,7 +22,8 @@
   --text:#ecebe8; --text-body:#dcd9d4; --text-soft:#c9c5bf; --dim:#a19d97; --faint:#8a857e; --placeholder:#857f77;
   /* signal: red only for today, armed/recording, what's missing or next, and destructive actions */
   --red:#ff5a4e; --red-fill:#e0453b; --red-text:#ff8a80; --green:#5fb381; --amber:#e0a35a;
-  --st-idea:#3a3632; --st-drafting:#e0a35a; --st-ready:#7fb0cf; --st-recorded:#5fb381; --st-published:#a48fd6;
+  /* day status: an empty ring, a dim dot, a full dot, green when published */
+  --st-started:rgba(236,235,232,.35); --st-ready:#ecebe8; --st-published:#5fb381;
   /* type: 26 page title · 17 section/modal title · 15 beat and card titles · 14 body · 13 small · 12 mono labels · 11 keycaps */
   --font-ui:Geist,Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   --font-mono:"Geist Mono","JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -99,8 +100,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .warn{color:var(--amber)}
 
 /* ---------- shell: sidebar, inset panel, header (spec §3–4) ---------- */
-#app{display:grid;grid-template-columns:clamp(220px,22vw,var(--side)) minmax(0,1fr);height:100vh;height:100dvh}
-#app.noside{grid-template-columns:0 minmax(0,1fr)}
+@property --side-w{syntax:'<length>';inherits:true;initial-value:264px}
+#app{--side-w:clamp(220px,22vw,var(--side));display:grid;grid-template-columns:var(--side-w) minmax(0,1fr);height:100vh;height:100dvh;transition:--side-w .22s cubic-bezier(.2,.8,.2,1)}
+#app.noside{--side-w:0px}
 #app.noside #sidebar{display:none}
 #app.noside main{margin-left:var(--panel-gap)}
 
@@ -128,9 +130,9 @@ svg.i{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-widt
 .day .txt{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;font-weight:500}
 .day.sel .txt{font-weight:600}
 .day .txt .c{color:var(--faint);font-weight:400}
-.day .sd{width:6px;height:6px;border-radius:50%;background:var(--ring,var(--st-idea))}
-.st-idea{--ring:var(--st-idea)} .st-drafting{--ring:var(--st-drafting)} .st-ready{--ring:var(--st-ready)} .st-recorded{--ring:var(--st-recorded)} .st-published{--ring:var(--st-published)}
-.muted-status .day .sd{--ring:var(--line-dashed)}
+.sdot,.day .sd{width:6px;height:6px;flex:none;border-radius:50%;background:var(--ring,transparent)}
+.st-notstarted .sd,.sdot.st-notstarted{box-shadow:inset 0 0 0 1px var(--line-dashed)}
+.st-started{--ring:var(--st-started)} .st-ready{--ring:var(--st-ready)} .st-published{--ring:var(--st-published)}
 .side-empty{padding:8px 10px;font-size:13px;color:var(--faint)}
 
 .side-foot{display:flex;align-items:center;gap:4px;padding:10px 4px 0 10px;border-top:1px solid var(--line-soft)}
@@ -157,6 +159,8 @@ main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;m
 .bhead .thumb.empty{border:1px dashed var(--line-dashed);background:none}
 .bhead .eyebrow{letter-spacing:.02em}
 .bhead .eyebrow .host{color:var(--text)}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;padding:12px 10px 4px;margin-top:6px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--faint)}
+.legend > span{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
 .menubtn{display:none !important;width:36px;height:36px;justify-content:center;flex:none;border:1px solid var(--line-field) !important;background:var(--card) !important;border-radius:var(--r-field)}
 .menubtn:hover{color:var(--text)}
 .ptitle{font:600 26px/1.1 var(--font-ui);letter-spacing:-.02em;margin:6px 0 0;overflow-wrap:anywhere}
@@ -221,9 +225,9 @@ main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;m
 .tile img{width:var(--tile);height:calc(var(--tile) * 1.394);object-fit:cover;display:block;background:var(--raised)}
 .tile .txt{width:var(--tile);height:calc(var(--tile) * 1.394);background:var(--raised);border:1px solid var(--line-strong);border-radius:6px;display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:12px;color:var(--dim)}
 .tile .txt .unm{font-size:11px;color:var(--faint)}
-.tile .acts{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-bottom:8px;background:linear-gradient(transparent 55%,rgba(0,0,0,.6));opacity:0;transition:opacity .12s}
+.tile .acts{position:absolute;inset:0;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;gap:4px;padding-bottom:8px;background:linear-gradient(transparent 55%,rgba(0,0,0,.6));opacity:0;transition:opacity .12s}
 .tile:hover .acts,.tile:focus-within .acts{opacity:1}
-.tile .acts button{height:26px;min-width:26px;padding:0 9px;justify-content:center;border:0;border-radius:var(--r-ctl);background:rgba(0,0,0,.7);color:#fff;font-size:12px;line-height:1}
+.tile .acts button{pointer-events:auto;height:26px;min-width:26px;padding:0 9px;justify-content:center;border:0;border-radius:var(--r-ctl);background:rgba(0,0,0,.7);color:#fff;font-size:12px;line-height:1}
 .tile .acts button.ic{padding:0;width:26px}
 .tile .acts button:hover{background:rgba(0,0,0,.88)}
 .tile .acts svg.i{width:12px;height:12px}
@@ -405,8 +409,14 @@ main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;m
 .armbtn:hover{background:rgba(255,90,78,.08);border-color:var(--red)}
 .armbtn .ring{width:10px;height:10px;border-radius:50%;border:2px solid var(--red)}
 .tright{display:flex;align-items:center;gap:4px;justify-content:flex-end}
-.ttime{font:500 15px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--text);margin-right:10px;white-space:nowrap}
-.ttime.rec{color:var(--red)} .ttime .tot{color:var(--faint)} .ttime .tot.over{color:var(--amber)}
+.player{display:flex;align-items:center;gap:10px;flex:none}
+.pbtn{width:36px;height:36px;padding:0;justify-content:center;flex:none;border-radius:50%;background:var(--card);border:1px solid var(--line-control);color:var(--text)}
+.pbtn:hover{background:var(--hover)}
+.pbtn svg.i{width:14px;height:14px}
+.ptime{font:500 15px/1 var(--font-mono);font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
+.ptime.rec{color:var(--red)} .ptime .tot{color:var(--faint)}
+.tleft .player{margin-right:6px}
+.ponlyb{display:none !important}
 .setbtns{display:inline-flex;align-items:center;gap:4px}
 .tbar button.icon{width:32px;height:32px;padding:0}
 .tbar button.tool{height:32px;padding:0 10px;border:0;border-radius:7px;background:none;color:var(--dim)}
@@ -461,9 +471,6 @@ main{grid-column:2;margin:var(--panel-gap) var(--panel-gap) var(--panel-gap) 0;m
 .vo{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .btnlike.sm{font-size:13px;padding:5px 10px}
 /* Record keeps a compact header */
-.recshell > .bhead{padding:14px 28px 14px 14px}
-.recshell > .bhead .thumb{width:34px;height:34px;border-radius:8px}
-.recshell > .bhead .ptitle{font-size:20px;margin-top:4px}
 @media (max-width:900px){.stage-body{grid-template-columns:1fr}.stage-cards{display:none}}
 
 /* ---------- export (spec §8): three steps on the left, the Advanced rail on the right ---------- */
@@ -591,11 +598,7 @@ button.wide{width:100%;justify-content:center}
 .rv-body{flex:1;min-height:0;display:grid;grid-template-columns:300px minmax(0,1fr)}
 .rv-prev{border-right:1px solid var(--line-field);padding:20px;display:flex;flex-direction:column;align-items:center;gap:14px;min-height:0}
 .shprev{width:260px;max-width:100%;aspect-ratio:9/16;height:auto;border-radius:var(--r-card);background:#000;display:block}
-.rv-prev .row{gap:10px;align-items:center}
-.rv-prev .tplay{width:40px;height:40px;padding:0;justify-content:center;border-radius:50%;background:var(--card);border:1px solid var(--line-control)}
-.rv-prev .tplay svg.i{width:14px;height:14px}
-.rv-prev .ttime{font:500 15px/1 var(--font-mono);color:var(--text)}
-.rv-prev .ttime .tot{color:var(--faint)}
+.rv-ctl{display:flex;align-items:center;gap:12px;margin-top:-4px}
 .shframe{text-align:center;font-size:12px}
 .rv-main{min-width:0;min-height:0;display:flex;flex-direction:column;padding:20px 24px 0;gap:16px}
 .shwbox{position:relative}
@@ -626,12 +629,12 @@ button.wide{width:100%;justify-content:center}
 .cliprow .cl{font-weight:600;width:56px}
 
 /* ---------- admin (spec §9): header, a sticky section nav, cards up to 920px ---------- */
-.ahead{display:flex;align-items:center;gap:16px;padding:16px 28px 16px 16px;border-bottom:1px solid var(--line-panel)}
+.ahead{display:flex;align-items:center;gap:24px;padding:20px 28px 18px 20px;border-bottom:1px solid var(--line-panel)}
 .aback{height:34px;padding:0 12px 0 10px;gap:8px;background:var(--card);border-color:var(--line-field);color:var(--text-soft);font-weight:400}
 .aback svg.i{width:12px;height:12px}
-.ahead .ptitle{font-size:22px;margin-top:4px}
+.ahead .ptitle{font-size:26px;margin-top:6px}
 .ahead .eyebrow{letter-spacing:.02em}
-.ahead .yearsel{width:118px;flex:none;align-self:flex-end}
+.ahead .yearsel{width:118px;flex:none}
 .asaved{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--dim)}
 .asaved .led{width:6px;height:6px;border-radius:50%;background:var(--green)}
 .asaved.busy .led{background:var(--dim)} .asaved.err .led{background:var(--red)} .asaved.err{color:var(--red-text)}
@@ -724,8 +727,9 @@ input.mono{font-family:var(--font-mono);font-size:13px}
 .modal.wide{width:min(1100px,100%)}
 .modal h2{margin:0;font:600 17px/1.3 var(--font-ui);letter-spacing:-.01em}
 /* modal header: title, optional context (.meta), optional action, close; footer: .row.actions (Cancel, then the action) */
-.modal .mh{display:flex;align-items:center;gap:12px;margin:-24px -24px 18px;padding:16px 16px 14px 24px;border-bottom:1px solid var(--line-field)}
+.modal .mh{display:flex;align-items:baseline;gap:12px;margin:-24px -24px 18px;padding:16px 16px 14px 24px;border-bottom:1px solid var(--line-field)}
 .modal .mh .meta{font-size:13px}
+.modal .mh > button,.modal .mh > .xmenu,.modal .mh > label,.modal .mh > .spacer{align-self:center}
 .modal .actions{margin-top:20px}
 .modal .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .modal .fld{margin-top:14px}
@@ -742,7 +746,8 @@ input.mono{font-family:var(--font-mono);font-size:13px}
 #toast button.act:hover{background:#3f3a35}
 /* one look for messages next to the thing they're about: info (dim), success (green ✓), warn (brass !), error (red ✕) */
 .msg.info{color:var(--dim)} .msg.success,.msg.warn{color:var(--text)} .msg.error{color:var(--red-text)}
-.msg:not(:empty)::before{content:"·";display:inline-block;width:16px;height:16px;margin-right:8px;border-radius:50%;text-align:center;font:700 11px/16px var(--font-ui);vertical-align:-3px;color:var(--dim)}
+.msg:not(:empty){display:inline-flex;align-items:baseline;gap:8px}
+.msg:not(:empty)::before{content:"·";flex:none;align-self:center;width:16px;height:16px;border-radius:50%;text-align:center;font:700 11px/16px var(--font-ui);color:var(--dim)}
 .msg.info:not(:empty)::before{font-size:16px;line-height:14px}
 .msg.success:not(:empty)::before{content:"✓";color:var(--green);font-size:13px}
 .msg.warn:not(:empty)::before{content:"!";background:rgba(224,163,90,.18);color:var(--amber)}
@@ -758,6 +763,8 @@ input.mono{font-family:var(--font-mono);font-size:13px}
 button:active:not(:disabled),.btnlike:active{transform:translateY(1px)}
 button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,border-color .12s,transform .06s}
 @keyframes dk-fade{from{opacity:0}}
+@keyframes dk-enter{from{opacity:0;transform:translateY(6px)}}
+.wrap.enter,.stage.enter{animation:dk-enter .2s cubic-bezier(.2,.8,.2,1)}
 @keyframes dk-pop{from{opacity:0;transform:scale(.98)}}
 @keyframes dk-rise{from{opacity:0;transform:translateY(4px)}}
 .scrim{animation:dk-fade .12s ease-out}
@@ -767,14 +774,15 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
 .pop:not([hidden]),.xmenu[open] .xmenu-pop{animation:dk-rise .16s cubic-bezier(.2,.8,.2,1)}
 /* the day list as a drawer: below 1024 px, and on the Record stage at any width ("Show days") */
 #drawerScrim{display:none}
-#app.staged{grid-template-columns:minmax(0,1fr)}
-#app.staged main{grid-column:1;margin-left:var(--panel-gap);overflow:hidden}
+#app.staged{--side-w:0px}
+#app.staged main{margin-left:var(--panel-gap);overflow:hidden}
+main{transition:margin-left .22s cubic-bezier(.2,.8,.2,1)}
 #app.staged #sidebar{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .2s cubic-bezier(.2,.8,.2,1);border-right:1px solid var(--line-panel)}
 #app.staged.drawer #sidebar{transform:none;box-shadow:24px 0 48px rgba(0,0,0,.5)}
 #app.staged.drawer #drawerScrim{display:block;position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.55);animation:dk-fade .15s ease-out}
 @media (max-width:1023px){
-  #app,#app.noside{grid-template-columns:minmax(0,1fr)}
-  main{grid-column:1;margin-left:var(--panel-gap)}
+  #app,#app.noside{--side-w:0px}
+  main{margin-left:var(--panel-gap)}
   .menubtn{display:inline-flex !important}
   #sidebar{position:fixed;z-index:40;top:0;bottom:0;left:0;width:min(300px,86vw);transform:translateX(-102%);transition:transform .2s cubic-bezier(.2,.8,.2,1);border-right:1px solid var(--line-panel)}
   #app.drawer #sidebar{transform:none;box-shadow:24px 0 48px rgba(0,0,0,.5)}
@@ -798,7 +806,7 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
 /* touch screens: card and category controls don't wait for a hover */
 @media (hover:none){.tile .acts,.beat-h .gacts{opacity:1}}
 /* phones */
-.hsaved,.pbeats,.ponly,.rectag{display:none}
+.hsaved,.pbeats,.rectag{display:none}
 @media (max-width:600px){
   .wrap,.brew .wrap{padding:12px 12px 96px}
   main{margin:0;border-radius:0;border:0}
@@ -830,11 +838,12 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
   .stage.live .rectag{display:block} .stage.live .sizebar{display:none}
   .transport{padding:10px 12px 14px}
   .wave{height:52px}
-  .tbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"right beats" "left left" "center center";gap:10px}
-  .tright{grid-area:right;justify-content:flex-start}
+  .tbar{grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"left right beats" "center center center";gap:10px}
+  .tright{grid-area:right}
+  .tleft .pbtn{display:none}
+  .ponlyb{display:inline-flex !important}
   .tright .micbtn,.tright .keysbtn{display:none}
   .tleft{grid-area:left}
-  .tleft:not(:has(.meterbox:not([hidden]))):not(:has(.astatus:not(:empty))):not(:has(.lowchip:not([hidden]))){display:none}
   .tleft .meterbox{flex:1}
   .meterbox .meter{flex:1;width:auto;min-width:80px}
   .meterhint{display:none}
@@ -845,7 +854,6 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
   .stage.live .tcenter button{height:52px;border-radius:26px}
   .tcenter .tplay{width:auto;border-radius:24px;gap:9px}
   .tcenter kbd{display:none}
-  .ponly{display:inline}
   .tcenter .nextbeat{background:var(--card);border-color:var(--line-control)}
   .pop,.pop.mic,.pop.sound,.pop.keys,.pop.take{right:8px;left:8px;width:auto}
   .modal{padding:18px} .modal .mh{margin:-18px -18px 16px;padding-left:18px}
@@ -890,11 +898,12 @@ button,.btnlike,.chip,.tabs button{transition:background-color .12s,color .12s,b
    ========================================================================= */
 const W = 1080, H = 1920, CW = 745, CH = 1040;
 const PEEK = 180, MIN_PEEK = 120, SAFE_TOP = 170, SAFE_BOTTOM = 1750;
-const STATUSES = ['idea', 'drafting', 'ready', 'recorded', 'published'];   // see statusOf()
-const STATUS_LABEL = {idea: 'Idea', drafting: 'Drafting', ready: 'Ready to record', recorded: 'Recorded', published: 'Published'};
+const STATUSES = ['notstarted', 'started', 'ready', 'published'];   // see statusOf()
+const STATUS_LABEL = {notstarted: 'Not started', started: 'Started', ready: 'Ready to publish', published: 'Published'};
 // A day's status comes from what it holds, so it can't drift: published once it has a YouTube link (or was marked published
-// before this existed), recorded with a voice-over, ready with a commander, 10 cards and every beat scripted, drafting once
-// anything is in, else an idea.
+// before this existed); ready to publish once Build's checklist is complete (commander, 10 cards, every beat scripted, a
+// voice-over and a description); started once anything is in (the stock "Today is Day N…" title line doesn't count); else not started.
+// Build, Record and Export show their own progress in the stage switch.
 function progressOf(b) {
   const cmd = !!b?.commanders?.some(c => !c.unresolved), cards = b ? keyCount(b) : 0;
   const beats = b ? [b.intro, b.commanderScript, ...b.groups.map(g => g.script)] : [], scripted = beats.filter(t => t?.trim()).length;
@@ -902,13 +911,12 @@ function progressOf(b) {
   return {cmd, cards, scripted, custom, beats: beats.length, desc: !!b?.description?.trim(), audio: !!b?.audio?.path, link: !!b?.youtube?.trim()};
 }
 function statusOf(b) {
-  if (!b) return 'idea';
+  if (!b) return 'notstarted';
   const p = progressOf(b);
   if (p.link || b.status === 'published') return 'published';
-  if (p.audio) return 'recorded';
-  if (p.cmd && p.cards >= 10 && p.scripted === p.beats) return 'ready';
-  if (p.cmd || p.cards || p.custom || p.desc) return 'drafting';
-  return 'idea';
+  if (p.cmd && p.cards >= 10 && p.scripted === p.beats && p.audio && p.desc) return 'ready';
+  if (p.cmd || p.cards || p.custom || p.desc || p.audio) return 'started';
+  return 'notstarted';
 }
 function progressText(b) {
   const p = progressOf(b), ok = v => v ? '✓' : '—';
@@ -988,6 +996,7 @@ function img(src, cls) { return h('img', {src, class: cls, crossorigin: 'anonymo
 // Small line icons (static markup only).
 const ICONS = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  wave: '<path d="M3 12h1.5M6.5 9v6M10 5v14M13.5 8v8M17 10.5v3M20.5 12h.5"/>',
   trash: '<path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7"/>',
   up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   down: '<path d="M12 5v14M18 13l-6 6-6-6"/>',
@@ -1326,9 +1335,6 @@ function renderFilters() {
 }
 function renderDays() {
   const list = $('#days'); list.replaceChildren();
-  // When every day in a year has the same status (e.g. an archive that's all published) the colour says nothing, so mute it.
-  const statuses = new Set(Array.from({length: 31}, (_, i) => statusOf(st.brews[pathFor(st.year, i + 1)])));
-  list.classList.toggle('muted-status', statuses.size === 1 && !statuses.has('idea'));
   for (let d = 1; d <= 31; d++) {
     const p = pathFor(st.year, d), b = st.brews[p], info = dayInfo(st.year, d), status = statusOf(b), mine = isMine(info.host);
     const now = new Date(), today = now.getMonth() === 11 && now.getFullYear() === st.year && now.getDate() === d;
@@ -1346,7 +1352,8 @@ function renderDays() {
       h('span', {class: 'txt', title: [info.prompt, cmd, info.host].filter(Boolean).join(' · ') || null}, info.prompt || h('span', {class: 'c'}, '—'), cmd ? h('span', {class: 'c'}, '  ' + cmd) : null),
       h('span', {class: 'sd', title: STATUS_LABEL[status]})));
   }
-  if (!list.children.length) list.append(h('div', {class: 'side-empty'}, st.filter === 'mine' ? `No days for ${cfg?.me || 'you'} in ${st.year}.` : 'No days yet.'));
+  list.append(h('div', {class: 'legend', 'aria-hidden': 'true'}, ...STATUSES.map(k => h('span', {}, h('span', {class: 'sdot st-' + k}), STATUS_LABEL[k]))));
+  if (list.children.length === 1) list.prepend(h('div', {class: 'side-empty'}, st.filter === 'mine' ? `No days for ${cfg?.me || 'you'} in ${st.year}.` : 'No days yet.'));
   if (!renderDays.scrolled && list.querySelector('.day.today')) { renderDays.scrolled = true; setTimeout(() => list.querySelector('.day.today')?.scrollIntoView({block: 'center'})); }
 }
 function dayAvatar(b) {
@@ -1391,10 +1398,14 @@ function renderMain() {
   if (st.tab !== 'record') setDrawer(false);
   const head = brewHeader(b);
   setTimeout(renderSync);
-  if (st.tab === 'record') { m.replaceChildren(h('div', {class: 'recshell'}, head, recordView(b))); return; }
+  if (st.tab === 'record') { const stage = recordView(b); if (enteringStage()) stage.classList.add('enter'); m.replaceChildren(h('div', {class: 'recshell'}, head, stage)); return; }
   const body = st.tab === 'build' ? buildView(b, ro) : exportView(b);
-  m.replaceChildren(h('div', {class: 'brew'}, head, archiveStrip(b), h('div', {class: 'wrap'}, body)));
+  const wrap = h('div', {class: 'wrap'}, body);
+  if (enteringStage()) wrap.classList.add('enter');
+  m.replaceChildren(h('div', {class: 'brew'}, head, archiveStrip(b), wrap));
 }
+// Switching Build / Record / Export (not re-rendering the same one) fades the new stage in under the header, which stays put.
+function enteringStage() { const k = st.path + '|' + st.tab, was = enteringStage.last; enteringStage.last = k; return was && was !== k && was.split('|')[0] === st.path; }
 // ☰ / Show days: opens the day list as a drawer (below 1024 px, and on the Record stage).
 function menuBtn() {
   return h('button', {class: 'icon menubtn', title: st.tab === 'record' ? 'Show days' : 'Days', 'aria-controls': 'sidebar', 'aria-expanded': String($('#app').classList.contains('drawer')),
@@ -1433,7 +1444,8 @@ function brewHeader(b) {
     menuBtn(),
     h('div', {class: 'who-l'}, thumb,
       h('div', {class: 'minw0'},
-        h('div', {class: 'eyebrow'}, `Day ${pad2(b.day)}`, b.host ? [' · ', h('span', {class: 'host'}, b.host)] : null, b.updated ? ` · Edited ${editedLabel(b.updated)}` : null),
+        h('div', {class: 'eyebrow'}, `Day ${pad2(b.day)}`, b.host ? [' · ', h('span', {class: 'host'}, b.host)] : null,
+          b.updated ? ` · Edited ${editedLabel(b.updated)}` : null),
         h('h1', {class: 'ptitle'}, b.prompt || h('span', {class: 'faint'}, 'No prompt yet')))),
     h('span', {class: 'hsaved', 'data-dot': '1', role: 'img'}),   // phones: the sidebar's Saved, as a dot
     stages);
@@ -1639,7 +1651,7 @@ function hoverPreview(face, c) {
   face.addEventListener('mouseenter', () => {
     clearTimeout(previewT);
     previewT = setTimeout(() => {
-      if (!face.matches(':hover') || face.querySelector('.acts:hover')) return;
+      if (!face.matches(':hover') || face.querySelector('.acts button:hover')) return;
       hidePreview();
       const r = face.getBoundingClientRect(), w = 320, hgt = w * 680 / 488, gap = 16;
       const left = r.right + gap + w < innerWidth ? r.right + gap : Math.max(8, r.left - gap - w);
@@ -1648,7 +1660,7 @@ function hoverPreview(face, c) {
       document.body.append(previewEl);
     }, 450);
   });
-  face.addEventListener('pointerover', e => { if (e.target.closest('.acts')) hidePreview(); });
+  face.addEventListener('pointerover', e => { if (e.target.closest('.acts button')) hidePreview(); });
   face.addEventListener('mouseleave', hidePreview);
   face.addEventListener('mousedown', hidePreview);
   face.addEventListener('dragstart', hidePreview);
@@ -1837,10 +1849,12 @@ function modal(content, wide, onClose) {
 }
 // A side sheet on the right of the panel, with no scrim: the page behind stays live and shows changes as they're made.
 // Footer: Reset to default (quiet, when onReset is given) and Done. Esc or Done closes it.
-function sideSheet({title, context, body, onReset, onClose}) {
+// A click outside it closes it too (a click on its own opener is left to the opener, which closes it).
+function sideSheet({title, context, body, onReset, onClose, opener}) {
   document.querySelector('.sheet')?._close?.();
   const before = document.activeElement;
-  const close = () => { el.remove(); document.removeEventListener('keydown', onKey); onClose?.(); if (before?.isConnected) before.focus?.(); };
+  const close = () => { el.remove(); document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', outside, true); onClose?.(); if (before?.isConnected) before.focus?.(); };
+  const outside = e => { if (!el.contains(e.target) && !opener?.contains(e.target) && !e.target.closest('.scrim, #toast')) close(); };
   const onKey = e => { if (e.key === 'Escape' && !document.querySelector('.scrim')) { e.stopPropagation(); close(); } };
   const el = h('section', {class: 'sheet', role: 'dialog', 'aria-label': title},
     h('div', {class: 'sheet-h'}, h('h2', {}, title), context ? h('span', {class: 'meta'}, context) : null, h('button', {class: 'icon', title: 'Close (Esc)', onclick: () => close()}, icon('x'))),
@@ -1848,6 +1862,7 @@ function sideSheet({title, context, body, onReset, onClose}) {
     h('div', {class: 'sheet-f'}, onReset ? h('button', {class: 'ghost', onclick: onReset}, 'Reset to default') : null, h('span', {class: 'spacer'}), h('button', {class: 'primary', onclick: () => close()}, 'Done')));
   el._close = close;
   document.addEventListener('keydown', onKey);
+  setTimeout(() => document.addEventListener('pointerdown', outside, true));
   document.body.append(el);
   setTimeout(() => (focusables(el.querySelector('.sheet-b'))[0] || el.querySelector('.sheet-f .primary')).focus());
   return {close, el};
@@ -2111,7 +2126,7 @@ function adminView() {
   const head = h('header', {class: 'ahead'},
     h('button', {class: 'aback', onclick: () => { st.view = 'brew'; renderDays(); renderMain(); }}, icon('left'), 'Brews'),
     h('div', {class: 'minw0'}, h('div', {class: 'eyebrow'}, 'Owners only'), h('h1', {class: 'ptitle'}, `Admin · Deckcember ${y}`)),
-    yearSel, h('span', {class: 'spacer'}), h('span', {class: 'asaved sync'}, h('span', {class: 'led'}), h('span', {class: 'lbl'})));
+    h('span', {class: 'spacer'}), h('span', {class: 'asaved sync'}, h('span', {class: 'led'}), h('span', {class: 'lbl'})), yearSel);
 
   // ---- the section nav: sticky; the section in view is marked
   let navLock = 0;   // a click marks its section straight away; the scroll that follows doesn't undo it
@@ -3051,7 +3066,7 @@ function monoOf(buffer) {
   return out;
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = {polishAudio, PRESETS, lufs, loudnessStats, truePeakDb, tpLimit, analyzeVoice};
-const POLISH = {preset: 'broadcast', targetLufs: -16, ceilingDbTP: -1, maxGainDb: 32};
+const POLISH = {preset: 'natural', targetLufs: -16, ceilingDbTP: -1, maxGainDb: 32};
 const LOUDNESS_TARGETS = [[-14, 'YouTube feed level'], [-16, 'Recommended'], [-18, 'Softer'], [-20, 'Gentle']];
 const POLISH_STYLES = [['natural', 'Natural · Transparent clean-up'], ['broadcast', 'Broadcast · Podcast/radio voice'], ['clear', 'Clear & punchy · Brighter, denser']];
 
@@ -3113,7 +3128,7 @@ function recordView(b) {
   const lowChip = h('span', {class: 'lowchip', hidden: true, role: 'status', title: 'Aim for peaks around −12 to −6 dB: raise your mic or interface gain'}, 'Low input');
   // the reading estimate and text size float at the top right of the teleprompter (the header is the same as Build's)
   const sizeBar = h('div', {class: 'sizebar'},
-    h('span', {class: 'est' + (total > 55 ? ' long' : ''), title: `Estimated at ${WPS} words per second. Shorts can be up to 60 s.`}, `~${Math.round(total)} s read`),
+    h('span', {class: 'est', title: `Estimated at ${WPS} words per second`}, `~${Math.round(total)} s read`),
     h('button', {title: 'Smaller text (−)', 'aria-label': 'Smaller text', onclick: () => setSize(-2)}, 'A−'),
     h('button', {title: 'Larger text (+)', 'aria-label': 'Larger text', onclick: () => setSize(2)}, 'A+'));
 
@@ -3141,23 +3156,23 @@ function recordView(b) {
   const detailsBtn = h('button', {class: 'linkbtn', hidden: true, onclick: () => { statusEl.classList.toggle('open'); detailsBtn.textContent = statusEl.classList.contains('open') ? 'Less' : 'Details'; }}, 'Details');
   const center = h('div', {class: 'tcenter'});
   center.addEventListener('pointerdown', e => { if (mode === 'rec' && e.target.closest('.recbtn')) pressAt = duration(); });   // the click is heard at press, not release
-  const timeEl = h('span', {class: 'ttime'});
+  const pl = player(() => { if (mode === 'read' || mode === 'play') togglePlay(); });
   const meterEl = () => h('div', {class: 'meter', title: 'Input level (peak). Turns red if the input clips.'}, h('i'), h('b'));
   const meter = meterEl();
   const meterDb = h('span', {class: 'meterdb'});
   const meterHint = h('span', {class: 'meterhint'}, 'Mic open. Check your level, then press Enter.');
   const meterBox = h('div', {class: 'meterbox', hidden: true}, meter, meterDb, meterHint);
   const micBtn = h('button', {class: 'icon micbtn', title: 'Microphone', 'aria-haspopup': 'dialog', onclick: e => { e.stopPropagation(); togglePop(micPop, micBtn); if (!micPop.hidden) fillDevices(); }}, icon('mic'));
-  const soundBtn = h('button', {class: 'tool', title: 'Sound: Polish, loudness, breaths, key clicks', 'aria-haspopup': 'dialog', onclick: e => { e.stopPropagation(); togglePop(soundPop, soundBtn); if (!soundPop.hidden) fillSound(); }}, 'Sound');
+  const soundBtn = h('button', {class: 'icon', title: 'Sound: Polish, loudness, breaths, key clicks', 'aria-haspopup': 'dialog', onclick: e => { e.stopPropagation(); togglePop(soundPop, soundBtn); if (!soundPop.hidden) fillSound(); }}, icon('wave'));
   const takeBtn = h('button', {class: 'icon', title: 'Recording options', 'aria-haspopup': 'menu', onclick: e => { e.stopPropagation(); togglePop(takePop, takeBtn); if (!takePop.hidden) fillTake(); }}, icon('more'));
   const keysBtn = h('button', {class: 'icon keysbtn', title: 'Keyboard shortcuts (?)', 'aria-haspopup': 'dialog', onclick: e => { e.stopPropagation(); togglePop(keysPop, keysBtn); }}, '?');
   const tools = h('span', {class: 'setbtns'}, ro ? null : [micBtn, soundBtn], takeBtn, keysBtn);
-  const right = h('div', {class: 'tright'}, timeEl, tools);
+  const right = h('div', {class: 'tright'}, tools);
   // phones: ↑ ↓ beside the time (Space and the arrow keys do this on a keyboard)
   const pbeats = h('div', {class: 'pbeats'},
     h('button', {title: 'Previous beat', onclick: () => { if (mode !== 'rec') prevBeat(); }}, icon('up')),
     h('button', {title: 'Next beat', onclick: () => nextBeat()}, icon('down')));
-  const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, meterBox, lowChip, statusEl, detailsBtn), center, right, pbeats));
+  const transport = h('div', {class: 'transport'}, waveBox, h('div', {class: 'tbar'}, h('div', {class: 'tleft'}, pl.el, meterBox, lowChip, statusEl, detailsBtn), center, right, pbeats));
 
   const clean = h('input', {type: 'checkbox', checked: b.audio?.cleanClicks !== false, onchange: e => { if (b.audio) { b.audio.cleanClicks = e.target.checked; touch(bp); } peaks = null; paint(); }});
   const polishBox = h('input', {type: 'checkbox', checked: polishOn(b.audio), onchange: e => {
@@ -3179,8 +3194,9 @@ function recordView(b) {
     const d = duration(); let s1 = Math.max(0, Math.min(s0, d)), e1 = Math.max(0, Math.min(e0, d));
     if (e1 - s1 < 0.5) return;                                   // keep at least half a second
     trim = s1 < 0.01 && e1 > d - 0.01 ? null : {start: s1 < 0.01 ? 0 : s1, end: e1 > d - 0.01 ? null : e1};
+    if (!commit) { paintSoon(); return; }   // while dragging, only the brackets move; the Polished waveform is redone on release
     peaks = null;
-    if (commit) {
+    {
       stopPlay();
       if (b.audio) { b.audio.trim = trim; touch(bp); }
       setStatus(trim ? `Trimmed · Keeps ${fmtFine(tS())}–${fmtFine(tE())} (${fmtFine(tE() - tS())})` : 'Trim cleared');
@@ -3259,10 +3275,17 @@ function recordView(b) {
     keyRow(['I', 'O'], 'Trim start / end at the cursor'), keyRow(['Home'], 'Back to the start'), keyRow([IS_MAC ? '⌘Z' : 'Ctrl Z'], 'Undo the last recording'),
     keyRow(['+', '−'], 'Text size'), keyRow(['F'], 'Fullscreen'),
     h('p', {class: 'hint'}, 'While recording, a tap on the script also marks the next beat, silently.'));
-  function togglePop(p, anchor) { const open = p.hidden; closePops(); if (open) { p.hidden = false; anchor.classList.add('on'); anchor.setAttribute('aria-expanded', 'true'); } }
+  function togglePop(p, anchor) {
+    const open = p.hidden; closePops(); if (!open) return;
+    p.hidden = false; anchor.classList.add('on'); anchor.setAttribute('aria-expanded', 'true');
+    if (matchMedia('(max-width:600px)').matches) { p.style.bottom = p.style.right = ''; return; }   // phones: full width above the transport
+    const tr = transport.getBoundingClientRect(), br = anchor.getBoundingClientRect();
+    p.style.bottom = Math.round(tr.bottom - br.top + 8) + 'px';                        // just above the row of tools
+    p.style.right = Math.round(Math.max(12, tr.right - br.right - 4)) + 'px';           // its right edge lined up with its button
+  }
   const pops = () => [micPop, soundPop, takePop, keysPop];
   function closePops() { pops().forEach(p => p.hidden = true); [micBtn, soundBtn, takeBtn, keysBtn].forEach(x => { x.classList.remove('on'); x.setAttribute('aria-expanded', 'false'); }); }
-  const onDocDown = e => { if (!pops().some(p => p.contains(e.target))) closePops(); };
+  const onDocDown = e => { if (!pops().some(p => p.contains(e.target)) && ![micBtn, soundBtn, takeBtn, keysBtn].some(x => x.contains(e.target))) closePops(); };   // the button's own click toggles
   document.addEventListener('pointerdown', onDocDown);
   transport.append(micPop, soundPop, takePop, keysPop);
 
@@ -3393,8 +3416,6 @@ function recordView(b) {
     // key presses: short stubs below the waveform
     g.fillStyle = clean.checked ? 'rgba(161,157,151,.75)' : 'rgba(161,157,151,.35)';
     for (const [a] of clicks) g.fillRect(x(a) - dpr, H - 4 * dpr, 3 * dpr, 4 * dpr);
-    // the 60-second line for Shorts
-    if (v1 > 55) { g.fillStyle = 'rgba(255,90,78,.5)'; g.fillRect(x(60), top, Math.max(1, dpr), H - top); }
     // cursor (a flagged line that stays put; dimmer while playing) and playhead (2px, moves; red while recording)
     if (mode !== 'rec') {
       const cx = x(cursor);
@@ -3406,6 +3427,10 @@ function recordView(b) {
   }
   // click places the cursor (snapping to beats; hold ⌥ to place freely), drag scrubs, hover shows the time
   const tAt = e => { const r = wave.getBoundingClientRect(); return tOf((e.clientX - r.left) * (devicePixelRatio || 1), wave.width); };
+  let paintQueued = false;
+  const paintSoon = () => { if (paintQueued) return; paintQueued = true; requestAnimationFrame(() => { paintQueued = false; paint(); }); };
+  // A drag ends however the pointer lets go: released over the waveform or off it, outside the window, or the capture lost.
+  const endDrag = () => { if (dragTrim) { dragTrim = null; setTrim(tS(), tE()); } dragging = false; };
   wave.addEventListener('pointerdown', e => {
     if (mode === 'rec' || mode === 'count' || !duration()) return;
     const r = wave.getBoundingClientRect();
@@ -3424,6 +3449,7 @@ function recordView(b) {
   });
   wave.addEventListener('pointermove', e => {
     if (!duration() || mode === 'rec') return;
+    if ((dragTrim || dragging) && e.buttons === 0) return endDrag();   // the button came up somewhere we didn't hear about
     if (dragTrim) { const t = Math.max(0, Math.min(duration(), tAt(e))); dragTrim === 'start' ? setTrim(t, tE(), false) : setTrim(tS(), t, false); return; }
     { const r2 = wave.getBoundingClientRect(), px = e.clientX - r2.left, near = t => Math.abs(xOf(t, wave.width) / (devicePixelRatio || 1) - px) < 8;
       wave.style.cursor = !ro && hasTake() && (near(tS()) || near(tE())) ? 'ew-resize' : ''; }
@@ -3435,8 +3461,10 @@ function recordView(b) {
     hoverTip.style.left = Math.max(0, Math.min(r.width - hoverTip.offsetWidth, e.clientX - r.left - hoverTip.offsetWidth / 2)) + 'px';
     drawWave();
   });
-  wave.addEventListener('pointerup', () => { if (dragTrim) { dragTrim = null; setTrim(tS(), tE()); } dragging = false; });
-  wave.addEventListener('pointerleave', () => { if (!dragging) { hoverT = null; hoverTip.hidden = true; drawWave(); } });
+  wave.addEventListener('pointerup', endDrag);
+  wave.addEventListener('pointercancel', endDrag);
+  wave.addEventListener('lostpointercapture', endDrag);
+  wave.addEventListener('pointerleave', () => { if (!dragging && !dragTrim) { hoverT = null; hoverTip.hidden = true; drawWave(); } });
 
   // ---------- painting the transport for the current mode
   const btn = (label, cls, onclick, title) => h('button', {class: cls, title, onclick}, ...label);
@@ -3455,10 +3483,10 @@ function recordView(b) {
     if (mode !== 'rec') lowChip.hidden = true;
     const kids = [], kb = k => h('kbd', {}, k);
     if (mode === 'read') {
-      if (hasTake()) kids.push(btn([icon('play'), h('span', {class: 'ponly'}, 'Play')], 'tplay', togglePlay, 'Play from the cursor (P)'));
+      if (hasTake()) kids.push(btn([icon('play'), 'Play'], 'tplay ponlyb', togglePlay, 'Play from the cursor (P)'));   // phones: a big Play beside Arm
       if (!ro && !loading) kids.push(btn([h('span', {class: 'ring'}), 'Arm', kb('↵')], 'armbtn', arm, 'Open the mic and get ready (Enter)'));   // not until an existing take has loaded
     } else if (mode === 'play') {
-      kids.push(btn([icon('stop'), h('span', {class: 'ponly'}, 'Stop')], 'tplay', togglePlay, 'Stop (P or Enter)'));
+      kids.push(btn([icon('stop'), 'Stop'], 'tplay ponlyb', togglePlay, 'Stop (P or Enter)'));
     } else if (mode === 'armed') {
       kids.push(btn(['Disarm', kb('Esc')], 'ghost disarm', disarm, 'Close the mic (Esc)'), btn([h('span', {class: 'rd'}), armLabel(), kb('↵')], 'recbtn', startFromArmed, 'Start recording (Enter)'));
     } else if (mode === 'count') {
@@ -3471,8 +3499,8 @@ function recordView(b) {
     const sig = mode + '|' + kids.map(k => k.className + ':' + k.textContent).join('|');
     if (sig !== centerSig) { center.replaceChildren(...kids); centerSig = sig; }   // replacing mid-click would swallow the click
     const t = headTime(), d = duration();
-    timeEl.replaceChildren(mode === 'rec' || !hasTake() ? fmtFine(mode === 'rec' ? t : 0) : fmtFine(t), mode !== 'rec' && hasTake() ? h('span', {class: 'tot' + (d > 60 ? ' over' : '')}, ` / ${fmtFine(d)}`) : '');
-    timeEl.className = 'ttime ' + mode;
+    pl.set(mode === 'play', mode === 'rec' || hasTake() ? t : 0, mode !== 'rec' && hasTake() ? d : null, mode === 'rec');
+    pl.btn.hidden = !hasTake() || !(mode === 'read' || mode === 'play');
     meterBox.hidden = !(mode === 'armed' || mode === 'count' || mode === 'rec');
     meterHint.hidden = mode !== 'armed' || statusEl.textContent !== '';
     tools.hidden = mode === 'rec' || mode === 'count';
@@ -3772,6 +3800,17 @@ async function copyText(t) {
   catch { const ta = h('textarea', {class: 'offscreen', value: t}); document.body.append(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }
 }
 const fmtClock = t => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
+// The player, the same in Record and Review timing: a round Play/Stop button, then the time. P plays and stops in both.
+// The icon is only replaced when playing starts or stops: replacing it every frame swallowed clicks on Stop.
+function player(onToggle) {
+  const btn = h('button', {class: 'pbtn', onclick: () => onToggle()}), time = h('span', {class: 'ptime'});
+  let shown = null;
+  return {el: h('div', {class: 'player'}, btn, time), btn, set(playing, t, total, live) {
+    if (shown !== playing) { shown = playing; btn.replaceChildren(icon(playing ? 'stop' : 'play')); btn.title = playing ? 'Stop (P)' : 'Play (P)'; btn.setAttribute('aria-label', playing ? 'Stop' : 'Play'); }
+    time.className = 'ptime' + (live ? ' rec' : '');
+    time.replaceChildren(fmtClock(Math.max(0, t)), total != null ? h('span', {class: 'tot'}, ` / ${fmtClock(total)}`) : '');
+  }};
+}
 // JPG is kept under 2 MB, YouTube's limit for custom thumbnails; PNG is lossless.
 const THUMB_MAX = 2e6;
 async function jpgUnder(cv) { let q = 0.92, blob; do { blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', q)); q -= 0.06; } while (blob.size > THUMB_MAX && q > 0.5); return blob; }
@@ -3947,9 +3986,9 @@ function exportView(b) {
     if (titleFr) drawFrame(prev, b, titleFr, 0.14).catch(() => {});
     const bar = h('div', {class: 'xlen', 'aria-hidden': 'true'}), parts = h('div', {class: 'meta'}, 'Measuring…');
     shortParts(b).then(p => {
-      totalEl.replaceChildren(p.total.toFixed(1), h('small', {}, ` s / ${SHORT.maxLen}`)); totalEl.classList.toggle('over', p.total > SHORT.maxLen);
-      const voice = p.total - p.I - p.O, spare = Math.max(0, SHORT.maxLen - p.total);
-      bar.replaceChildren(...[[p.I, 'clip'], [voice, 'voice'], [p.O, 'clip'], [spare, 'spare']].filter(([v]) => v > 0.05).map(([v, k]) => h('span', {class: k, style: `flex:${v.toFixed(2)} 1 0`})));
+      totalEl.replaceChildren(p.total.toFixed(1), h('small', {}, ' s'));
+      const voice = p.total - p.I - p.O;
+      bar.replaceChildren(...[[p.I, 'clip'], [voice, 'voice'], [p.O, 'clip']].filter(([v]) => v > 0.05).map(([v, k]) => h('span', {class: k, style: `flex:${v.toFixed(2)} 1 0`})));
       parts.textContent = [p.I ? `Intro ${fmtSec(p.I)}` : 'No intro', `Voice ${fmtSec(p.D)}`, p.O ? `Outro ${fmtSec(p.O)}` : 'No outro', p.tp?.saved > 0.05 ? `${fmtSec(p.tp.saved)} of pauses cut` : ''].filter(Boolean).join(' · ')
         + (p.I || p.O ? '' : ' · Add them in Admin');
     }).catch(e => { parts.textContent = 'Couldn’t measure: ' + e.message; });
@@ -4025,9 +4064,10 @@ function exportView(b) {
     el.setSummary = t => sum.textContent = t; return el;
   };
   const refreshAll = () => { bgRow.setSummary(bgSummary()); voRow.setSummary(voSummary()); drawShort(); markSteps(); document.querySelector('.brew > .bhead')?.replaceWith(brewHeader(b)); };
-  const bgRow = xrow('Background', bgSummary(), () => {
+  const bgRow = xrow('Background', bgSummary(), el => {
+    const open = document.querySelector('.sheet'); if (open) return open._close();   // its row toggles it
     const panel = bgPanel(b, candidates, refreshAll);
-    sideSheet({title: 'Background', context: 'Used behind every frame', body: panel, onReset: () => panel._reset()});
+    sideSheet({title: 'Background', context: 'Used behind every frame', body: panel, onReset: () => panel._reset(), opener: el});
   }, 'dialog');
   const framesRow = xrow(`Frames (${plan.length})`, '1080×1920 PNGs · .zip with cards and audio', () => framesModal(b, plan, candidates, skipped), 'dialog');
   const voRow = xrow('Voice-over', voSummary(), el => el.classList.contains('on') ? document.querySelector('.vopop')?._close?.() : voPopover(b, el, refreshAll), 'dialog');
@@ -4675,8 +4715,7 @@ function shortModal(b, onClosed) {
   const preview = h('canvas', {class: 'shprev', width: 360, height: 640, role: 'img', 'aria-label': 'Preview of the Short at the playhead'});
   const wave = h('canvas', {class: 'shwave', role: 'img', 'aria-label': 'Voice-over with a numbered marker for each frame. Drag a marker to move it; the table below has the same times.'});
   const tip = h('div', {class: 'wtip', hidden: true});
-  const playBtn = h('button', {class: 'tplay', title: 'Play / stop (Space)', onclick: () => togglePlay()});
-  const timeEl = h('span', {class: 'ttime'});
+  const pl = player(() => togglePlay());
   const frameEl = h('div', {class: 'meta shframe'});
   const status = h('div', {class: 'meta shstatus', role: 'status', 'aria-live': 'polite'});
   const summary = h('div', {class: 'shsum'});
@@ -4690,13 +4729,14 @@ function shortModal(b, onClosed) {
   const md = modal(h('div', {class: 'review'},
     h('div', {class: 'mh'}, h('h2', {}, 'Review timing'), summary, h('div', {class: 'spacer'}), status, menu, h('button', {class: 'primary', onclick: () => md.close()}, 'Done')),
     h('div', {class: 'rv-body'},
-      h('div', {class: 'rv-prev'}, preview, h('div', {class: 'row'}, playBtn, timeEl), frameEl),
+      h('div', {class: 'rv-prev'}, preview, frameEl),
       h('div', {class: 'rv-main'},
         h('div', {class: 'shwbox'}, wave, tip),
+        h('div', {class: 'rv-ctl'}, pl.el),
         h('div', {class: 'rv-table'}, table))),
     h('div', {class: 'rv-foot'}, readOnly(b) ? null : tightBox(b, () => { stopPlay(); updParts(); }),
       h('span', {}, h('span', {class: 'hatch', 'aria-hidden': 'true'}), ' shortened pause, skipped when playing'), h('span', {class: 'spacer'}),
-      h('span', {}, 'Drag a marker to move a cut · double-click it to put it back · Space plays'))), false, () => { closed = true; stopPlay(); cancelAnimationFrame(raf); stills?.forEach(s => s.close()); onClosed?.(); });
+      h('span', {}, 'Drag a marker to move a cut · double-click it to put it back · P or Space plays'))), false, () => { closed = true; stopPlay(); cancelAnimationFrame(raf); stills?.forEach(s => s.close()); onClosed?.(); });
   md.box.classList.add('review-m');
   const pctx = preview.getContext('2d');
 
@@ -4716,7 +4756,7 @@ function shortModal(b, onClosed) {
     if (c.how === 'moved') return 'moved by you';
     if (c.how !== 'heard') return c.how === 'guess' ? 'not heard · guessed' : 'not heard · estimated';
     const n = Math.min(4, (c.label || '').split(/\s+/).length), ws = words(), j = ws.findIndex(w => w[1] >= c.t - 0.05);
-    return j < 0 ? 'heard' : '“' + ws.slice(j, j + n).map(w => w[0].trim()).join(' ') + '”';
+    return j < 0 ? 'heard' : '“' + ws.slice(j, j + n).map(w => w[0].trim()).join(' ').replace(/[.,!?;:]+$/, '') + '”';
   }
   const curIdx = () => cues.length ? stillAt(cues, head).i : 0;
   function drawList() {
@@ -4785,8 +4825,7 @@ function shortModal(b, onClosed) {
     // preview + time
     pctx.fillStyle = '#000'; pctx.fillRect(0, 0, preview.width, preview.height);
     if (stills) paintStill(pctx, stills, cues, head, preview.width, preview.height);
-    timeEl.replaceChildren(fmtClock(head - ts()), h('span', {class: 'tot'}, ` / ${fmtClock(te() - ts())}`));
-    playBtn.replaceChildren(icon(play ? 'stop' : 'play'));
+    pl.set(!!play, head - ts(), te() - ts());
     frameEl.textContent = cues[ci] && cues[ci].kind !== 'bg' ? `Frame ${pad2(ci)} · ${cues[ci].label}` : '';
     if (+list.querySelector('tr.on')?.dataset.i !== ci) [...list.children].forEach(r => r.classList.toggle('on', +r.dataset.i === ci));
   }
@@ -4808,7 +4847,8 @@ function shortModal(b, onClosed) {
     tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, e.clientX - r.left - tip.offsetWidth / 2)) + 'px';
     paint();
   });
-  wave.addEventListener('pointerup', () => { if (drag) { const d = drag; drag = null; if (d.moved) { touch(bp); refresh(); } } });
+  const endMarker = () => { if (drag) { const d = drag; drag = null; if (d.moved) { touch(bp); refresh(); } } };
+  wave.addEventListener('pointerup', endMarker); wave.addEventListener('pointercancel', endMarker); wave.addEventListener('lostpointercapture', endMarker);
   wave.addEventListener('pointerleave', () => { hoverT = null; tip.hidden = true; paint(); });
   wave.addEventListener('dblclick', e => { const i = cueNear(e); if (i > 0 && cues[i].how === 'moved') resetCue(i); });
 
